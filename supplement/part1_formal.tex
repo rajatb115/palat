@@ -1412,6 +1412,39 @@ Arithmetic (\sql{ABS}, products, division)
 \end{tabular}
 \end{table}
 
+\paragraph{The implemented pool $P_1$.} The evaluation uses a syntactic
+version of the table (\fpath{candidates.py}): $\NN$, $\UQ$ and $\UQ_=$ on
+every column either query references; $\IND$ in both directions for every
+explicit equality between two base-table columns (in \sql{ON} or
+\sql{WHERE}); and, for every comparison of an integer column with an
+integer constant $c$, $\CHK$ atoms with $\ne,>,\ge,<,\le$ against $c-1$,
+$c$ and $c+1$. Atoms already in $\Sigma$ are dropped. The features of the
+table are not detected: every referenced column receives all three
+single-column atoms, so $P_1$ contains the single-column $\NN$ and key
+candidates of every row. It lacks
+\begin{itemize}
+\item composite keys, e.g.\ $\UQ(R,X)$ for a \sql{GROUP BY} over several
+  columns;
+\item inclusions that no explicit equality suggests: joins written with
+  \sql{USING} or \sql{NATURAL JOIN}, \sql{IN} subqueries, equalities with
+  a column of a derived table, set operations, and columns that are only
+  aggregated;
+\item \sql{CHECK} atoms on non-integer columns (\sql{REAL}, \sql{NUMERIC},
+  dates, strings) and against constants other than the one a comparison
+  uses and its neighbours, so the sign checks of the arithmetic row appear
+  only if the query compares the column with $-1$, $0$ or $1$;
+\item the cardinality bound of the scalar-subquery row, which DDL cannot
+  express.
+\end{itemize}
+Section~\ref{sec:res-pools} compares $P_1$ with a larger pool $P_5$ that
+adds composite keys, inclusions between all same-typed referenced columns
+and \sql{CHECK}s against all query constants. $P_5$, like the
+counterexample-driven pool $P_2$, also proposes \sql{CHECK}s only on
+integer columns; only the LLM pool $P_3$ can propose others. Of the three
+further sources below, the evaluation uses counterexample-driven proposals
+($P_2$) and LLM proposals ($P_3$); mined constraints are used only as
+$\Sigma$, not as candidates.
+
 Three further sources complement templates. \emph{Counterexample-driven
 proposals} inspect which feature of a counterexample causes the difference
 (a \sql{NULL}, a duplicate, a dangling reference, a boundary value) and
@@ -1420,9 +1453,9 @@ enumerates predicates on demand~\cite{menendez2017}. \emph{LLM proposals}
 suggest candidates from the query text; every suggestion is verified
 formally before acceptance, which avoids relying on LLM
 verdicts~\cite{singh2024}. \emph{Mined constraints}, as produced by
-SpotIt+ from example databases~\cite{tremante2026spotitplus}, enter the
-pool as candidates rather than as assumptions, and the flip search then
-selects the few that matter for a given pair.
+SpotIt+ from example databases~\cite{tremante2026spotitplus}, could enter
+the pool as candidates rather than as assumptions, and the flip search
+would then select the few that matter for a given pair.
 
 \subsection{Semantic minimality and constant weakening}\label{sec:semantic}
 

@@ -115,7 +115,7 @@ Relaxation (RQ1) & bounds $N=1,2$ (LeetCode also $N=3$, Calcite $N=1,2,3$, BIRD 
   most 64 per pair (never reached); a minimum relaxation is the smallest of them; every
   witness validated; fresh-solver fallback at $N\le2$ (Section~\ref{sec:setup-retry}).\\
 Strengthening (RQ1) & pairs not equivalent under $\Sigma$ at $N=2$; template pool $P_1$
-  (Table~\ref{tab:templates}); Algorithm~\ref{alg:strengthen} with bound doubling from $N=1$ to
+  (Section~\ref{sec:candidates}, ``The implemented pool''); Algorithm~\ref{alg:strengthen} with bound doubling from $N=1$ to
   $N_{\max}=2$ and admissibility bound $M=2$; Algorithm~\ref{alg:enum} with at most 20
   answers; unit weights; 600\,s per pair for both together; a pair without an answer is
   pool-insufficient if $\Sigma$ with the whole pool is not sufficient at $N$ (one check);
@@ -148,7 +148,8 @@ Candidate pools (RQ8, E4) & random samples of 600 pairs (seed 0) from LeetCode a
   with declared keys; $P_5$ adds to $P_1$ \sql{NOT NULL} and keys on every referenced column,
   composite keys on each pair of columns of a table, inclusions between every ordered pair
   of same-typed columns, and \sql{CHECK} atoms comparing every referenced integer column with
-  every query constant $k$ and $k\pm1$ (at most 12 constants); $P_2$ grows from the
+  every query constant $k$ and $k\pm1$ (at most 12 constants; like $P_1$ and $P_2$, no
+  \sql{CHECK}s on non-integer columns); $P_2$ grows from the
   separating instances (Section~\ref{sec:res-pools}), at most 200 rounds; 600\,s per task.\\
 LLM baselines and pool (RQ2, RQ8) & the same samples plus the four non-equivalent Calcite
   pairs; thinking off (greedy decoding, at most 2{,}048 output tokens) and on

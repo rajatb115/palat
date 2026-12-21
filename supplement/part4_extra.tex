@@ -137,7 +137,20 @@ propose. Where both pools give an answer, the minimum size is the same
 in 99.5\% of the pairs; $P_5$ gives a smaller answer in two. $P_5$ has
 many more answers of the same size, though: only 13\% of the enumerated
 $P_5$ answers use only $P_1$ atoms, but 85\% of the pairs have at least
-one such answer. $P_2$ strengthens 354 pairs and adds 21 that $P_1$
+one such answer. Composite keys never give $P_5$ an extra or a smaller
+answer: no minimum answer of a pair that only $P_5$ strengthens uses
+one, and where $P_5$'s minimum answer does (3 LeetCode and 5 BIRD
+pairs), $P_1$ has an answer of the same size with a single-column key
+that implies it, e.g.\ $\UQ_=(\sql{ORDERS.PRODUCT\_NAME})$ where $P_5$
+has $\UQ(\sql{ORDERS.CUSTOMER\_ID},\sql{PRODUCT\_NAME})$. The composite
+key is weaker and closer to what a designer would declare, so its
+absence costs naturalness, not answers. The inclusions $P_1$ misses
+include joins it does not recognize: one pair joins \sql{SALES} through
+\sql{USING} and a derived table and needs
+$\IND(\sql{PRODUCT.PRODUCT\_ID}\subseteq\sql{SALES.PRODUCT\_ID})$, which
+$P_1$ proposes only for an explicit equality. Since $P_1$, $P_5$ and
+$P_2$ propose \sql{CHECK}s only on integer columns, this comparison
+cannot show what \sql{CHECK}s on other columns would add. $P_2$ strengthens 354 pairs and adds 21 that $P_1$
 misses; it hits the round limit on 177 pairs, because the constants of
 one witness rarely generalize (each round rules out a single value).
 An LLM-proposed pool $P_3$ (up to 20 constraints per pair from the model
