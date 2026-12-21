@@ -1,0 +1,31 @@
+=== X9a: string comparisons (`<`, `>`, `BETWEEN`) do not follow lexicographic order
+Q1: SELECT N.I FROM N WHERE N.S > 'B'
+Q2: SELECT N.I FROM N WHERE N.S > 'B' AND N.S <> 'A'
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE N (
+	I INTEGER,
+	S VARCHAR(20)
+);
+  INSERT INTO N VALUES (0, 'A');
+  INSERT INTO N VALUES (0, '2152307157175758860');
+PostgreSQL 17.3: Q1 -> []; Q2 -> []; identical
+SQLite 3.53.4: Q1 -> []; Q2 -> []; identical
+=> counterexample is spurious (both queries return the same result)
+why: 'A' < 'B' in every collation, so `S > 'B'` implies `S <> 'A'`.
+
+summary: {'X9a': True}
+
+verdict on the same pair by PYTHONHASHSEED (strings are encoded via Python's hash):
+  seed 0: EQU
+  seed 1: NEQ
+  seed 2: EQU
+  seed 3: NEQ
+  seed 4: NEQ
+  seed 5: EQU
+  seed 6: EQU
+  seed 7: EQU
+  seed 8: EQU
+  seed 9: EQU
+  seed 10: EQU
+  seed 11: NEQ

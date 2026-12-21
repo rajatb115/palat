@@ -1,0 +1,18 @@
+4 pairs; errors {}
+method           ran  found other statuses                         calls med    p90    max secs med     p90    total
+alg2               4      1 infeasible 3                                   7      7      7     0.20    0.20        0
+alg2_fixed         4      1 infeasible 3                                   5      5      5     0.20    0.20        1
+b1_exhaustive      4      1 pool_insufficient 2, timeout 1                 6      6      6     0.10    0.10      300
+b2_greedy          4      1 inadmissible 1, pool_insufficient 2           10     10     10     0.10    0.10        0
+b5_add_all         4      1 inadmissible 1, pool_insufficient 2            2      2      2     0.06    0.06        0
+
+-- optimality (unit weights; optimum = Algorithm 2 = B1)
+Algorithm 2 and B1 both found: 1; sizes differ: 0 (must be 0) []
+b2_greedy: on 1 pairs with an optimum, found 1, optimal 1, larger than optimum 0, inadmissible answer 0; excess atoms {0: 1}
+   size: median 1 vs optimum 1
+b5_add_all: on 1 pairs with an optimum, found 1, optimal 0, larger than optimum 1, inadmissible answer 0; excess atoms {7: 1}
+   size: median 8 vs optimum 1
+
+-- verifier calls by pool size (pairs where Algorithm 2 and B1 both found an answer)
+pool <=8    n=    1  calls alg2 median     7  B1 median      6  B1/alg2 median    0.9 p90    0.9
+B1 timeouts: 1; of those Algorithm 2 found 0

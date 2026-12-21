@@ -1,0 +1,26 @@
+# results/leetcode_relax.jsonl: 3983 relaxed pairs at bound 2
+  broken by dropping one declared constraint (confirmed witness): 2899 (72.8%)
+  only made illegal by one drop (MySQL 1055), not broken:         936 (23.5%)
+  broken only by dropping two or more constraints together:       81 (2.0%)
+  no confirmed or illegal relaxation witness:                     67 (1.7%)
+  declared constraints whose drop breaks a pair, per pair: {1: 2475, 2: 175, 3: 76, 4: 156, 5: 17}
+  pairs broken by dropping a constraint of each kind:
+    primary key  2879
+    foreign key  313
+    check        79
+  top constraints by rewrites protected (source, constraint, pairs, example lines):
+      409  1809.csv             PRIMARY KEY PLAYBACK(SESSION_ID)                   23420,23421,23422,23423,23424
+      387  614.csv              PRIMARY KEY FOLLOW(FOLLOWEE, FOLLOWER)             4719,4720,4722,4724,4725
+      251  1097.csv             PRIMARY KEY ACTIVITY(PLAYER_ID, EVENT_DATE)        8537,8540,8545,8547,8548
+      211  1587.csv             PRIMARY KEY USERS(NAME)                            18469,18471,18475,18476,18480
+      207  1440.csv             PRIMARY KEY EXPRESSIONS(LEFT_OPERAND, OPERATOR, RIGHT_OPERAND) 16273,16275,16281,16284,16287
+      184  1731.csv             PRIMARY KEY EMPLOYEES(EMPLOYEE_ID)                 20569,20571,20576,20578,20584
+      177  1440.csv             PRIMARY KEY VARIABLES(NAME)                        16273,16281,16284,16287,16289
+      176  1398.csv             PRIMARY KEY CUSTOMERS(CUSTOMER_ID)                 14883,14885,14886,14887,14888
+      175  1440.csv             FOREIGN KEY EXPRESSIONS.LEFT_OPERAND -> VARIABLES.NAME 16273,16281,16284,16287,16289
+      172  1440.csv             FOREIGN KEY EXPRESSIONS.RIGHT_OPERAND -> VARIABLES.NAME 16273,16281,16284,16287,16289
+      132  1045.csv             PRIMARY KEY PRODUCT(PRODUCT_KEY)                   5773,5774,5780,5781,5784
+      107  1581.csv             PRIMARY KEY VISITS(VISIT_ID)                       17675,17700,17705,17754,17757
+      105  1809.csv             PRIMARY KEY ADS(AD_ID)                             23423,23437,23442,23443,23444
+      103  1468.csv             PRIMARY KEY SALARIES(COMPANY_ID, EMPLOYEE_ID)      17006,17008,17010,17014,17018
+       93  1777.csv             PRIMARY KEY PRODUCTS(PRODUCT_ID, STORE)            21723,21725,21726,21729,21730

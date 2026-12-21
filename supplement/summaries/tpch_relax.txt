@@ -1,0 +1,25 @@
+# results/tpch_calcite_relax.jsonl: 261 (pair, bound) results, bounds [2]
+
+## bound 2  (261 pairs)
+  unsupported_query           149
+  eq_without_constraints       73
+  timeout                      32
+  relaxed                       4
+  neq_under_sigma               3
+  VeriEQL label x our status: {(None, 'eq_without_constraints'): 73, (None, 'neq_under_sigma'): 3, (None, 'relaxed'): 4, (None, 'timeout'): 32, (None, 'unsupported_query'): 149}
+  neq_under_sigma validation: {'nondeterministic': 3}
+  relaxed pairs: 4; minimal relaxations per pair: median 2.0, max 2; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 8}; minimum size: {1: 4}
+  minimal relaxations containing kind: {'NN': 8}
+  kind combinations: {'NN': 8}
+  witness validation: {'confirmed': 8}
+  relaxed pairs by witness validation: {'all confirmed': 4}
+  time per pair (s): median 5.97, p90 80.15, max 330.9
+  top unsupported/crash reasons:
+       18  parse: expected string or bytes-like object, got 'list'
+       14  encode query 1: NotImplementedError: {'like': ['PART__P_TYPE', {'liter
+       14  encode query 1: NotImplementedError: {'like': ['P_NAME', {'literal': '
+        9  encode query 1: NotImplementedError: {'extract': ['year', 'ORDERS__O_O
+        8  encode query 1: NotImplementedError: {'extract': ['year', 'LINEITEM__L
+        8  encode query 1: NotImplementedError: {'not_like': ['PART__P_TYPE', {'l
+

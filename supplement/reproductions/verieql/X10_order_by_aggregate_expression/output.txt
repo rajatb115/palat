@@ -1,0 +1,18 @@
+=== X10: ordering grouped rows by an aggregate expression (`ORDER BY COUNT(*)`) misorders groups of different sizes
+Q1: SELECT Y.ID, COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*) DESC LIMIT 1
+Q2: SELECT Y.ID, COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*) DESC, Y.ID LIMIT 1
+upstream VeriEQL (bound 3, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE Y (
+	ID INTEGER,
+	V INTEGER
+);
+  INSERT INTO Y VALUES (0, 0);
+  INSERT INTO Y VALUES (0, 0);
+  INSERT INTO Y VALUES (-1, 0);
+PostgreSQL 17.3: Q1 -> [(0, 2)]; Q2 -> [(0, 2)]; identical
+SQLite 3.53.4: Q1 -> [(0, 2)]; Q2 -> [(0, 2)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: The queries differ only when two groups tie on COUNT(*); on a database without a tie they return the same row.
+
+summary: {'X10': True}

@@ -1,0 +1,16 @@
+=== X9b: a numeric-looking string literal is parsed as a number and never equals a text value
+Q1: SELECT N.I FROM N WHERE N.S IN ('5', '7')
+Q2: SELECT N.I FROM N WHERE N.S = '7'
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE N (I INTEGER, S VARCHAR(10));
+  INSERT INTO N VALUES (1, '5');
+PostgreSQL 17.3: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (sqlite):
+  CREATE TABLE N (I INTEGER, S VARCHAR(10));
+  INSERT INTO N VALUES (1, '5');
+SQLite 3.53.4: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: The row with S = '5' satisfies Q1 but not Q2.
+
+summary: {'X9b': True}

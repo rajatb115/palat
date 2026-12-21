@@ -1,0 +1,7 @@
+# Python 3.11. VeriEQL's own requirements come from its requirements.txt (see README).
+z3-solver==4.12.1.0
+setuptools<70
+mo-sql-parsing==8.205.22260
+psycopg[binary]==3.3.6
+PyMySQL==1.2.3
+pytest==9.1.1

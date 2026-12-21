@@ -1,0 +1,18 @@
+=== X11: `ORDER BY` the alias (or position) of a computed select item orders by another value
+Q1: SELECT ABS(X) AS S FROM P ORDER BY S
+Q2: SELECT ABS(X) AS S FROM P ORDER BY ABS(X)
+upstream VeriEQL (bound 3, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE P (
+	X INTEGER
+);
+  INSERT INTO P VALUES (1);
+  INSERT INTO P VALUES (2);
+  INSERT INTO P VALUES (3);
+PostgreSQL 17.3: Q1 -> [(1,), (2,), (3,)]; Q2 -> [(1,), (2,), (3,)]; identical
+MySQL 8.0.33: Q1 -> [(1,), (2,), (3,)]; Q2 -> [(1,), (2,), (3,)]; identical
+SQLite 3.53.4: Q1 -> [(1,), (2,), (3,)]; Q2 -> [(1,), (2,), (3,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: `ORDER BY S` sorts by the output column S = ABS(X), which is what `ORDER BY ABS(X)` sorts by. Also with `ORDER BY 1`, other expressions (X + 1, 0 - X), DESC, a second key, and SELECT DISTINCT ... LIMIT; not with GROUP BY or DISTINCT without LIMIT.
+
+summary: {'X11': True}

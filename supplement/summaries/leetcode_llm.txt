@@ -1,0 +1,18 @@
+# results/leetcode_llm.jsonl.gz [nothink]: 600 pairs; errors 0
+  B3 (unverified): no usable JSON 3 (0.5%); sufficient 139 (23.2%); sufficient and admissible 126 (21.0%); of those minimal 120 (95.2%)
+  B3 answers that are wrong (insufficient or inadmissible): 471 (78.9%)
+  B4 (verified, minimized, up to the round limit): solved 338 (56.3%); on pairs Algorithm 2 strengthens: 332 (76.3%), size equal to the optimum 316 (95.2%), larger 13 (3.9%), smaller 3 (0.9%)
+  B4 solves pairs the template pool cannot: 6
+  p3 pool: strengthened 411 (68.7%); answers outside P1 18 (4.4%)
+  p1+p3 pool: strengthened 443 (74.1%); answers outside P1 7 (1.6%)
+  P1+P3 strengthens pairs P1 alone cannot: 10
+  completion tokens per call: median 67; calls 1919
+# results/leetcode_llm.jsonl.gz [think]: 600 pairs; errors 0
+  B3 (unverified): no usable JSON 111 (18.5%); sufficient 320 (53.3%); sufficient and admissible 309 (51.5%); of those minimal 296 (95.8%)
+  B3 answers that are wrong (insufficient or inadmissible): 180 (36.8%)
+  B4 (verified, minimized, up to the round limit): solved 354 (59.0%); on pairs Algorithm 2 strengthens: 314 (72.2%), size equal to the optimum 299 (95.2%), larger 11 (3.5%), smaller 4 (1.3%)
+  B4 solves pairs the template pool cannot: 40
+  p3 pool: strengthened 404 (69.5%); answers outside P1 19 (4.7%)
+  p1+p3 pool: strengthened 437 (75.2%); answers outside P1 13 (3.0%)
+  P1+P3 strengthens pairs P1 alone cannot: 14
+  completion tokens per call: median 10485; calls 1451

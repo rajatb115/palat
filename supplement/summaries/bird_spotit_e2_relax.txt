@@ -1,0 +1,18 @@
+745 pairs; errors {}
+method           ran  found other statuses                         calls med    p90    max secs med     p90    total
+alg1             745    745                                               52     78    178     0.53    2.64     1266
+maxsmt           745    745                                                1      1      1     0.08    0.42      721
+mcs_enum         745    745                                               28     61    184     0.26    2.56     2555
+b1_exhaustive    745    141 timeout 604                                  512 1048576 1048577     0.57  221.48   187796
+
+-- optimality (minimum = MaxSMT = B1 first)
+MaxSMT and B1 both found: 141; sizes differ: 0 (must be 0)
+Algorithm 1 (one minimal relaxation) vs minimum: {0: 137, 1: 4}
+MCS enumeration vs B1 (all minimal relaxations): 141 pairs, sets differ 0 (must be 0) []
+
+-- cost of all minimal relaxations, by |Sigma|
+|Sigma|  4  n=    8  calls enum median     3  B1      8   secs enum   0.01  B1   0.01
+|Sigma|  6  n=    9  calls enum median     5  B1     32   secs enum   0.01  B1   0.01
+|Sigma|  7  n=    6  calls enum median     6  B1     64   secs enum   0.02  B1   0.02
+|Sigma|  8  n=    6  calls enum median     6  B1    128   secs enum   0.02  B1   0.02
+|Sigma| 9+  n=  112  calls enum median    12  B1   4096   secs enum   0.10  B1   1.19

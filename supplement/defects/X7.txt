@@ -1,0 +1,23 @@
+=== X7: `EXCEPT` is computed as `DISTINCT(L EXCEPT ALL R)` instead of `DISTINCT(L) EXCEPT ALL R`
+Q1: SELECT A.E FROM A EXCEPT SELECT B.E FROM B
+Q2: SELECT DISTINCT A.E FROM A WHERE A.E NOT IN (SELECT B.E FROM B)
+constraints (VeriEQL format): [{'not_null': {'value': 'A__E'}}, {'not_null': {'value': 'B__E'}}]
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE A (
+	E INTEGER,
+	K INTEGER
+);
+  INSERT INTO A VALUES (0, 0);
+  INSERT INTO A VALUES (0, 0);
+  CREATE TABLE B (
+	E INTEGER
+);
+  INSERT INTO B VALUES (1);
+  INSERT INTO B VALUES (0);
+PostgreSQL 17.3: Q1 -> []; Q2 -> []; identical
+SQLite 3.53.4: Q1 -> []; Q2 -> []; identical
+=> counterexample is spurious (both queries return the same result)
+why: With non-NULL E both return the distinct values of A.E that do not occur in B.E; EXCEPT removes every copy of a value that occurs in B.
+
+summary: {'X7': True}

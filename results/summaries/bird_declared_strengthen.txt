@@ -1,0 +1,13 @@
+# results/bird_declared_strengthen.jsonl: 3444 pairs
+  strengthened               1861
+  pool_insufficient          1188
+  no_admissible_answer        202
+  timeout                     187
+  witness_refuted               6
+  strengthened pairs: 1861; answers per pair: median 4, max 20; hit limit: 218
+  answer sizes: {1: 3704, 2: 5426, 3: 1908, 4: 829, 5: 316, 6: 387, 7: 396, 8: 368, 9: 105, 10: 180, 11: 80}; Algorithm 2 answer sizes: {1: 1088, 2: 517, 3: 96, 4: 76, 5: 16, 6: 23, 7: 15, 8: 13, 9: 4, 10: 9, 11: 4}
+  answers containing kind: {'UQ=': 6043, 'UQ': 5965, 'CHK': 5792, 'NN': 5150, 'IND': 1980}
+  kind combinations (all answers): {'CHK': 3476, 'UQ=': 2002, 'UQ+UQ=': 1333, 'NN+UQ': 1244, 'UQ': 1153, 'NN+UQ+UQ=': 731, 'NN+UQ=': 429, 'CHK+NN': 317, 'CHK+IND+NN+UQ=': 291, 'CHK+IND+NN+UQ+UQ=': 290}
+  kind combinations (cheapest answer): {'UQ=': 472, 'UQ': 298, 'CHK': 258, 'NN': 204, 'NN+UQ': 125, 'UQ+UQ=': 125, 'NN+UQ=': 107, 'IND+NN+UQ=': 36, 'IND+NN+UQ': 30, 'IND': 24}
+  pool size: median 16; kill sets: median 6; blocked (inadmissible): total 12108
+  time per pair (s): median 4.79, max 582.8

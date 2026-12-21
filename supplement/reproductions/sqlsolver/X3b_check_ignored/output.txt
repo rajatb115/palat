@@ -1,0 +1,12 @@
+== queries (line i of sql1.sql is paired with line i of sql2.sql)
+SELECT a.i FROM a WHERE a.j > 5   vs   SELECT a.i FROM a
+SELECT a.i FROM a WHERE a.j < 3   vs   SELECT a.i FROM a WHERE a.i <> a.i
+== upstream SQLSolver
+-- schema schema.sql:
+CREATE TABLE a (i INTEGER, j INTEGER NOT NULL CHECK (j > 5));
+1 NEQ
+2 NEQ
+[NEQ, NEQ]
+-- schema schema_table_check_crash.sql:
+CREATE TABLE a (i INTEGER, j INTEGER NOT NULL, CHECK (j > 5));
+Exception in thread "main" java.lang.NullPointerException: Cannot invoke "sqlsolver.sql.ast.SqlNode.nodeId()" because "node" is null

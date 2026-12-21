@@ -1,0 +1,123 @@
+% =====================================================================
+\section{Results used in the evaluation}\label{sec:extra}
+% =====================================================================
+
+This section proves the facts that the evaluation relies on beyond the algorithms:
+that implication between answers is decided exactly at a small bound without inclusion
+atoms (RQ7), that weakening an answer keeps it admissible (RQ7, the repair step), and
+that every rewrite \tool{} applies to a query before encoding it preserves the query's
+result (RQ5).
+
+\subsection{Implication between answers}
+
+For sets of atoms $P$ and $C$ over a schema $S$, write $P\models C$ if every instance of
+$S$ that satisfies $P$ satisfies $C$, and $P\models_k C$ if this holds for every instance
+with at most $k$ rows per relation. An atom is \emph{hereditary} if every sub-instance
+(a subset of the rows of every relation) of an instance that satisfies it satisfies it
+too.
+
+\begin{lemma}\label{lem:hereditary}
+$\NN$, $\UQ$, $\UQ_=$ and $\CHK$ atoms are hereditary; $\IND$ atoms are not.
+\end{lemma}
+
+\begin{proof}
+$\NN$ and $\CHK$ constrain each row on its own, $\UQ$ and $\UQ_=$ each pair of rows of
+one relation; removing rows removes constraints on rows and pairs but adds none. An
+inclusion $R[a]\subseteq S[b]$ holds for $R=\{1\}$, $S=\{1\}$ but not for the
+sub-instance $R=\{1\}$, $S=\emptyset$.
+\end{proof}
+
+\begin{proposition}[Exact implication at a small bound]\label{prop:imp-exact}
+If $P$ and $C$ contain no $\IND$ atom, then $P\models C$ iff $P\models_2 C$. In
+particular the bounded check at bound $3$ used in the evaluation is exact for such sets.
+\end{proposition}
+
+\begin{proof}
+($\Rightarrow$) is immediate. ($\Leftarrow$) Suppose an instance $D$ satisfies $P$ and
+violates some atom $c\in C$. A violation of $c$ is witnessed by at most two rows of one
+relation: one row for $\NN$ and $\CHK$ (a row on which the predicate is FALSE), two for
+$\UQ$ and $\UQ_=$ (two rows that agree on the key under the respective treatment of
+\sql{NULL}). Let $D'$ consist of these rows only. $D'$ violates $c$, and it satisfies
+$P$ by Lemma~\ref{lem:hereditary}. It has at most two rows per relation, so
+$P\not\models_2 C$. Since every instance with at most two rows has at most three,
+$P\models_3 C$ implies $P\models_2 C$.
+\end{proof}
+
+With an $\IND$ atom in $P$ the sub-instance argument fails (the rows referenced by the
+witness rows must be kept, and they can require further rows), so for answers that
+contain an inclusion atom, or whose $\Sigma$ does, the comparisons in RQ7 are bounded.
+
+\subsection{Weakening keeps admissibility}
+
+\begin{proposition}[Weakening keeps admissibility]\label{prop:weak-adm}
+Let $\Delta$ and $\Delta'$ be sets of atoms with $\Sigma\cup\Delta\models\Delta'$. If
+$\Sigma\cup\Delta$ is result-admissible within a bound $M$, so is $\Sigma\cup\Delta'$.
+\end{proposition}
+
+\begin{proof}
+Result-admissibility within $M$ asks for an instance with at most $M$ rows per relation
+that satisfies the constraints, on which every relation referenced by the queries is
+non-empty and $Q_1$ or $Q_2$ returns a non-empty result (Definition~\ref{def:adm}). Such
+an instance for $\Sigma\cup\Delta$ satisfies $\Delta'$ by assumption, hence
+$\Sigma\cup\Delta'$; the other two conditions concern only the instance, not the
+constraints. The same argument applies to admissibility.
+\end{proof}
+
+The repair step of RQ7 replaces Algorithm~\ref{alg:strengthen}'s answer by an answer of
+the same weight that is at least as weak (Proposition~\ref{prop:imp-exact} where exact),
+and moves \sql{CHECK} thresholds in the weakening direction while sufficiency at the
+strengthening bound is proved; by Proposition~\ref{prop:weak-adm} the result is still
+admissible, and by Proposition~\ref{prop:constant} the weakest threshold is found by
+galloping and bisection. A solver timeout during weakening counts as ``not sufficient'',
+so a threshold moves only as far as sufficiency is proved.
+
+\subsection{Rewrites applied before encoding}
+
+\tool{} rewrites a parsed query in the following ways before encoding it (Part~II gives the
+encoding defects that motivate them). Each rewrite returns a query with the same result
+on every instance, under SQL semantics, so a verdict about the rewritten pair is a
+verdict about the original one.
+
+\begin{lemma}[Soundness of the rewrites]\label{lem:rewrites}
+Each of the following preserves the result of a query block on every instance.
+\begin{enumerate}
+\item (\texttt{drop\_single\_row\_order}) In a block that aggregates without
+  \sql{GROUP BY}, remove \sql{ORDER BY} and a \sql{LIMIT}~$n$ with $n\ge1$ (blocks with
+  \sql{OFFSET} are left unchanged and reported unsupported).
+\item (\texttt{order\_by\_aliases}) Replace an aggregate \sql{ORDER BY} key by the alias
+  of a \sql{SELECT} item with the identical expression.
+\item (\texttt{order\_by\_expressions}) In a block without \sql{GROUP BY} or aggregates,
+  replace an \sql{ORDER BY} key that names a computed \sql{SELECT} item, by alias or by
+  position, with the item's expression (with \sql{DISTINCT} only when the block has
+  \sql{LIMIT}, \sql{OFFSET} or \sql{FETCH}).
+\item (\texttt{rewrite\_exists}) Replace
+  \[\sql{EXISTS (SELECT}\dots\sql{ FROM }F\sql{ WHERE }i=o\sql{ AND }p\sql{)},\]
+  with $i$ an inner and $o$ an outer column and $p$ over $F$ only, by
+  \[o\sql{ IS NOT NULL AND }o\sql{ IN (SELECT }i\sql{ FROM }F\sql{ WHERE }p\sql{ AND }i\sql{ IS NOT NULL)},\]
+  \sql{NOT EXISTS} by $o\sql{ IS NULL OR }o\sql{ NOT IN (\dots)}$ with the same subquery, and an
+  uncorrelated \sql{EXISTS (SELECT}\dots\sql{ FROM }$F$\sql{ WHERE }$p$\sql{)} by
+  \sql{1 IN (SELECT 1 FROM }$F$\sql{ WHERE }$p$\sql{)}.
+\end{enumerate}
+\end{lemma}
+
+\begin{proof}
+(1) An aggregate without \sql{GROUP BY} returns exactly one row; ordering one row and
+keeping at least one row of it changes nothing.
+(2) In an aggregating block, an \sql{ORDER BY} key and a \sql{SELECT} item with the same
+aggregate expression have the same value on every group, and an output alias in
+\sql{ORDER BY} denotes the value of its item.
+(3) An output alias or position in \sql{ORDER BY} denotes the value of the select item,
+which in a block without aggregation is the item's expression evaluated on the row; the
+expression has the same value on the same row, so the sort keys, and hence every legal
+order, coincide. Under \sql{DISTINCT}, SQL requires an \sql{ORDER BY} expression to occur
+in the select list, which it does.
+(4) The subquery of the \sql{IN} form contains no \sql{NULL}, so for a non-null $o$ the
+\sql{IN} test is TRUE or FALSE, and it is TRUE iff some row of $F$ satisfies $p$ and
+$i=o$, which is the \sql{EXISTS} condition. For a \sql{NULL} $o$, $i=o$ is never TRUE, so
+\sql{EXISTS} is FALSE, as is the rewritten conjunction; \sql{NOT EXISTS} is TRUE, as is
+the rewritten disjunction. Both sides are two-valued, so the equivalence holds in every
+context, including under \sql{NOT}. The uncorrelated case is immediate.
+\end{proof}
+
+Queries outside these fragments are not rewritten; constructs whose encoding we found to
+be wrong but could not rewrite (Table~\ref{tab:fixes}) are reported as unsupported.

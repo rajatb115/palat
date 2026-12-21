@@ -1,0 +1,13 @@
+# results/bird_spotit_refine.jsonl: 1718 strengthened pairs; status {'ok': 1718}
+  pairs with two or more answers of the minimum weight: 1565 (91.1%); all of them enumerated: 1497 (95.7%)
+  tie-break by strength replaced Algorithm 2's answer: 246 (14.3%) (of the pairs with several: 246 (15.7%))
+  refined answers with a CHECK threshold: 255; a threshold moved: 22 (8.6%)
+    distance moved: {'1': 18, '>=10': 4, '2-9': 1}
+  refined answer differs from Algorithm 2's: 265 (15.4%)
+  cost: seconds median 0.267, 90th percentile 1.917; implication checks median 12 (pairs with several answers)
+    e.g. 6x  ['UQ=(COLOUR.COLOUR)'] -> ['UQ(COLOUR.COLOUR)']
+    e.g. 5x  ['CHK(COMMENTS: SCORE > 61)', 'UQ=(POSTS.SCORE)'] -> ['CHK(COMMENTS: SCORE >= 61)', 'UQ(POSTS.SCORE)']
+    e.g. 5x  ['CHK(LABORATORY: PLT <= 399)', 'CHK(LABORATORY: PLT > 101)'] -> ['CHK(LABORATORY: PLT < 400)', 'CHK(LABORATORY: PLT > 100)']
+    e.g. 4x  ['CHK(SATSCORES: NUMTSTTAKR > 101)'] -> ['CHK(SATSCORES: NUMTSTTAKR >= 100)']
+    e.g. 4x  ['UQ=(BOND.BOND_TYPE)'] -> ['UQ(BOND.BOND_TYPE)']
+  E6 "needlessly strong" pairs: 224; tie-break replaced the answer in 224 (100.0%)

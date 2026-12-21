@@ -1,0 +1,18 @@
+# results/calcite_llm.jsonl.gz [nothink]: 4 pairs; errors 0
+  B3 (unverified): no usable JSON 0 (0.0%); sufficient 0 (0.0%); sufficient and admissible 0 (0.0%); of those minimal 0 (0.0%)
+  B3 answers that are wrong (insufficient or inadmissible): 4 (100.0%)
+  B4 (verified, minimized, up to the round limit): solved 0 (0.0%); on pairs Algorithm 2 strengthens: 0 (0.0%), size equal to the optimum 0 (0.0%), larger 0 (0.0%), smaller 0 (0.0%)
+  B4 solves pairs the template pool cannot: 0
+  p3 pool: strengthened 0 (0.0%); answers outside P1 0 (0.0%)
+  p1+p3 pool: strengthened 1 (25.0%); answers outside P1 0 (0.0%)
+  P1+P3 strengthens pairs P1 alone cannot: 0
+  completion tokens per call: median 48; calls 16
+# results/calcite_llm.jsonl.gz [think]: 4 pairs; errors 0
+  B3 (unverified): no usable JSON 2 (50.0%); sufficient 1 (25.0%); sufficient and admissible 1 (25.0%); of those minimal 1 (100.0%)
+  B3 answers that are wrong (insufficient or inadmissible): 1 (50.0%)
+  B4 (verified, minimized, up to the round limit): solved 1 (25.0%); on pairs Algorithm 2 strengthens: 1 (100.0%), size equal to the optimum 1 (100.0%), larger 0 (0.0%), smaller 0 (0.0%)
+  B4 solves pairs the template pool cannot: 0
+  p3 pool: strengthened 1 (25.0%); answers outside P1 1 (100.0%)
+  p1+p3 pool: strengthened 1 (25.0%); answers outside P1 0 (0.0%)
+  P1+P3 strengthens pairs P1 alone cannot: 0
+  completion tokens per call: median 10372; calls 9

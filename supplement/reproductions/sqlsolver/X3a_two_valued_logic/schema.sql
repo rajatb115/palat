@@ -1,0 +1,3 @@
+-- SPDX-License-Identifier: MIT
+CREATE TABLE a (i INTEGER, j INTEGER, UNIQUE (i));
+CREATE TABLE b (i INTEGER, j INTEGER);

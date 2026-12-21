@@ -1,0 +1,19 @@
+# results/leetcode_e6.jsonl: 3972 strengthened pairs; status {'ok': 3972}
+  pairs with at least two answers: 1079; exact comparison (no inclusion atoms): 288 (26.7%)
+  a heavier answer is Pareto-optimal (strictly weaker or incomparable): 195 (18.1%)
+  a heavier answer is strictly weaker than a minimum-weight answer: 143 (13.3%); than every one: 2 (0.2%)
+  Algorithm 2 answer strictly stronger than an answer of no greater weight: 89 (8.3%) (of 1069 with it enumerated)
+  Pareto classes per pair: {1: 308, 2: 198, 3: 296, 4: 46, 5: 100, 6: 6, 7: 1, 8: 2, 15: 3, 16: 119}
+  Pareto answers per pair: {1: 252, 2: 148, 3: 382, 4: 25, 5: 76, 6: 39, 7: 4, 8: 4, 9: 7, 10: 13, 12: 2, 13: 1, 15: 3, 16: 119, 20: 4}
+  pairs with incomparable answers: 919 (85.2%); comparisons that timed out: 0
+  enumeration hit the answer limit: 315
+  constant weakening, Algorithm 2 answers with a threshold: 113; thresholds 127, moved 24 (18.9%); answers with a move 23 (20.4%)
+    distance moved: {'1': 19, '2-9': 5}
+    e.g. CHK(PERSON: PERSONID > 1) -> CHK(PERSON: PERSONID > 0)
+    e.g. CHK(WORLD: POPULATION < 24999999) -> CHK(WORLD: POPULATION < 25000000)
+    e.g. CHK(WORLD: POPULATION < 24999999) -> CHK(WORLD: POPULATION < 25000000)
+    e.g. CHK(WORLD: POPULATION < 24999999) -> CHK(WORLD: POPULATION < 25000000)
+    e.g. CHK(WORLD: AREA > 3000001) -> CHK(WORLD: AREA > 3000000)
+    e.g. CHK(WORLD: AREA < 2999999) -> CHK(WORLD: AREA < 3000000)
+    e.g. CHK(WORLD: POPULATION < 24999999) -> CHK(WORLD: POPULATION < 25000000)
+    e.g. CHK(WORLD: POPULATION < 24999999) -> CHK(WORLD: POPULATION < 25000000)

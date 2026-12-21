@@ -1,0 +1,363 @@
+{
+ "REGION": {
+  "columns": [
+   {
+    "name": "R_REGIONKEY",
+    "type": "INT"
+   },
+   {
+    "name": "R_NAME",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "R_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "R_REGIONKEY"
+  ],
+  "foreign_keys": []
+ },
+ "NATION": {
+  "columns": [
+   {
+    "name": "N_NATIONKEY",
+    "type": "INT"
+   },
+   {
+    "name": "N_NAME",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "N_REGIONKEY",
+    "type": "INT"
+   },
+   {
+    "name": "N_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "N_NATIONKEY"
+  ],
+  "foreign_keys": [
+   {
+    "column": "N_REGIONKEY",
+    "table": "REGION",
+    "ref": "R_REGIONKEY"
+   }
+  ]
+ },
+ "PART": {
+  "columns": [
+   {
+    "name": "P_PARTKEY",
+    "type": "INT"
+   },
+   {
+    "name": "P_NAME",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "P_MFGR",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "P_BRAND",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "P_TYPE",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "P_SIZE",
+    "type": "INT"
+   },
+   {
+    "name": "P_CONTAINER",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "P_RETAILPRICE",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "P_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "P_PARTKEY"
+  ],
+  "foreign_keys": []
+ },
+ "SUPPLIER": {
+  "columns": [
+   {
+    "name": "S_SUPPKEY",
+    "type": "INT"
+   },
+   {
+    "name": "S_NAME",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "S_ADDRESS",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "S_NATIONKEY",
+    "type": "INT"
+   },
+   {
+    "name": "S_PHONE",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "S_ACCTBAL",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "S_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "S_SUPPKEY"
+  ],
+  "foreign_keys": [
+   {
+    "column": "S_NATIONKEY",
+    "table": "NATION",
+    "ref": "N_NATIONKEY"
+   }
+  ]
+ },
+ "PARTSUPP": {
+  "columns": [
+   {
+    "name": "PS_PARTKEY",
+    "type": "INT"
+   },
+   {
+    "name": "PS_SUPPKEY",
+    "type": "INT"
+   },
+   {
+    "name": "PS_AVAILQTY",
+    "type": "INT"
+   },
+   {
+    "name": "PS_SUPPLYCOST",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "PS_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "PS_PARTKEY",
+   "PS_SUPPKEY"
+  ],
+  "foreign_keys": [
+   {
+    "column": "PS_PARTKEY",
+    "table": "PART",
+    "ref": "P_PARTKEY"
+   },
+   {
+    "column": "PS_SUPPKEY",
+    "table": "SUPPLIER",
+    "ref": "S_SUPPKEY"
+   }
+  ]
+ },
+ "CUSTOMER": {
+  "columns": [
+   {
+    "name": "C_CUSTKEY",
+    "type": "INT"
+   },
+   {
+    "name": "C_NAME",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "C_ADDRESS",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "C_NATIONKEY",
+    "type": "INT"
+   },
+   {
+    "name": "C_PHONE",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "C_ACCTBAL",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "C_MKTSEGMENT",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "C_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "C_CUSTKEY"
+  ],
+  "foreign_keys": [
+   {
+    "column": "C_NATIONKEY",
+    "table": "NATION",
+    "ref": "N_NATIONKEY"
+   }
+  ]
+ },
+ "ORDERS": {
+  "columns": [
+   {
+    "name": "O_ORDERKEY",
+    "type": "INT"
+   },
+   {
+    "name": "O_CUSTKEY",
+    "type": "INT"
+   },
+   {
+    "name": "O_ORDERSTATUS",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "O_TOTALPRICE",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "O_ORDERDATE",
+    "type": "DATE"
+   },
+   {
+    "name": "O_ORDERPRIORITY",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "O_CLERK",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "O_SHIPPRIORITY",
+    "type": "INT"
+   },
+   {
+    "name": "O_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "O_ORDERKEY"
+  ],
+  "foreign_keys": [
+   {
+    "column": "O_CUSTKEY",
+    "table": "CUSTOMER",
+    "ref": "C_CUSTKEY"
+   }
+  ]
+ },
+ "LINEITEM": {
+  "columns": [
+   {
+    "name": "L_ORDERKEY",
+    "type": "INT"
+   },
+   {
+    "name": "L_PARTKEY",
+    "type": "INT"
+   },
+   {
+    "name": "L_SUPPKEY",
+    "type": "INT"
+   },
+   {
+    "name": "L_LINENUMBER",
+    "type": "INT"
+   },
+   {
+    "name": "L_QUANTITY",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "L_EXTENDEDPRICE",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "L_DISCOUNT",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "L_TAX",
+    "type": "DECIMAL"
+   },
+   {
+    "name": "L_RETURNFLAG",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "L_LINESTATUS",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "L_SHIPDATE",
+    "type": "DATE"
+   },
+   {
+    "name": "L_COMMITDATE",
+    "type": "DATE"
+   },
+   {
+    "name": "L_RECEIPTDATE",
+    "type": "DATE"
+   },
+   {
+    "name": "L_SHIPINSTRUCT",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "L_SHIPMODE",
+    "type": "VARCHAR"
+   },
+   {
+    "name": "L_COMMENT",
+    "type": "VARCHAR"
+   }
+  ],
+  "primary_key": [
+   "L_ORDERKEY",
+   "L_LINENUMBER"
+  ],
+  "foreign_keys": [
+   {
+    "column": "L_ORDERKEY",
+    "table": "ORDERS",
+    "ref": "O_ORDERKEY"
+   },
+   {
+    "column": "L_PARTKEY",
+    "table": "PART",
+    "ref": "P_PARTKEY"
+   },
+   {
+    "column": "L_SUPPKEY",
+    "table": "SUPPLIER",
+    "ref": "S_SUPPKEY"
+   }
+  ]
+ }
+}

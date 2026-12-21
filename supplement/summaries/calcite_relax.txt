@@ -1,0 +1,75 @@
+# results/calcite_relax.jsonl: 1191 (pair, bound) results, bounds [1, 2, 3]
+
+## bound 1  (397 pairs)
+  eq_without_constraints      257
+  unsupported_query           125
+  relaxed                       9
+  neq_under_sigma               3
+  nondeterministic              3
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 251, ('EQU', 'nondeterministic'): 1, ('EQU', 'relaxed'): 8, ('EQU', 'unsupported_query'): 1, ('ERR', 'eq_without_constraints'): 6, ('ERR', 'neq_under_sigma'): 2, ('ERR', 'unsupported_query'): 124, ('NEQ', 'neq_under_sigma'): 1, ('NEQ', 'nondeterministic'): 2, ('NEQ', 'relaxed'): 1}
+  neq_under_sigma validation: {'confirmed': 3}
+  relaxed pairs: 9; minimal relaxations per pair: median 1, max 2; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 10}; minimum size: {1: 9}
+  minimal relaxations containing kind: {'NN': 10}
+  kind combinations: {'NN': 10}
+  witness validation: {'confirmed': 9, 'inconclusive': 1}
+  relaxed pairs by witness validation: {'all confirmed': 8, 'other': 1}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 42883': 1}
+  time per pair (s): median 0.22, p90 0.34, max 0.5
+  top unsupported/crash reasons:
+       14  encode query 1: NotSupportedError: Not supported feature: OVER
+       10  encode query 1: NotImplementedError: {'rollup': ['DEPTNO', 'JOB']}
+        8  encode query 1: CorrelatedQueryError: Not supported feature: Correlate
+        6  encode query 1: SyntaxError: SyntaxError: Group-by sugar index `11` is
+        5  encode query 2: NotSupportedError: Not supported feature: EXISTS
+        5  encode query 1: NotImplementedError: [{'value': 'EMP', 'name': '_DOLLA
+
+## bound 2  (397 pairs)
+  eq_without_constraints      246
+  unsupported_query           125
+  relaxed                      19
+  neq_under_sigma               4
+  nondeterministic              3
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 240, ('EQU', 'nondeterministic'): 1, ('EQU', 'relaxed'): 19, ('EQU', 'unsupported_query'): 1, ('ERR', 'eq_without_constraints'): 6, ('ERR', 'neq_under_sigma'): 2, ('ERR', 'unsupported_query'): 124, ('NEQ', 'neq_under_sigma'): 2, ('NEQ', 'nondeterministic'): 2}
+  neq_under_sigma validation: {'confirmed': 4}
+  relaxed pairs: 19; minimal relaxations per pair: median 1, max 2; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 22}; minimum size: {1: 19}
+  minimal relaxations containing kind: {'NN': 12, 'UQ': 10}
+  kind combinations: {'NN': 12, 'UQ': 10}
+  witness validation: {'confirmed': 21, 'inconclusive': 1}
+  relaxed pairs by witness validation: {'all confirmed': 18, 'other': 1}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 42883': 1}
+  time per pair (s): median 0.37, p90 0.92, max 9.7
+  top unsupported/crash reasons:
+       14  encode query 1: NotSupportedError: Not supported feature: OVER
+       10  encode query 1: NotImplementedError: {'rollup': ['DEPTNO', 'JOB']}
+        8  encode query 1: CorrelatedQueryError: Not supported feature: Correlate
+        6  encode query 1: SyntaxError: SyntaxError: Group-by sugar index `11` is
+        5  encode query 2: NotSupportedError: Not supported feature: EXISTS
+        5  encode query 1: NotImplementedError: [{'value': 'EMP', 'name': '_DOLLA
+
+## bound 3  (397 pairs)
+  eq_without_constraints      239
+  unsupported_query           125
+  relaxed                      19
+  timeout                       7
+  neq_under_sigma               4
+  nondeterministic              3
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 233, ('EQU', 'nondeterministic'): 1, ('EQU', 'relaxed'): 19, ('EQU', 'timeout'): 7, ('EQU', 'unsupported_query'): 1, ('ERR', 'eq_without_constraints'): 6, ('ERR', 'neq_under_sigma'): 2, ('ERR', 'unsupported_query'): 124, ('NEQ', 'neq_under_sigma'): 2, ('NEQ', 'nondeterministic'): 2}
+  neq_under_sigma validation: {'confirmed': 4}
+  relaxed pairs: 19; minimal relaxations per pair: median 1, max 2; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 22}; minimum size: {1: 19}
+  minimal relaxations containing kind: {'NN': 12, 'UQ': 10}
+  kind combinations: {'NN': 12, 'UQ': 10}
+  witness validation: {'confirmed': 21, 'inconclusive': 1}
+  relaxed pairs by witness validation: {'all confirmed': 18, 'other': 1}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 42883': 1}
+  time per pair (s): median 0.54, p90 10.77, max 504.6
+  top unsupported/crash reasons:
+       14  encode query 1: NotSupportedError: Not supported feature: OVER
+       10  encode query 1: NotImplementedError: {'rollup': ['DEPTNO', 'JOB']}
+        8  encode query 1: CorrelatedQueryError: Not supported feature: Correlate
+        6  encode query 1: SyntaxError: SyntaxError: Group-by sugar index `11` is
+        5  encode query 2: NotSupportedError: Not supported feature: EXISTS
+        5  encode query 1: NotImplementedError: [{'value': 'EMP', 'name': '_DOLLA
+

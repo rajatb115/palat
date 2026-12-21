@@ -1,0 +1,26 @@
+# results/bird_declared_relax.jsonl: 11606 (pair, bound) results, bounds [2]
+
+## bound 2  (11606 pairs)
+  unsupported_query          4841
+  neq_under_sigma            3444
+  eq_without_constraints     2467
+  relaxed                     642
+  nondeterministic            204
+  crash                         8
+  VeriEQL label x our status: {(None, 'crash'): 8, (None, 'eq_without_constraints'): 2467, (None, 'neq_under_sigma'): 3444, (None, 'nondeterministic'): 204, (None, 'relaxed'): 642, (None, 'unsupported_query'): 4841}
+  neq_under_sigma validation: {'confirmed': 3198, 'nondeterministic': 246}
+  relaxed pairs: 642; minimal relaxations per pair: median 1.0, max 7; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 859, 2: 126}; minimum size: {1: 598, 2: 44}
+  minimal relaxations containing kind: {'UQ': 435, 'NN': 419, 'IND': 146}
+  kind combinations: {'UQ': 420, 'NN': 404, 'IND': 146, 'NN+UQ': 15}
+  witness validation: {'confirmed': 974, 'nondeterministic': 11}
+  relaxed pairs by witness validation: {'all confirmed': 631, 'other': 11}
+  time per pair (s): median 0.57, p90 1.03, max 417.5
+  top unsupported/crash reasons:
+      869  encode query 1: NotImplementedError: {'real': {}}
+      830  encode query 1: NotImplementedError: {'strftime': [{'literal': '%Y'}, 
+      529  encode: NotSupportedError: aggregate in ORDER BY that is not selected
+      432  different number of output columns
+      182  encode query 1: NotSupportedError: comparison between text and a numbe
+       87  encode query 1: NotImplementedError: {'substr': ['T2__DATE', 1, 10]}
+

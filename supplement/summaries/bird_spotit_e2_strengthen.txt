@@ -1,0 +1,21 @@
+3338 pairs; errors {}
+method           ran  found other statuses                         calls med    p90    max secs med     p90    total
+alg2            3338   1834 infeasible 1416, timeout 88                    9     17    341     0.95   24.88    54131
+alg2_fixed      3338   1832 infeasible 1400, timeout 106                   7     19   1429     0.87   19.85    62025
+b1_exhaustive   3338   1790 infeasible 19, pool_insufficient 1233, timeout 296        12     92  11865     0.48    6.24    98337
+b2_greedy       3338   1512 inadmissible 574, pool_insufficient 1233, timeout 19        13     30     63     0.21    2.00     8815
+b5_add_all      3338   1258 inadmissible 847, pool_insufficient 1233         2      2      2     0.06    0.18      253
+
+-- optimality (unit weights; optimum = Algorithm 2 = B1)
+Algorithm 2 and B1 both found: 1765; sizes differ: 0 (must be 0) []
+b2_greedy: on 1859 pairs with an optimum, found 1504, optimal 1432, larger than optimum 72, inadmissible answer 344; excess atoms {0: 1432, 1: 69, 2: 3}
+   size: median 1.0 vs optimum 1.0
+b5_add_all: on 1859 pairs with an optimum, found 1244, optimal 0, larger than optimum 1244, inadmissible answer 615; excess atoms {2: 9, 3: 57, 4: 38, 5: 40, 6: 34, 7: 241, 8: 175, 9: 147, 10: 86, 11: 124, 12: 60, 13: 87, 14: 32, 15: 40, 16: 17, 17: 18, 18: 18, 19: 6, 20: 10, 21: 1, 22: 1, 23: 2, 26: 1}
+   size: median 10.0 vs optimum 1.0
+
+-- verifier calls by pool size (pairs where Algorithm 2 and B1 both found an answer)
+pool <=8    n=  317  calls alg2 median     7  B1 median      5  B1/alg2 median    0.7 p90    1.8
+pool 9-15   n=  782  calls alg2 median     9  B1 median     13  B1/alg2 median    1.5 p90    5.2
+pool 16-25  n=  254  calls alg2 median     9  B1 median     13  B1/alg2 median    1.5 p90   25.9
+pool >25    n=  412  calls alg2 median     9  B1 median     22  B1/alg2 median    2.6 p90   16.5
+B1 timeouts: 296; of those Algorithm 2 found 69

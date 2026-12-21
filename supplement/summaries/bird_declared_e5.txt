@@ -1,0 +1,27 @@
+== QED (results/bird_declared_prover.jsonl)
+kind        total      proved  not_proved parse_error unsupported       other  proved/checked  proved/total
+eq0          2467        1720         169          80         461          37           91.1%         69.7%
+eq_sigma      639         266         261          20          85           7           50.5%         41.6%
+eq_str       1819         212        1211         106         277          13           14.9%         11.7%
+neg_sigma    3200           0        2366         265         542          27            0.0%          0.0%
+neg_mcs       972           0         505          28         434           5            0.0%          0.0%
+calibration: 0 known non-equivalent cases proved (must be 0)
+unsupported reasons (targets):
+     817  COUNT over a possibly NULL column
+       6  COUNT over an expression
+constraints dropped before QED (targets; dropping only weakens the assumptions, so proofs stay sound):
+    7863  UQ    keys disabled
+    6856  IND   foreign keys not supported
+     906  UQ=   keys disabled
+  eq_sigma: 527/527 checked cases lost a constraint; proved among those 266, among the rest 0/0
+  eq_str: 1423/1423 checked cases lost a constraint; proved among those 212, among the rest 0/0
+
+== bound recheck (results/bird_declared_bounds_sample.jsonl)
+kind        N  results
+eq0         3  {'eq': 51, 'neq_nondeterministic': 2, 'timeout': 11}
+eq0         4  {'timeout': 19, 'neq_nondeterministic': 2, 'eq': 43}
+eq_sigma    3  {'eq': 17, 'timeout': 1}
+eq_sigma    4  {'eq': 15, 'timeout': 3}
+not refuted, but a larger bound gave an unconfirmed separating instance: 2 {'nondeterministic': 2}
+targets 82; refuted at a larger bound (DBMS-confirmed witness) 0 (0.0%); first refuting bound {}; unrefuted with a timeout 22
+refuted targets that QED proved (must be 0): 0

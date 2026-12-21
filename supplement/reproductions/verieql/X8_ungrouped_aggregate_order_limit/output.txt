@@ -1,0 +1,17 @@
+=== X8: an aggregate without `GROUP BY` applies `ORDER BY ... LIMIT` to its input rows
+Q1: SELECT COUNT(*) FROM R ORDER BY COUNT(*) LIMIT 1
+Q2: SELECT COUNT(*) FROM R
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE R (
+	X INTEGER,
+	Y INTEGER
+);
+  INSERT INTO R VALUES (0, 0);
+  INSERT INTO R VALUES (0, 0);
+PostgreSQL 17.3: Q1 -> [(2,)]; Q2 -> [(2,)]; identical
+SQLite 3.53.4: Q1 -> [(2,)]; Q2 -> [(2,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: An aggregate without GROUP BY returns exactly one row; ORDER BY and LIMIT 1 apply to that row and change nothing.
+
+summary: {'X8': True}

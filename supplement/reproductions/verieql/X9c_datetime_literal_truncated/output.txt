@@ -1,0 +1,16 @@
+=== X9c: a datetime literal is truncated to its date
+Q1: SELECT N.I FROM N WHERE N.D = '2010-01-01 10:00:00'
+Q2: SELECT N.I FROM N WHERE N.D = '2010-01-01'
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (mysql):
+  CREATE TABLE N (I INTEGER, D DATETIME);
+  INSERT INTO N VALUES (1, '2010-01-01 00:00:00');
+MySQL 8.0.33: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+database (postgres):
+  CREATE TABLE N (I INTEGER, D TIMESTAMP);
+  INSERT INTO N VALUES (1, '2010-01-01 00:00:00');
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: Midnight on 2010-01-01 equals '2010-01-01' but not '2010-01-01 10:00:00' (shown with a DATETIME column, the type of the BIRD columns where this occurred).
+
+summary: {'X9c': True}

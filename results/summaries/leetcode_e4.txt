@@ -1,0 +1,12 @@
+# results/leetcode_e4.jsonl: 600 pairs not equivalent under Sigma
+  P1: Algorithm 2 statuses {'Bounded': 435, 'Infeasible': 146, 'timeout': 19}; pool size median 11; solver calls median 7
+  P5: Algorithm 2 statuses {'Bounded': 462, 'Infeasible': 75, 'timeout': 63}; pool size median 65; solver calls median 13
+  P2: Algorithm 2 statuses {'Bounded': 354, 'limit': 177, 'Infeasible': 12, 'timeout': 57}; pool size median 69; solver calls median 11
+  pairs with an answer: P1 435, P5 462 (of 600 run with P5); P5 only 54, P1 only 27
+  pair-level recall of P1 (P5 pairs with an answer that P1 also strengthens): 408 (88.3%)
+  same minimum size with P1 and P5: 406 (99.5%)
+  answer-level recall (P5 answers, up to the enumeration limit, using only P1 atoms): 654 (12.9%)
+  pairs whose every P5 answer is in P1: 123 (26.6%); with some answer in P1: 391 (84.6%)
+  pairs where P5 gives a smaller minimum answer than P1: 2 (0.5%)
+  kinds in P5 answers outside P1: {'CHK': 3393, 'IND': 2790, 'NN': 1390, 'UQ=': 534, 'UQ': 243}
+  P2 (counterexample-driven) on 600 pairs: answer for 354; P2 only (not P1) 21, not P5 5; P1 only 102

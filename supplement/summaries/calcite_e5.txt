@@ -1,0 +1,28 @@
+== QED (results/calcite_prover.jsonl)
+kind        total      proved  not_proved parse_error unsupported       other  proved/checked  proved/total
+eq0           247         144          61          23          18           1           70.2%         58.3%
+eq_sigma       19           3          13           1           2           0           18.8%         15.8%
+eq_str          1           0           1           0           0           0            0.0%          0.0%
+neg_sigma       4           0           3           0           1           0            0.0%          0.0%
+neg_mcs        21           0          18           1           2           0            0.0%          0.0%
+calibration: 0 known non-equivalent cases proved (must be 0)
+unsupported reasons (targets):
+      19  COUNT over a possibly NULL column
+       1  COUNT over an expression
+constraints dropped before QED (targets; dropping only weakens the assumptions, so proofs stay sound):
+      32  UQ    keys disabled
+      13  IND   foreign keys not supported
+  eq_sigma: 16/16 checked cases lost a constraint; proved among those 3, among the rest 0/0
+  eq_str: 1/1 checked cases lost a constraint; proved among those 0, among the rest 0/0
+
+== bound recheck (results/calcite_bounds.jsonl)
+kind        N  results
+eq0         3  {'eq': 243, 'timeout': 4}
+eq0         4  {'eq': 218, 'timeout': 29}
+eq_sigma    3  {'eq': 19}
+eq_sigma    4  {'eq': 19}
+eq_str      3  {'eq': 1}
+eq_str      4  {'eq': 1}
+not refuted, but a larger bound gave an unconfirmed separating instance: 0 {}
+targets 267; refuted at a larger bound (DBMS-confirmed witness) 0 (0.0%); first refuting bound {}; unrefuted with a timeout 29
+refuted targets that QED proved (must be 0): 0

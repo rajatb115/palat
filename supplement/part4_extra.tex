@@ -1,0 +1,334 @@
+% =====================================================================
+\section{Results with and without the fresh-solver fallback}\label{sec:res-noretry}
+% =====================================================================
+
+The paper reports RQ1 ($N\le2$) and RQ2 with the fresh-solver fallback of
+Section~\ref{sec:setup-retry}. Table~\ref{tab:noretry} gives the main counts of the run
+without it (the version before the revision; \fpath{results/reval/}) next to the reported
+ones (\fpath{results/final/}). On every pair and method that both runs solve, the verdicts,
+the answer sizes, the minimal relaxations and, where the enumeration completes, the sets of
+strengthening answers are identical; the differences are in which pairs finish in time and,
+for RQ1 relaxation, in the minimum computation (Section~\ref{sec:setup-retry}). The RQ1
+strengthening counts with the fallback are those of the DBMS-validated rerun
+(Section~\ref{sec:res-loopval}); the statement above holds for it as well.
+
+\begin{center}\small\setlength{\tabcolsep}{4pt}
+\begin{longtable}{@{}L{0.36\linewidth}L{0.2\linewidth}L{0.18\linewidth}L{0.18\linewidth}@{}}
+\caption{Without / with the fresh-solver fallback. Timeouts include solver timeouts.}\label{tab:noretry}\\
+\toprule
+Count & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+\endhead
+RQ1 relaxation ($N=2$): relaxed & 3{,}983 / 4{,}067 & 639 / 642 & 744 / 745\\
+\quad not equivalent under $\Sigma$ & 5{,}604 / 5{,}614 & 3{,}444 / 3{,}444 & 3{,}338 / 3{,}338\\
+\quad timeout & 140 / 45 & 3 / 0 & 3 / 2\\
+RQ1 strengthening: pairs & 5{,}604 / 5{,}614 & 3{,}444 / 3{,}444 & 3{,}338 / 3{,}338\\
+\quad strengthened & 3{,}972 / 3{,}968 & 1{,}819 / 1{,}861 & 1{,}718 / 1{,}768\\
+\quad pool insufficient & 1{,}224 / 1{,}216 & 1{,}175 / 1{,}188 & 1{,}153 / 1{,}171\\
+\quad no admissible answer & 176 / 174 & 197 / 202 & 208 / 207\\
+\quad timeout & 232 / 256 & 250 / 187 & 259 / 188\\
+\midrule
+RQ2 relaxation: pairs & 3{,}983 / 4{,}067 & 639 / 642 & 744 / 745\\
+\quad Alg.~1 solved / timeouts & 3{,}977, 6 / 4{,}066, 1 & 636, 3 / 642, 0 & 743, 1 / 745, 0\\
+\quad MaxSMT solved / timeouts & 3{,}898, 85 / 3{,}952, 115 & 634, 5 / 642, 0 & 742, 2 / 745, 0\\
+\quad MCS enum. solved / timeouts & 3{,}975, 8 / 4{,}060, 7 & 629, 10 / 638, 4 & 733, 11 / 745, 0\\
+\quad B1 solved / timeouts & 3{,}965, 18 / 4{,}058, 9 & 590, 49 / 621, 21 & 117, 627 / 141, 604\\
+RQ2 strengthening: pairs & 5{,}604 / 5{,}614 & 3{,}444 / 3{,}444 & 3{,}338 / 3{,}338\\
+\quad Alg.~2 found / timeouts & 4{,}016, 160 / 3{,}999, 196 & 1{,}890, 122 / 1{,}946, 61 & 1{,}781, 164 / 1{,}834, 88\\
+\quad Alg.~2, fixed $N$ found / timeouts & 4{,}006, 188 / 3{,}999, 212 & 1{,}894, 150 / 1{,}945, 73 & 1{,}780, 211 / 1{,}832, 106\\
+\quad B1 found / timeouts & 3{,}952, 206 / 3{,}966, 193 & 1{,}863, 316 / 1{,}862, 317 & 1{,}786, 306 / 1{,}790, 296\\
+\quad B2 found / timeouts & 3{,}124, 133 / 3{,}116, 143 & 1{,}645, 14 / 1{,}650, 9 & 1{,}502, 29 / 1{,}512, 19\\
+\quad B5 found / timeouts & 2{,}808, 27 / 2{,}812, 25 & 1{,}329, 0 / 1{,}329, 0 & 1{,}258, 0 / 1{,}258, 0\\
+\quad pairs with an optimum & 4{,}022 / 4{,}007 & 1{,}965 / 1{,}968 & 1{,}862 / 1{,}859\\
+\quad Alg.~2 and B1 both found (sizes equal) & 3{,}946 / 3{,}958 & 1{,}788 / 1{,}840 & 1{,}705 / 1{,}765\\
+\bottomrule
+\end{longtable}
+\end{center}
+
+On LeetCode strengthening the fallback trades stalls for time: of the pairs both runs
+contain, Algorithm~2 solves 12 that time out without the fallback and loses 38 slow ones (median 213\,s without the fallback), because an
+interrupted query restarts its search when it is resumed. On BIRD, where stalls are more
+frequent, Algorithm~2's timeouts halve. Section~\ref{sec:setup-retry} lists the regressions
+we reran alone.
+
+% =====================================================================
+\section{The admissibility bound}\label{sec:res-admbound}
+% =====================================================================
+
+Algorithm~\ref{alg:strengthen} checks result-admissibility within $M=2$. Lemma~\ref{lem:adm-small}
+bounds the admissibility witness needed by $k^\star$, the largest number of occurrences of one
+relation in one \sql{FROM} clause, for queries without inclusion atoms and with SPJ blocks. Among
+the strengthening pairs, $k^\star=1$ for 4{,}749 LeetCode pairs, $k^\star=2$ for 864 and
+$k^\star=3$ for one; on BIRD $k^\star>2$ for 8 of 3{,}444 (declared keys) and 7 of 3{,}338
+(SpotIt+) pairs, and for none of the pairs without an admissible answer
+(\fpath{scripts/kstar\_stats.py}). Because the pools contain inclusion atoms and many queries
+are not SPJ, this is not a proof that $M=2$ suffices, so we reran the affected pairs at larger
+$M$ (without the fresh-solver fallback, 600\,s per pair; \fpath{results/review\_M/}).
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Pairs without an admissible answer at $M=2$ & 176 & 197 & 208\\
+\quad at $M=3$: answer found / still none / timeout & 0 / 173 / 2 & 0 / 175 / 21 & 0 / 173 / 34\\
+\quad at $M=4$: answer found / still none / timeout & 0 / 173 / 3 & 0 / 156 / 40 & 0 / 153 / 53\\
+\quad whole pool not sufficient (pool check) & 2 & 3 & 7\\
+Strengthened pairs with a blocked set at $M=2$ & 1{,}161 & 327 & 436\\
+\quad solved at $M=3$ & 1{,}148 & 289 & 404\\
+\quad Algorithm~2's cost changed & 0 & 0 & 0\\
+\quad complete in both runs; answer sets changed & 1{,}048; 0 & 204; 0 & 284; 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+No pair gains an answer at $M=3$ or $M=4$, and no optimum or complete answer set changes; a
+larger $M$ only enlarges the admissibility checks and adds timeouts. Where Algorithm~2's
+answer or a truncated enumeration differs textually, it is another answer of the same
+weight. The pool check (one solver call with $\Sigma$ and the whole pool,
+\fpath{scripts/pool\_check.py}) shows that 12 pairs reported without an admissible answer
+in the first version are pool-insufficient: the label depended on which separating instance
+the search met first. \fpath{run\_strengthen\_benchmark.py} now performs this check for every
+pair without an answer, and the reported counts use it.
+
+% =====================================================================
+\section{LLM baselines and candidate pools in full}\label{sec:res-llm-pools}
+The paper (RQ2 and RQ8) summarizes these results; this is the full account.
+
+\paragraph{LLM baselines (RQ2).} We asked Qwen3.5-35B-A3B (open weights,
+served locally, thinking off and on) for constraints that make each pair
+of the 600-pair samples of RQ8 equivalent. Unverified (\emph{B3}), its
+first answer is sufficient and admissible for 21\% / 52\% (off / on) of
+the LeetCode pairs and 6\% / 35\% of the BIRD pairs; with thinking,
+18--25\% of the answers do not finish within 16{,}384 tokens. \emph{B4}
+checks each answer with our oracle, shows the model the separating
+instance of an insufficient one (up to three answers), and minimizes a
+sufficient, admissible answer by one pass of deletion with the same
+oracle, which yields a subset-minimal answer. It strengthens 76\% / 72\% of the LeetCode pairs that
+Algorithm~2 strengthens and 22\% / 72\% of the BIRD ones; its answer has
+the optimal size for 95\% of these LeetCode pairs but for only 67\% of
+the BIRD pairs with thinking. It is slow: with thinking, a median of
+13--16k output tokens and 13--14\,min per pair (21--33\,s without). These
+are total times per pair and thus upper bounds: they include RQ8's pool
+prompt and its strengthening runs, and queueing for one GPU shared by 16
+workers. Algorithm~2 needs 0.15\,s. It also strengthens pairs no subset of the
+template pool can (up to 40 on LeetCode and 38 on BIRD) with constraints
+outside the templates, so an LLM is a source of candidates (RQ8) rather
+than a replacement for the search.
+
+\paragraph{Candidate pools (RQ8).} Strengthening is relative to a pool, so a small pool could hide
+answers. We compared the query-driven template pool $P_1$ used so far
+(median 11 atoms on LeetCode) with two others on a random sample of 600
+LeetCode pairs that are not equivalent under $\Sigma$. $P_5$ is a large
+reference pool that adds to $P_1$ \sql{NOT NULL} and keys on every
+referenced column and pair of columns, inclusions between same-typed
+columns, and \sql{CHECK}s against every query constant $k$ and $k\pm1$
+(median 65 atoms). $P_2$ is grown from counterexamples: starting empty,
+each separating instance proposes the atoms it violates, and
+Algorithm~2 is re-run on the grown pool, up to 200
+rounds.
+
+With $P_5$, 462 pairs are strengthened, against 435 with $P_1$; $P_1$
+strengthens 88\% of the pairs $P_5$ does. The 27 pairs only $P_1$
+strengthens are all $P_5$ timeouts, and the 54 pairs only $P_5$
+strengthens are ones where no $P_1$ subset suffices; their answers use
+a \sql{CHECK} (45 pairs) or an inclusion (40) that the templates do not
+propose. Where both pools give an answer, the minimum size is the same
+in 99.5\% of the pairs; $P_5$ gives a smaller answer in two. $P_5$ has
+many more answers of the same size, though: only 13\% of the enumerated
+$P_5$ answers use only $P_1$ atoms, but 85\% of the pairs have at least
+one such answer. $P_2$ strengthens 354 pairs and adds 21 that $P_1$
+misses; it hits the round limit on 177 pairs, because the constants of
+one witness rarely generalize (each round rules out a single value).
+An LLM-proposed pool $P_3$ (up to 20 constraints per pair from the model
+of RQ2) strengthens 411 / 404 pairs (thinking off / on), and $P_1\cup
+P_3$ adds 10 / 14 pairs that $P_1$ misses.
+On a sample of 600 BIRD pairs (declared keys; $P_1$ median 17 atoms,
+$P_5$ 44), the picture is similar: $P_5$ strengthens 331 pairs and $P_1$
+316, $P_1$ strengthens 88\% of the pairs $P_5$ does, the 24 pairs only
+$P_1$ strengthens are again $P_5$ timeouts, and the 39 only $P_5$
+strengthens need an inclusion (28) or a \sql{CHECK} (27). Here $P_5$
+gives a smaller answer in 16 pairs (5.5\%), but mostly by an inclusion
+between unrelated columns of the same type, e.g.\
+$\IND(\sql{USERS.ID}\subseteq\sql{USERS.REPUTATION})$ in place of
+$\NN$ and $\UQ$ on \sql{REPUTATION}: cheaper under unit weights, but
+not a constraint a designer would declare. $P_2$ strengthens 243 pairs,
+15 of them beyond $P_1$, and hits the round limit on 180. $P_3$
+strengthens only 74 / 118 BIRD pairs; $P_1\cup P_3$ adds 7 / 9 beyond
+$P_1$ but, being larger, times out more often and strengthens 309 / 321
+pairs in all.
+
+\section{Runtime of the LLM baselines}\label{sec:res-llm-time}
+% =====================================================================
+
+B3 is the model's first answer, parsed into atoms and checked as given. B4 checks each answer
+at $N$; after an insufficient answer it shows the model the separating instance and asks for
+a revision, at most three answers in all, and it stops early when an answer is sufficient but
+inadmissible (there is no instance to show). A sufficient, admissible answer is then
+minimized by one pass of deletion in the model's order, checking sufficiency at $N$ with the
+same oracle as B2. One pass yields a subset-minimal answer: sufficiency is upward-closed and
+admissibility downward-closed, so an atom that cannot be deleted at some point cannot be
+deleted later, and deleting atoms preserves admissibility. Per-phase times were not recorded
+in this run; the wall-clock time per pair below includes the P3 pool prompt and queueing on
+the one GPU that 16 workers share, so it is an upper bound for B3 and B4 (the release records
+the phases separately).
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & LeetCode, off & LeetCode, on & BIRD, off & BIRD, on\\
+\midrule
+B4 strengthens (of 600) & 338 & 354 & 78 & 265\\
+\quad minimization shrank the answer & 68 & 17 & 21 & 22\\
+Answers per pair (median) & 2 & 1 & 3 & 1\\
+B4 output tokens per pair, median (p90) & 128 (240) & 13{,}340 (32{,}630) & 164 (355) & 16{,}384 (37{,}553)\\
+Wall-clock per pair, median (p90) & 21\,s (42\,s) & 759\,s (1{,}433\,s) & 33\,s (177\,s) & 827\,s (1{,}519\,s)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The LLM had no 300\,s limit like the solver baselines (the client waited up to 3{,}600\,s per
+call); with thinking, 18--25\% of the answers hit the limit of 16{,}384 output tokens. For
+comparison, Algorithm~2 needs a median of 0.15\,s per LeetCode pair (Table~6 of the paper).
+
+% =====================================================================
+\section{Largest synthetic instances}\label{sec:res-e3-largest}
+% =====================================================================
+
+To make room for the revision, the paper no longer shows this summary of
+Section~\ref{sec:res-e3}; its text cites the same numbers.
+
+\begin{table}[h]
+\centering\footnotesize\setlength{\tabcolsep}{3.5pt}
+\caption{Largest instances of the synthetic families (Table~7 of the first version of the paper; 300\,s per run; medians over solved runs; size relative to the optimum).}\label{tab:e3-largest}
+\begin{tabular}{@{}llrrr@{}}
+\toprule
+Instance & Method & Solved & Calls & Time (s), size\\
+\midrule
+Set cover & Algorithm 2 & 3/3 & 35 & 0.46, opt.\\
+32 sets, 24 elements & \quad greedy hitting set & 3/3 & 33 & 0.41, 1.08$\times$\\
+ & \quad no kill sets & 0/3 & -- & --\\
+ & B1 exhaustive & 3/3 & 10{,}741 & 12.4, opt.\\
+ & B2 greedy deletion & 3/3 & 34 & 0.30, 1.33$\times$\\
+\midrule
+Join chain, strengthen & Algorithm 2 & 1/1 & 83 & 36.6, opt.\\
+$k=4$, $p=8$ (12 atoms) & \quad no bound doubling & 1/1 & 155 & 76.0, opt.\\
+ & \quad no incremental solving & 0/1 & -- & --\\
+ & \quad no kill sets & 0/1 & -- & --\\
+ & B1 exhaustive & 0/1 & -- & --\\
+ & B2 greedy deletion & 1/1 & 53 & 40.6, opt.\\
+\midrule
+2CNF deletion & MaxSMT & 3/3 & 1 & 0.39, opt.\\
+16 variables & Algorithm 1 & 3/3 & 50 & 0.47, 1.56$\times$\\
+ & all minimal & 1/3 & 12{,}203 & 277\\
+ & B1 exhaustive & 3/3 & 8{,}752 & 5.0, opt.\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Preferring a confirmed answer among equal-weight answers}\label{sec:res-prefer-confirmed}
+% =====================================================================
+
+Remark~\ref{rem:prefer-confirmed} prefers a \textsf{Confirmed} answer among the answers of
+minimum weight. We applied it to the enumerated answers of every strengthened pair whose
+Algorithm~2 answer QED does not prove (no new search; same QED settings as RQ3, 120\,s per
+case; \fpath{scripts/run\_prover\_ties.py}, \fpath{results/*\_prover\_ties.jsonl.gz}), on the
+answers of the DBMS-validated RQ1 run (Section~\ref{sec:res-loopval}). ``QED failure'' is a
+crash or a timeout of QED. The single
+strengthened Calcite pair has three equal-weight alternatives, all skipped.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Strengthened pairs & 3{,}968 & 1{,}861 & 1{,}768\\
+\quad Algorithm~2's answer confirmed & 371 & 211 & 156\\
+Not confirmed, with an equal-weight alternative & 890 & 1{,}384 & 1{,}518\\
+\quad alternatives & 3{,}976 & 7{,}047 & 7{,}447\\
+\quad skipped (an added atom withheld from QED) & 2{,}555 & 4{,}170 & 5{,}527\\
+\quad unsupported / parse error / QED failure & 428 / 261 / 8 & 1{,}477 / 16 / 46 & 310 / 109 / 45\\
+\quad checked by QED / proved & 724 / 1 & 1{,}338 / 7 & 1{,}456 / 9\\
+Pairs confirmed after the tie-break & 372 & 218 & 165\\
+\quad capped at 20 answers, all of minimum weight & 25 & 86 & 77\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The tie-break confirms 17 more pairs in total. In each, the confirmed answer consists of
+$\NN$ atoms only, and Algorithm~2's answer contained a uniqueness atom, which QED does not
+receive, or a \sql{CHECK} atom, with which QED found no proof. Most equal-weight alternatives contain a
+key or an inclusion atom and are skipped, so the share of confirmed answers stays low; it is
+limited by what the prover can use, not by the choice among answers. In the capped pairs the
+enumeration stopped at 20 answers that all have the minimum weight, so further equal-weight
+answers may exist that were not tried.
+
+% =====================================================================
+\section{Validating the witnesses of the strengthening loop}\label{sec:res-loopval}
+% =====================================================================
+
+The RQ1 strengthening run was repeated on every pair with the settings of
+Section~\ref{sec:setup-settings}, now executing every separating instance from which either
+algorithm computes a kill set on the benchmark's DBMS (Section~\ref{sec:impl-validate}). It ran
+on 24 workers (16 for BIRD with declared keys), without \sql{nice}, on 2026-12-20/21. Nine
+workers that crashed were retried once; three LeetCode pairs then stop with a solver timeout
+and are counted as timeouts. The median time per pair grows from 1.7\,s to 5.2\,s on LeetCode
+(MySQL creates a database per instance) and is unchanged on BIRD (in-memory SQLite). This run
+replaces the earlier RQ1 strengthening results, which remain in the repository's history.
+
+\begin{center}\small
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Without / with loop validation & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+strengthened & 3{,}972 / 3{,}968 & 1{,}861 / 1{,}861 & 1{,}761 / 1{,}768\\
+pool insufficient & 1{,}218 / 1{,}216 & 1{,}187 / 1{,}188 & 1{,}155 / 1{,}171\\
+no admissible answer & 173 / 174 & 200 / 202 & 203 / 207\\
+timeout & 251 / 256 & 191 / 187 & 217 / 188\\
+encoding mismatch / loop witness refuted & 0 / 0 & 3 / 6 & 0 / 4\\
+crash & 0 / 0 & 2 / 0 & 2 / 0\\
+\midrule
+strengthened in both runs & 3{,}965 & 1{,}839 & 1{,}748\\
+\quad same weight and label of Algorithm~2's answer & 3{,}965 & 1{,}839 & 1{,}748\\
+\quad same answer & 3{,}442 & 1{,}008 & 767\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{What changes.} Apart from the refuted pairs below and four crashed pairs, every status
+change is a pair whose time is near the 600\,s limit, in either direction. In every pair that
+both runs strengthen, Algorithm~2's answer has the same weight and label; the answer itself
+often differs because Z3's choice among minimum-weight hitting sets is not reproducible
+between runs (the unvalidated code shows the same on a rerun), and validation does not change
+the search when it confirms. RQ3's \textsf{eq\_str} cases, RQ7 and the tie-break of
+Section~\ref{sec:res-prefer-confirmed} were therefore recomputed on the new answers: a stored
+record was kept where the plain-solver run has the same answer, and every other pair was rerun
+(543 / 936 / 1{,}113 QED cases; 735 / 950 / 1{,}121 pairs for E6 and the repair;
+\fpath{scripts/merge\_validated.py}). QED confirms Algorithm~2's answer for 371 / 211 / 156
+pairs (before: 371 / 212 / 158), and 372 / 218 / 165 after the tie-break, as before. The LLM
+baselines and the pool comparison use only the weight of the answer, which no pair changes.
+
+\paragraph{The validated instances.} The counts are in Section~\ref{sec:res-strengthen}. On
+LeetCode, all 1{,}185 inconclusive instances come from 115 pairs in which MySQL rejects a query
+(error 1055, already inconclusive in RQ1); for 97 strengthened pairs every instance of
+Algorithm~2 is inconclusive, so their answers are not validated on the DBMS. On BIRD,
+1{,}661 / 1{,}401 instances (4\% / 5\%) depend on tie-breaking, in 476 / 490 pairs;
+Algorithm~2 used at least one of them for 302 / 311 strengthened pairs, whose answers may be
+heavier than needed.
+
+\paragraph{Refuted instances.} Ten BIRD pairs stop with a refuted loop witness. Three
+violate an active atom (declared keys, lines 3478, 10905 and 10911): these are the three
+encoding mismatches of the earlier run, now caught at the DBMS check. Seven pairs that the
+earlier run strengthened are refuted, in three classes. (i) An \sql{INTEGER} column compared
+with a non-numeric string literal (\sql{ANA = 'S'}, \sql{APTT = 'INACTIVATED'}; declared keys,
+lines 8972 and 9423): the encoding represents strings by integer codes and lets the column
+equal the literal's code, which SQLite never does; this is related to X9
+(Table~\ref{tab:fixes}). (ii) \sql{AVG} over a \sql{TEXT} column (\sql{FASTESTLAPTIME},
+line 7423 in both variants): the encoding averages string codes, while SQLite converts the
+text to 0. (iii) Exact versus floating-point arithmetic (SpotIt+, lines 10335, 10337 and
+10342): the mined \sql{CHECK (REMAINING BETWEEN -1e+308 AND 0)} admits $-10^{308}+281$ and
+$-10^{308}+282$, which differ exactly but are the same double, so \sql{ORDER BY \dots\ LIMIT 1}
+and \sql{= (SELECT MIN(\dots))} agree on SQLite. RQ1 validated one witness for each of these
+pairs and confirmed it; the loop draws many more instances, and some reach these corner cases.
+

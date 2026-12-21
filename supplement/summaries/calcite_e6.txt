@@ -1,0 +1,11 @@
+# results/calcite_e6.jsonl: 1 strengthened pairs; status {'ok': 1}
+  pairs with at least two answers: 1; exact comparison (no inclusion atoms): 0 (0.0%)
+  a heavier answer is Pareto-optimal (strictly weaker or incomparable): 0 (0.0%)
+  a heavier answer is strictly weaker than a minimum-weight answer: 0 (0.0%); than every one: 0 (0.0%)
+  Algorithm 2 answer strictly stronger than an answer of no greater weight: 0 (0.0%) (of 1 with it enumerated)
+  Pareto classes per pair: {2: 1}
+  Pareto answers per pair: {4: 1}
+  pairs with incomparable answers: 1 (100.0%); comparisons that timed out: 0
+  enumeration hit the answer limit: 0
+  constant weakening, Algorithm 2 answers with a threshold: 0; thresholds 0, moved 0 (0.0%); answers with a move 0 (0.0%)
+    distance moved: {}

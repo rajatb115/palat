@@ -1,0 +1,18 @@
+=== X6: a grouped query with `LIMIT` returns a row (an aggregate over no rows) when no group qualifies
+Q1: SELECT R.X, COUNT(*) FROM R WHERE R.Y = 1 GROUP BY R.X ORDER BY R.X LIMIT 1
+Q2: SELECT R.X, R.X FROM R WHERE R.X <> R.X
+constraints (VeriEQL format): [{'eq': [{'value': 'R__Y'}, 2]}, {'not_null': {'value': 'R__Y'}}]
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE R (
+	X INTEGER,
+	Y INTEGER
+);
+  INSERT INTO R VALUES (0, 2);
+  INSERT INTO R VALUES (0, 2);
+PostgreSQL 17.3: Q1 -> []; Q2 -> []; identical
+SQLite 3.53.4: Q1 -> []; Q2 -> []; identical
+=> counterexample is spurious (both queries return the same result)
+why: With CHECK (Y = 2) no row has Y = 1, so the grouped query has no group and returns no row; Q2 is always empty.
+
+summary: {'X6': True}

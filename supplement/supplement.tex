@@ -1,0 +1,124 @@
+\documentclass[10pt]{article}
+\usepackage[margin=0.9in]{geometry}
+\usepackage{amsmath,amssymb,amsthm}
+\usepackage{algorithm}
+\usepackage[noend]{algpseudocode}
+\usepackage{array}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{microtype}
+\usepackage{verbatim}
+\usepackage{fancyvrb}
+\usepackage{xcolor}
+\usepackage[hidelinks]{hyperref}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\setlength{\emergencystretch}{3em}
+
+% Theorem-like environments (as in the paper's research note)
+\newtheorem{theorem}{Theorem}
+\newtheorem{proposition}{Proposition}
+\newtheorem{lemma}{Lemma}
+\newtheorem{corollary}{Corollary}
+\theoremstyle{definition}
+\newtheorem{definition}{Definition}
+\newtheorem{problem}{Problem}
+\newtheorem{assumption}{Assumption}
+\newtheorem{example}{Example}
+\theoremstyle{remark}
+\newtheorem{remark}{Remark}
+
+% Notation (identical to the paper)
+\newcommand{\Inst}{\mathrm{Inst}}
+\newcommand{\Sch}{\mathcal{S}}% the schema (S alone is a relation)
+\newcommand{\viol}{\mathrm{viol}}
+\newcommand{\NN}{\mathrm{NN}}
+\newcommand{\UQ}{\mathrm{UQ}}
+\newcommand{\IND}{\mathrm{IND}}
+\newcommand{\CHK}{\mathrm{CHK}}
+\newcommand{\PK}{\mathrm{PK}}
+\newcommand{\FK}{\mathrm{FK}}
+\newcommand{\enc}{\mathrm{enc}}
+\newcommand{\Enc}{\mathrm{Enc}}
+\newcommand{\Sem}{\mathrm{Sem}}
+\newcommand{\Diff}{\mathrm{Diff}}
+\newcommand{\mindel}{\mathrm{del}}
+\newcommand{\cl}{\mathrm{cl}}
+\newcommand{\sql}[1]{\texttt{#1}}
+\newcommand{\Cpool}{\mathcal{C}}
+\newcommand{\Wfam}{\mathcal{W}}
+\newcommand{\Dial}{\mathfrak{D}}
+\newcommand{\err}{\textsf{err}}
+\newcommand{\sem}[1]{[\![#1]\!]}
+\newcommand{\Eq}{\textsf{Eq}}
+\newcommand{\Neq}{\textsf{Neq}}
+\newcommand{\tool}{\textsc{Palat}}
+\newcommand{\fpath}[1]{\texttt{#1}}
+\newcommand{\pending}[1]{{\color{red}[\textbf{Pending:} #1]}}
+
+\title{Supplemental Material for\\[3pt]
+\Large PALAT: What If the Constraints Were Different?\\
+Counterfactual Reasoning about Integrity Constraints for SQL Equivalence}
+\author{Rajat Singh \and Srikanta Bedathur}
+\date{VLDB 2027 submission --- artifact repository\\
+\url{https://github.com/rajatb115/palat}}
+
+\begin{document}
+\maketitle
+
+\noindent This document contains everything that does not fit in the twelve pages of
+the paper. Part~I gives the complete formal development with full proofs of every
+result stated in the paper (and of the auxiliary results it relies on). Part~II
+describes the implementation, in particular the corrections to the query encoding that
+we inherit from VeriEQL. Part~III gives the experimental setup. Part~IV reports the
+complete results of every experiment, per benchmark and constraint set; the raw
+summaries produced by the artifact are reproduced verbatim in Appendix~\ref{app:summaries}.
+Part~V lists the defects we found in other tools. The artifact README maps every number
+of the paper to the command and result file that produce it.
+
+\tableofcontents
+
+% =====================================================================
+\part{Formal development and full proofs}
+% =====================================================================
+
+The sections of this part are the formal development on which the paper is based
+(problem definition, admissibility, realizable edits, the reduction to MUS/MCS
+reasoning, the complexity results, the worked examples and the algorithms), with
+complete proofs. Statements that appear in the paper keep their names:
+Proposition ``Bounded reduction'' (paper: \texttt{prop:mus}), Proposition ``Relaxation as a
+fewest-violations counterexample'' (\texttt{prop:viol}), Theorems ``Minimum
+strengthening'' (\texttt{thm:setcover}) and ``Minimum relaxation''
+(\texttt{thm:relax-hard}), both hardness results,, and Theorem ``Correctness of Algorithm~\ref{alg:strengthen}''
+(\texttt{thm:strengthen}). Section~\ref{sec:extra} adds the results used only in the
+evaluation.
+
+\input{part1_formal}
+\input{part1_extra}
+
+% =====================================================================
+\part{Implementation}
+% =====================================================================
+\input{part2_impl}
+
+% =====================================================================
+\part{Experimental setup}
+% =====================================================================
+\input{part3_setup}
+
+% =====================================================================
+\part{Complete results}
+% =====================================================================
+\input{part4_results}
+\input{part4_extra}
+
+% =====================================================================
+\part{Defects in other tools}
+% =====================================================================
+\input{part5_defects}
+
+\appendix
+\input{appendix_summaries}
+
+\input{bib_note}
+
+\end{document}

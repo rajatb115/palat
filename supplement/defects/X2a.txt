@@ -1,0 +1,11 @@
+== upstream QED
+X2a_nullable_unique/pair.sql: Provable: 1 / 1
+
+== DBMS evidence (X2a)
+database:
+  CREATE TABLE A (I INTEGER, J INTEGER, UNIQUE (I));
+  INSERT INTO A VALUES (NULL, 1), (NULL, 2);
+Q1: SELECT DISTINCT A.I FROM A
+Q2: SELECT A.I FROM A
+PostgreSQL 17.3: Q1 -> [(None,)]; Q2 -> [(None,), (None,)]; DIFFERENT
+SQLite 3.53.4: Q1 -> [(None,)]; Q2 -> [(None,), (None,)]; DIFFERENT

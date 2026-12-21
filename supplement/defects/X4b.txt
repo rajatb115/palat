@@ -1,0 +1,13 @@
+=== X4b: `x IS NOT DISTINCT FROM NULL` is read as `x IS NOT NULL`
+Q1: SELECT A FROM T WHERE B IS NOT DISTINCT FROM NULL
+Q2: SELECT A FROM T WHERE B IS NOT NULL
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE T (A INTEGER, B INTEGER);
+  CREATE TABLE U (A INTEGER, B INTEGER);
+  INSERT INTO T VALUES (1, NULL);
+PostgreSQL 17.3: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: `B IS NOT DISTINCT FROM NULL` means `B IS NULL`, the opposite of `B IS NOT NULL`.
+
+summary: {'X4b': True}

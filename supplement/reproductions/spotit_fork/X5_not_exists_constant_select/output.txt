@@ -1,0 +1,32 @@
+Q1: SELECT A FROM R WHERE A NOT IN (SELECT B FROM S)
+Q2: SELECT A FROM R WHERE NOT EXISTS (SELECT 1 FROM S WHERE S.B = R.A)
+constraints: NOT NULL (R.A), NOT NULL (S.B)
+SpotIt fork, bound 1: NEQ
+  counterexample:
+    CREATE TABLE R (
+	A INTEGER
+);
+    INSERT INTO R VALUES (-1);
+    CREATE TABLE S (
+	B INTEGER
+);
+    INSERT INTO S VALUES (0);
+  PostgreSQL 17.3: Q1 -> [(-1,)]; Q2 -> [(-1,)]; identical
+  SQLite 3.53.4: Q1 -> [(-1,)]; Q2 -> [(-1,)]; identical
+SpotIt fork, bound 2: NEQ
+  counterexample:
+    CREATE TABLE R (
+	A INTEGER
+);
+    INSERT INTO R VALUES (0);
+    INSERT INTO R VALUES (0);
+    CREATE TABLE S (
+	B INTEGER
+);
+    INSERT INTO S VALUES (1);
+    INSERT INTO S VALUES (0);
+  PostgreSQL 17.3: Q1 -> []; Q2 -> []; identical
+  SQLite 3.53.4: Q1 -> []; Q2 -> []; identical
+control: NOT EXISTS query against itself, bound 2: EQU
+contrast: the same NOT EXISTS selecting S.B instead of the constant 1, bound 2: EQU
+why: with NOT NULL on R.A and S.B, NOT IN and NOT EXISTS have the same result

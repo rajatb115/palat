@@ -1,0 +1,8 @@
+# results/calcite_refine.jsonl: 1 strengthened pairs; status {'ok': 1}
+  pairs with two or more answers of the minimum weight: 1 (100.0%); all of them enumerated: 1 (100.0%)
+  tie-break by strength replaced Algorithm 2's answer: 0 (0.0%) (of the pairs with several: 0 (0.0%))
+  refined answers with a CHECK threshold: 0; a threshold moved: 0 (0.0%)
+    distance moved: {}
+  refined answer differs from Algorithm 2's: 0 (0.0%)
+  cost: seconds median 0.123, 90th percentile 0.123; implication checks median 12 (pairs with several answers)
+  E6 "needlessly strong" pairs: 0; tie-break replaced the answer in 0 (0.0%)

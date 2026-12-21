@@ -1,0 +1,13 @@
+# results/leetcode_refine.jsonl: 3972 strengthened pairs; status {'ok': 3972}
+  pairs with two or more answers of the minimum weight: 892 (22.5%); all of them enumerated: 867 (97.2%)
+  tie-break by strength replaced Algorithm 2's answer: 97 (2.4%) (of the pairs with several: 97 (10.9%))
+  refined answers with a CHECK threshold: 85; a threshold moved: 1 (1.2%)
+    distance moved: {'1': 1}
+  refined answer differs from Algorithm 2's: 98 (2.5%)
+  cost: seconds median 0.007, 90th percentile 0.077; implication checks median 6 (pairs with several answers)
+    e.g. 12x  ['UQ=(INSURANCE.TIV_2015)'] -> ['UQ(INSURANCE.TIV_2015)']
+    e.g. 10x  ['UQ=(CUSTOMERS.EMAIL)'] -> ['UQ(CUSTOMERS.EMAIL)']
+    e.g. 10x  ['UQ=(ORDERS.PRODUCT_NAME)'] -> ['UQ(ORDERS.PRODUCT_NAME)']
+    e.g. 9x  ['CHK(WORLD: AREA >= 3000001)'] -> ['CHK(WORLD: AREA <> 3000000)']
+    e.g. 8x  ['UQ=(SALES.PRODUCT_ID)'] -> ['UQ(SALES.PRODUCT_ID)']
+  E6 "needlessly strong" pairs: 89; tie-break replaced the answer in 89 (100.0%)

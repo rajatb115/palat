@@ -1,0 +1,1655 @@
+\section{Problem Formalization}\label{sec:formal}
+% =====================================================================
+
+\subsection{Constraint language}\label{sec:lang}
+
+\begin{definition}[Atomic constraints]\label{def:atoms}
+Fix a schema $\Sch$ with a type-correct domain for every column. An instance
+assigns to each relation a finite bag of tuples; below, ``two tuples''
+means two distinct occurrences in the bag.
+\begin{itemize}
+\item $\UQ(R,X)$ (SQL \sql{UNIQUE}, \sql{NULLS DISTINCT}): there are no
+  two tuples $t\ne t'$ of $R$ with $t.a\ne\sql{NULL}$,
+  $t'.a\ne\sql{NULL}$ and $t.a=t'.a$ for all $a\in X$.
+\item $\UQ_=(R,X)$ (\sql{UNIQUE NULLS NOT DISTINCT}, the default in some
+  systems): as above, but \sql{NULL} is treated as equal to \sql{NULL}.
+\item $\NN(R,a)$: no tuple of $R$ has $a=\sql{NULL}$.
+\item $\IND(R[X]\subseteq S[Y])$: every tuple of $R$ whose $X$-values are
+  all non-null has a tuple of $S$ with equal $Y$-values (foreign-key
+  semantics, \sql{MATCH SIMPLE}).
+\item $\CHK(R,\varphi)$: for every tuple of $R$, the predicate $\varphi$
+  does not evaluate to FALSE (SQL \sql{CHECK}; UNKNOWN passes).
+\end{itemize}
+\end{definition}
+
+Composite constraints decompose into atoms:
+$\PK(R,X)\equiv\UQ(R,X)\wedge\bigwedge_{a\in X}\NN(R,a)$, and a foreign
+key $\FK(R[X]\to S[Y])$ is $\IND(R[X]\subseteq S[Y])$ together with
+$\UQ(S,Y)$, which SQL requires to be declared on the referenced columns.
+Functional or order dependencies can be added when constraints beyond
+DDL are allowed. Section~\ref{sec:realizable} discusses which sets of
+atoms SQL DDL can declare.
+
+\subsection{Semantics and equivalence}\label{sec:semantics}
+
+\begin{definition}[Outcomes and equivalence]\label{def:outcomes}
+Fix a target dialect $\Dial$, i.e., a DBMS and version whose semantics we
+adopt. A query $Q$ denotes a map $\sem{Q}_\Dial$ from instances to
+non-empty sets of outcomes. An outcome is a finite bag of tuples, a
+finite list of tuples (when a top-level \sql{ORDER BY} is part of the
+specification), or $\err$, a runtime error as defined by $\Dial$ (in
+PostgreSQL, for example, a division by zero, a scalar subquery returning
+more than one row, or a failed cast). $Q$ is \emph{deterministic} on $D$
+if $|\sem{Q}_\Dial(D)|=1$; we then write $Q(D)$ for its unique outcome.
+For a constraint set $\Gamma$, let $\Inst(\Sch,\Gamma)$ be the set of
+instances satisfying every constraint in $\Gamma$, and $\Inst_N(\Sch,\Gamma)$
+those with at most $N$ tuples per relation. Then
+\[
+  Q_1\equiv_\Gamma Q_2 \iff \forall D\in\Inst(\Sch,\Gamma):\
+  \sem{Q_1}_\Dial(D)=\sem{Q_2}_\Dial(D),
+\]
+and $Q_1\equiv^N_\Gamma Q_2$ is defined in the same way over
+$\Inst_N(\Sch,\Gamma)$. An instance $D$ with
+$\sem{Q_1}_\Dial(D)\ne\sem{Q_2}_\Dial(D)$ is \emph{separating}.
+\end{definition}
+
+\paragraph{Inputs and vocabulary.} An input of the flip problem consists of $\Sch$, a finite
+set $\Sigma$ of \emph{declared} atoms (the constraints the schema has), and two queries
+$Q_1,Q_2$. $D\models\Gamma$ means that $D$ satisfies every atom of $\Gamma$, so
+$\Inst(\Sch,\Gamma)=\{D : D\models\Gamma\}$. A constraint set $\Gamma$ is
+\emph{sufficient} (for $Q_1,Q_2$) if $Q_1\equiv_\Gamma Q_2$, and sufficient at bound $N$ if
+$Q_1\equiv^N_\Gamma Q_2$. If $Q_1\equiv_\Sigma Q_2$, a \emph{relaxation} is a set
+$\nabla\subseteq\Sigma$ such that $\Sigma\setminus\nabla$ is not sufficient. If
+$Q_1\not\equiv_\Sigma Q_2$, a \emph{sufficient set} (or strengthening) is a set
+$\Delta\subseteq\Cpool$ such that $\Sigma\cup\Delta$ is sufficient, where $\Cpool$ is a
+finite \emph{candidate pool} of atoms given as input together with weights
+$w\colon\Cpool\to\mathbb{R}_{>0}$; $w(\Delta)=\sum_{c\in\Delta}w(c)$. A weight is the cost
+of assuming a candidate (e.g., its implausibility); all experiments use unit weights, so
+$w(\Delta)=|\Delta|$.
+
+\paragraph{Dialect dependence.}
+Three-valued logic for comparisons, \sql{IN}, \sql{NOT IN},
+\sql{EXISTS} and \sql{CHECK} follows the SQL standard in the dialects we
+consider, and the results of this note depend only on it. Two aspects
+vary. First, whether \sql{UNIQUE} treats \sql{NULL}s as distinct, which
+Definition~\ref{def:atoms} separates into $\UQ$ and $\UQ_=$. Second,
+which expressions raise errors: PostgreSQL raises an error in all three
+cases listed in Definition~\ref{def:outcomes}, whereas SQLite 3.45.1
+returns \sql{NULL} for a division by zero, converts \sql{'abc'} to $0$
+and \sql{'12abc'} to $12$ in a cast to \sql{INTEGER}, and returns the
+first row of a scalar subquery with several rows
+(checked by \texttt{supplement/check\_revisions.py} in the artifact). The equivalence checker, the DBMS used to
+validate counterexamples, and the unbounded prover must therefore agree
+on $\Dial$. We fix $\Dial$ and omit the subscript.
+
+For deterministic queries Definition~\ref{def:outcomes} is the usual
+definition. \sql{LIMIT} with ties in the \sql{ORDER BY} key, or
+\sql{LIMIT} without \sql{ORDER BY}, is nondeterministic; this matters
+in practice, since realistic benchmarks such as SQLEquiQuest use
+\sql{ORDER BY \dots\ LIMIT} in their reference queries~\cite{singh2024}.
+
+\begin{assumption}[Determinism]\label{asm:det}
+The algorithms and reductions below assume that $Q_1$ and $Q_2$ are
+deterministic on every instance considered: on $\Inst(\Sch,\Sigma)$ for
+strengthening, and on all instances of $\Sch$ for relaxation.
+\end{assumption}
+
+Determinism can itself be enforced by constraints (e.g., a unique,
+non-null sort key), which fits the flip framework. Handling
+nondeterministic queries in general requires encoding outcome sets,
+which involves quantifier alternation; we leave it open.
+Section~\ref{sec:setup-nondet} describes how the experiments enforce
+Assumption~\ref{asm:det}: which pairs are excluded, which are analysed
+although nondeterministic on some instances, and how many witnesses
+depend on tie-breaking.
+
+\begin{lemma}[Monotonicity]\label{lem:mono}
+If $\Gamma\subseteq\Gamma'$ then $Q_1\equiv_\Gamma Q_2$ implies
+$Q_1\equiv_{\Gamma'}Q_2$. The same holds for $\equiv^N_\cdot$.
+\end{lemma}
+
+\begin{proof}
+$\Gamma\subseteq\Gamma'$ implies $\Inst(\Sch,\Gamma')\subseteq\Inst(\Sch,\Gamma)$
+and $\Inst_N(\Sch,\Gamma')\subseteq\Inst_N(\Sch,\Gamma)$. A universal statement
+over a set implies it over every subset.
+\end{proof}
+
+Thus sufficient constraint sets are upward-closed, and both directions of
+the flip problem have well-defined minimal solutions.
+
+\subsection{Ground-truth labels}\label{sec:labels}
+
+The flip problem is defined relative to the true label under $\Sigma$.
+Benchmark labels are often test-based: SQLEquiQuest labels were obtained
+by running both queries on a single large database instance designed to
+cover corner cases, and the Spider-derived pairs were labeled with
+test-suite evaluation~\cite{singh2024}. SpotIt shows that test-based
+evaluation can miss real differences between
+queries~\cite{klopfenstein2026}. Flipping an incorrect \textsf{Eq} label
+is meaningless. Any pipeline must therefore first re-establish the label
+formally: a validated counterexample for \textsf{Neq}, and an unbounded
+proof (or at least a bounded proof, reported as such) for \textsf{Eq};
+pairs that no tool can decide are set aside.
+
+\subsection{Admissibility: ruling out degenerate flips}\label{sec:adm}
+
+Without further conditions, strengthening is trivial: $\CHK(R,\mathrm{FALSE})$
+empties $R$ and makes every pair of queries over $R$ equivalent.
+
+\begin{definition}[Admissibility]\label{def:adm}
+$\Gamma$ is \emph{admissible} for $(Q_1,Q_2)$ if $\Inst(\Sch,\Gamma)$
+contains an instance on which every relation referenced by $Q_1$ or $Q_2$
+is non-empty. It is \emph{result-admissible} if $\Inst(\Sch,\Gamma)$
+contains such an instance on which, in addition, $Q_1$ or $Q_2$ returns a
+non-empty result. Both notions have bounded variants: $\Gamma$ is
+(result-)admissible \emph{within} $M$ if such an instance exists in
+$\Inst_M(\Sch,\Gamma)$.
+\end{definition}
+
+For a sufficient $\Gamma$ the two queries agree on every instance, so
+requiring a non-empty result of $Q_1$, of $Q_2$, or of either, is the
+same condition.
+
+\begin{proposition}[Admissible minimal solutions]\label{prop:adm}
+Let
+$\Wfam=\{\Delta\subseteq\Cpool : Q_1\equiv_{\Sigma\cup\Delta}Q_2
+\text{ and } \Sigma\cup\Delta \text{ is result-admissible}\}$.
+\begin{enumerate}
+\item[(a)] Admissibility and result-admissibility are downward-closed;
+  sufficiency is upward-closed.
+\item[(b)] The minimal elements of $\Wfam$ are exactly the minimal
+  sufficient sets $\Delta$ for which $\Sigma\cup\Delta$ is
+  result-admissible.
+\item[(c)] If all weights are positive, every minimum-weight element of
+  $\Wfam$ is a minimal sufficient set.
+\end{enumerate}
+The same statements hold with admissibility in place of
+result-admissibility, and for the bounded variants, in which sufficiency
+is taken at a bound $N$ and (result-)admissibility within a bound $M$.
+\end{proposition}
+
+\begin{proof}
+(a) If $\Gamma\subseteq\Gamma'$ then $\Inst(\Sch,\Gamma')\subseteq\Inst(\Sch,\Gamma)$,
+so an instance witnessing (result-)admissibility of $\Gamma'$ also
+witnesses it for $\Gamma$. Upward closure of sufficiency is
+Lemma~\ref{lem:mono}.
+(b) Let $\Delta$ be minimal in $\Wfam$. If some $\Delta'\subsetneq\Delta$
+were sufficient, then $\Sigma\cup\Delta'$ would be result-admissible by
+(a), so $\Delta'\in\Wfam$, contradicting minimality. Conversely, let
+$\Delta$ be a minimal sufficient set with $\Sigma\cup\Delta$
+result-admissible. Then $\Delta\in\Wfam$, and any
+$\Delta'\subsetneq\Delta$ in $\Wfam$ would be sufficient, contradicting
+minimality.
+(c) If $\Delta$ has minimum weight in $\Wfam$ and $\Delta'\subsetneq\Delta$
+were sufficient, then $\Delta'\in\Wfam$ by (a) and $w(\Delta')<w(\Delta)$.
+The bounded variants follow in the same way, because $\Inst_N(\Sch,\cdot)$
+and $\Inst_M(\Sch,\cdot)$ are also antitone.
+\end{proof}
+
+Consequently, admissibility can be checked after minimal sufficient sets
+are found; blocking inadmissible sets during search
+(Algorithm~\ref{alg:strengthen}) is an optimization.
+
+\begin{remark}[Admissibility is a heuristic]\label{rem:heuristic}
+Result-admissibility excludes flips that empty the whole result, but not
+flips that empty only the part of a query where the two queries differ.
+For \sql{SELECT a FROM R UNION ALL SELECT b FROM S WHERE b > 5} versus the
+same query with \sql{b > 6}, the constraint $\CHK(S,b\le 5)$ is
+result-admissible (the first branch can be non-empty), yet the weaker
+$\CHK(S,b\ne 6)$ also suffices. Only semantic minimality
+(Definition~\ref{def:semmin}) addresses this properly.
+\end{remark}
+
+\begin{example}[Admissibility is not a local property]\label{ex:global}
+Let $R(a,b)$ carry $\NN(R,b)$, $\IND(R[b]\subseteq R[a])$ and
+$\CHK(R,b>a)$ (plus $\UQ(R,a)$, which SQL requires for the foreign key;
+it plays no role). Every two of the three constraints admit a one-tuple
+instance: $(1,1)$, $(1,2)$ and $(1,\sql{NULL})$ respectively. The three
+together admit no non-empty finite instance. Suppose $R$ is non-empty.
+Every $b$ is non-null and equals some $a$-value, so the set $A$ of
+non-null $a$-values is non-empty and finite. Take a tuple $t$ with
+$t.a=\max A$. Then $t.b\in A$ gives $t.b\le\max A$, while $\CHK$ gives
+$t.b>t.a=\max A$, since both values are non-null. Deciding admissibility
+is therefore a satisfiability question over the whole constraint set. A
+bounded search is sound (an instance found proves admissibility) but
+incomplete.
+\end{example}
+
+\begin{proposition}[Weakest constraint for a range filter]\label{prop:weakest}
+Let $x$ be an integer column of $T$,
+$Q_1=\sql{SELECT * FROM T WHERE x > 5}$ and
+$Q_2=\sql{SELECT * FROM T WHERE x > 6}$, under bag semantics. Then
+$\CHK(T,x\ne 6)$ is sufficient and result-admissible, and every
+sufficient $\Gamma$ satisfies
+\[
+  \Inst(\Sch,\Gamma)\subseteq\Inst(\Sch,\{\CHK(T,x\ne 6)\});
+\]
+that is, it is the weakest sufficient constraint.
+\end{proposition}
+
+\begin{proof}
+A row with $x=\sql{NULL}$ is dropped by both queries, and a row with an
+integer $x\ne 6$ is kept by both or by neither. So $Q_1(D)=Q_2(D)$ iff
+$D$ has no row with $x=6$, and every instance of $\CHK(T,x\ne 6)$ has no
+such row (the check passes on \sql{NULL}, which is harmless). Conversely,
+any instance containing a row with $x=6$ is separating, because that row
+is in $Q_1(D)$ but not in $Q_2(D)$; so every sufficient $\Gamma$ excludes
+all such instances, which is the claimed inclusion. The one-row instance
+$\{x=7\}$ shows result-admissibility.
+\end{proof}
+
+$\CHK(T,x\le 5)$ is also sufficient but not result-admissible (both
+results are always empty), and $\CHK(T,x>6)$ is sufficient and
+result-admissible but strictly stronger than $\CHK(T,x\ne 6)$.
+
+\subsection{Problem statements}\label{sec:problems}
+
+\begin{problem}[Relax: Eq$\to$Neq]\label{prob:relax}
+Given $Q_1\equiv_\Sigma Q_2$, find $\nabla\subseteq\Sigma$ such that
+$Q_1\not\equiv_{\Sigma\setminus\nabla}Q_2$ and no proper subset of
+$\nabla$ has this property (\emph{minimal}), or such that $|\nabla|$ is
+minimum (\emph{minimum}), together with a separating instance
+$D\in\Inst(\Sch,\Sigma\setminus\nabla)$.
+\end{problem}
+
+\begin{problem}[Strengthen: Neq$\to$Eq]\label{prob:strengthen}
+Given $Q_1\not\equiv_\Sigma Q_2$, a finite candidate pool $\Cpool$ and
+weights $w\colon\Cpool\to\mathbb{R}_{>0}$, find a subset-minimal element
+of $\Wfam$ (Proposition~\ref{prop:adm}), or an element of minimum weight.
+\end{problem}
+
+\begin{problem}[Bounded strengthening]\label{prob:strengthen-bounded}
+Given in addition a \emph{verification bound} $N\ge 1$ and an
+\emph{admissibility bound} $M\ge 1$, let
+\[
+  \Wfam^{N,M}=\{\Delta\subseteq\Cpool :
+     Q_1\equiv^N_{\Sigma\cup\Delta}Q_2 \text{ and }
+     \Sigma\cup\Delta \text{ is result-admissible within } M\}.
+\]
+Find a subset-minimal element of $\Wfam^{N,M}$, or an element of minimum
+weight.
+\end{problem}
+
+The results below also hold, with the same proofs, if
+result-admissibility is replaced by admissibility throughout. By
+Proposition~\ref{prop:adm}, the minimal elements of $\Wfam^{N,M}$ are the
+sets that are minimal sufficient at bound $N$ and whose union with
+$\Sigma$ is result-admissible within $M$. We also write
+\[
+  \Wfam_M=\{\Delta\in\Wfam :
+     \Sigma\cup\Delta \text{ is result-admissible within } M\}.
+\]
+
+\begin{lemma}[Relating the problems]\label{lem:families}
+For all $N,M\ge 1$:
+(a) $\Wfam_M\subseteq\Wfam$ and $\Wfam_M\subseteq\Wfam^{N,M}$;
+(b) $\Wfam^{N',M}\subseteq\Wfam^{N,M}$ for all $N'\ge N$;
+(c) for each $\Delta\in\Wfam$ let $m(\Delta)$ be the least $m$ such that
+$\Sigma\cup\Delta$ is result-admissible within $m$, and let
+$M^\star=M^\star(Q_1,Q_2,\Sigma\cup\Cpool)=\max_{\Delta\in\Wfam}m(\Delta)$
+(and $M^\star=1$ if $\Wfam=\emptyset$). Then $\Wfam_M=\Wfam$ if and only
+if $M\ge M^\star$.
+\end{lemma}
+
+\begin{proof}
+(a) The first inclusion holds by definition. For the second,
+$\Inst_N(\Sch,\Gamma)\subseteq\Inst(\Sch,\Gamma)$, so a separating instance in
+$\Inst_N(\Sch,\Gamma)$ is a separating instance in $\Inst(\Sch,\Gamma)$, and
+unbounded sufficiency implies sufficiency at bound $N$.
+(b) $\Inst_N(\Sch,\Gamma)\subseteq\Inst_{N'}(S,\Gamma)$.
+(c) $m(\Delta)$ is well defined because a result-admissible constraint
+set has a finite witness, and $\Wfam$ is finite. An element $\Delta\in\Wfam$
+lies in $\Wfam_M$ iff $m(\Delta)\le M$.
+\end{proof}
+
+$M^\star$ always exists, but we know of no general way to compute it, and
+Example~\ref{ex:adm-gap} shows that it can be exponential in the size of
+the input once inclusion dependencies and \sql{CHECK} constraints are
+combined. Without inclusion dependencies it is small.
+
+\begin{lemma}[Small admissibility witnesses without inclusion
+dependencies]\label{lem:adm-small}
+Assume that $\Sigma\cup\Cpool$ contains no $\IND$ atoms, that every
+$\CHK$ predicate refers only to the columns of its own tuple, and that
+each of $Q_1,Q_2$ is a union (\sql{UNION} or \sql{UNION ALL}) of blocks
+\sql{SELECT [DISTINCT]} $e$ \sql{FROM} $R_1,\dots,R_k$ \sql{WHERE}
+$\theta$ with inner joins only, where $e$ and $\theta$ contain no
+subqueries or aggregates and cannot raise errors. Let $k^\star\ge 1$ be
+the largest number of occurrences of a single relation in the
+\sql{FROM} clause of a block. Then for every
+$\Gamma\subseteq\Sigma\cup\Cpool$:
+(a) $\Gamma$ is admissible iff it is admissible within $1$;
+(b) $\Gamma$ is result-admissible iff it is result-admissible within
+$k^\star$.
+In particular $M^\star\le k^\star$, so every $M\ge k^\star$ gives
+$\Wfam_M=\Wfam$.
+\end{lemma}
+
+\begin{proof}
+Every atom of $\Gamma$ is an $\NN$, $\CHK$, $\UQ$ or $\UQ_=$ atom. The
+first two are conditions on single tuples and the last two forbid certain
+pairs of tuples, so every sub-bag of an instance of $\Gamma$ is again an
+instance of $\Gamma$.
+(a) Let $D\in\Inst(\Sch,\Gamma)$ make every relation referenced by $Q_1$ or
+$Q_2$ non-empty. Keeping exactly one tuple of each such relation gives a
+sub-bag that still witnesses admissibility.
+(b) Let $D$ witness result-admissibility, say with $Q_i(D)$ non-empty.
+Some block of $Q_i$ produces an output row on $D$, so $D$ contains tuple
+occurrences $t_1,\dots,t_k$ of $R_1,\dots,R_k$ on which $\theta$
+evaluates to TRUE. Let $D'$ consist of $t_1,\dots,t_k$ together with one
+tuple of $D$ for every other relation referenced by $Q_1$ or $Q_2$. Then
+$D'\in\Inst(\Sch,\Gamma)$, every referenced relation is non-empty, and each
+relation has at most $k^\star$ tuples. The combination $(t_1,\dots,t_k)$
+is still present in $D'$ and $\theta$ depends only on it, so the block,
+and hence $Q_i$, returns a non-empty result on $D'$: no expression raises
+an error, and \sql{DISTINCT}, \sql{UNION} and \sql{UNION ALL} preserve
+non-emptiness.
+\end{proof}
+
+\begin{example}[Admissibility witnesses can be large]\label{ex:adm-gap}
+Fix an integer $K\ge 1$. Let $R(a,b)$ have integer columns and let
+$\Sigma=\{\NN(R,a),\NN(R,b),\UQ(R,a),\IND(R[b]\subseteq R[a])\}$, a
+self-referencing foreign key. Let
+\[
+  \varphi\;\equiv\;(a\ge 0 \wedge a<K \wedge b=a+1)\;\vee\;(a=K \wedge b=0),
+\]
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT a FROM R;}\\
+\quad$Q_2$: \sql{SELECT a FROM R WHERE} $\varphi$ \sql{OR a = b;}
+\end{flushleft}
+and $\Cpool=\{c_1,c_2\}$ with $c_1=\CHK(R,\varphi)$, $w(c_1)=1$, and
+$c_2=\CHK(R,a=b)$, $w(c_2)=2$. Then:
+(i) $Q_1\not\equiv_\Sigma Q_2$;
+(ii) $\{c_1\},\{c_2\}\in\Wfam$, while $\Sigma\cup\{c_1,c_2\}$ admits only
+the empty instance;
+(iii) every non-empty instance of $\Sigma\cup\{c_1\}$ has at least $K+1$
+tuples, whereas $\Sigma\cup\{c_2\}$ is result-admissible within $1$.
+Consequently $M^\star\ge K+1$, which is exponential in the bit length of
+$K$, and $\{c_1\}\in\Wfam\setminus\Wfam_M$ for every $M\le K$.
+\end{example}
+
+\begin{proof}
+Under $\Sigma$ both columns are non-null, so every predicate below
+evaluates to TRUE or FALSE, and $Q_1(D)=Q_2(D)$ iff every row of $D$
+satisfies $\varphi\vee a=b$.
+(i) The instance $\{(-1,-1),(-2,-1)\}$ satisfies $\Sigma$, and its second
+row satisfies neither $\varphi$ (since $a<0$ and $a\ne K$) nor $a=b$.
+(ii) Each of $c_1$ and $c_2$ forces every row to satisfy
+$\varphi\vee a=b$, so both are sufficient. The instance
+$D_K=\{(i,i+1):0\le i<K\}\cup\{(K,0)\}$ satisfies
+$\Sigma\cup\{c_1\}$, the instance $\{(0,0)\}$ satisfies
+$\Sigma\cup\{c_2\}$, and $Q_1$ is non-empty on both. No row satisfies
+$\varphi\wedge a=b$, because $b=a+1\ne a$ in the first disjunct of
+$\varphi$ and $b=0\ne K=a$ in the second.
+(iii) Let $D$ be a non-empty instance of $\Sigma\cup\{c_1\}$ and $A$ its
+set of $a$-values. Every row satisfies $\varphi$, so
+$A\subseteq\{0,\dots,K\}$, a row with $a=i<K$ has $b=i+1$, and a row with
+$a=K$ has $b=0$. By the inclusion dependency, $A$ is closed under
+$i\mapsto(i+1)\bmod(K+1)$, hence $A=\{0,\dots,K\}$ and $D$ has at least
+$K+1$ tuples.
+\end{proof}
+
+Section~\ref{sec:alg-strengthen} shows how this affects the guarantees of
+Algorithm~\ref{alg:strengthen}. Minimality in $\Wfam$ is also only a
+proxy for the weakest assumption.
+
+\begin{definition}[Semantic minimality]\label{def:semmin}
+$\Gamma$ is \emph{weaker} than $\Gamma'$, written $\Gamma\preceq\Gamma'$,
+if $\Inst(\Sch,\Gamma')\subseteq\Inst(\Sch,\Gamma)$. For a constraint language
+$L$, a sufficient set $\Delta$ is \emph{semantically minimal in $L$} if
+there is no sufficient set $\Delta'$ of $L$-constraints with
+$\Sigma\cup\Delta'\prec\Sigma\cup\Delta$.
+\end{definition}
+
+Subset-minimality over atomic constraints approximates semantic
+minimality: splitting $\PK$ into $\UQ$ and $\NN$ lets the search find
+that only one of them is needed. It is not exact, since $\CHK(T,x>6)$ and
+$\CHK(T,x\ne 6)$ are both single atoms (Proposition~\ref{prop:weakest}),
+and minimizing the number or weight of edits can even prefer a strictly
+stronger set to a weaker, costlier one.
+
+\begin{example}[Cost and strength conflict]\label{ex:objective}
+Let $x$ be an integer column of $T$, $\Sigma=\emptyset$, and, under bag
+semantics,
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT * FROM T WHERE x > 5;}\\
+\quad$Q_2$: \sql{SELECT * FROM T WHERE x > 7;}
+\end{flushleft}
+Let $\Cpool=\{c_a,c_b,c_c\}$ with $c_a=\CHK(T,x>7)$,
+$c_b=\CHK(T,x\ne 6)$ and $c_c=\CHK(T,x\ne 7)$, all of weight $1$; the
+templates of Table~\ref{tab:templates} generate these candidates. The
+subset-minimal sufficient sets are exactly $\{c_a\}$ and $\{c_b,c_c\}$,
+both are result-admissible, and $\{c_b,c_c\}\prec\{c_a\}$. The
+minimum-weight solution $\{c_a\}$ is therefore not the weakest one.
+\end{example}
+
+\begin{proof}
+As in Proposition~\ref{prop:weakest}, $Q_1(D)=Q_2(D)$ iff $D$ has no row
+with $x\in\{6,7\}$. The one-row instances $\{x=6\}$ and $\{x=7\}$ violate
+exactly $\{c_a,c_b\}$ and $\{c_a,c_c\}$, respectively, so a sufficient set
+must intersect both; conversely, $\{c_a\}$ and $\{c_b,c_c\}$ each exclude
+every row with $x\in\{6,7\}$. The minimal sets intersecting both are
+$\{c_a\}$ and $\{c_b,c_c\}$. The instance $\{x=8\}$ satisfies all three
+candidates and makes $Q_1$ non-empty. Every instance of $c_a$ satisfies
+$c_b$ and $c_c$, since a non-null $x>7$ differs from $6$ and $7$ and
+\sql{NULL} passes every check, while $\{x=5\}$ satisfies $c_b$ and $c_c$
+but not $c_a$.
+\end{proof}
+
+Section~\ref{sec:semantic} discusses how to report answers when the two
+criteria conflict.
+
+\begin{remark}[General edits]\label{rem:general}
+Mixing additions, removals and parameter changes under a cost function is
+a natural generalization. This note treats only constant weakening
+(Section~\ref{sec:semantic}); the general problem is left to future work.
+\end{remark}
+
+\subsection{Realizable edits}\label{sec:realizable}
+
+Definition~\ref{def:atoms} splits a foreign key into an inclusion atom and
+a uniqueness atom. As dependencies the atoms are independent, and the
+definitions so far treat them so. SQL DDL, however, declares an inclusion
+dependency only as a foreign key, and a foreign key requires a uniqueness
+constraint (\sql{UNIQUE} or \sql{PRIMARY KEY}) on the referenced columns.
+When flips are meant as schema edits, e.g., in schema evolution, the edit
+space must respect this.
+
+\begin{definition}[Realizable sets and edits]\label{def:realizable}
+A constraint set $\Gamma$ is \emph{realizable} if, for every
+$\IND(R[X]\subseteq S[Y])\in\Gamma$, $\Gamma$ also contains $\UQ(S,Y)$
+or $\UQ_=(S,Y)$ (a \emph{uniqueness atom on $S[Y]$}). For a realizable
+$\Sigma$, a relaxation $\nabla$ is realizable if $\Sigma\setminus\nabla$
+is, and a strengthening $\Delta$ is realizable if $\Sigma\cup\Delta$ is.
+For $\nabla\subseteq\Sigma$ let
+\[
+  \cl_\Sigma(\nabla)=\nabla\cup\{\IND(R[X]\subseteq S[Y])\in\Sigma :
+  \Sigma\setminus\nabla \text{ contains no uniqueness atom on } S[Y]\}.
+\]
+\end{definition}
+
+\begin{lemma}[Realizable closure]\label{lem:closure}
+Let $\Sigma$ be realizable and $\nabla\subseteq\nabla'\subseteq\Sigma$.
+(a) $\cl_\Sigma(\nabla)$ is a realizable relaxation set, i.e.,
+$\Sigma\setminus\cl_\Sigma(\nabla)$ is realizable;
+(b) $\cl_\Sigma(\nabla)\subseteq\cl_\Sigma(\nabla')$;
+(c) if $\nabla'$ is realizable, then $\cl_\Sigma(\nabla)\subseteq\nabla'$.
+Hence $\cl_\Sigma(\nabla)$ is the least realizable superset of $\nabla$,
+and $\nabla$ is realizable iff $\cl_\Sigma(\nabla)=\nabla$.
+\end{lemma}
+
+\begin{proof}
+(a) An inclusion atom that remains in $\Sigma\setminus\cl_\Sigma(\nabla)$
+was not added by the closure, so $\Sigma\setminus\nabla$ contains a
+uniqueness atom on its target; that atom is not an inclusion atom, so it
+also remains in $\Sigma\setminus\cl_\Sigma(\nabla)$.
+(b) $\Sigma\setminus\nabla'\subseteq\Sigma\setminus\nabla$, so every
+inclusion atom added for $\nabla$ is also added for $\nabla'$.
+(c) Let $\iota\in\cl_\Sigma(\nabla)\setminus\nabla$ be an inclusion atom
+with target $S[Y]$. Then $\Sigma\setminus\nabla$, and hence its subset
+$\Sigma\setminus\nabla'$, contains no uniqueness atom on $S[Y]$; since
+$\Sigma\setminus\nabla'$ is realizable, $\iota\notin\Sigma\setminus\nabla'$,
+i.e., $\iota\in\nabla'$. The final statements follow from (a), (c) and
+$\nabla\subseteq\cl_\Sigma(\nabla)$.
+\end{proof}
+
+For strengthening, realizability of $\Sigma\cup\Delta$ is the requirement
+that $\Delta$ contain a uniqueness atom on $S[Y]$ whenever it contains an
+inclusion atom with target $S[Y]$ and $\Sigma$ contains none; this is a
+linear constraint on the indicator variables of a hitting-set formulation.
+Proposition~\ref{prop:realizable-relax}, Proposition~\ref{prop:mcs-alg}(b)
+and Remark~\ref{rem:realizable-alg} adapt the results for the two
+directions.
+
+% =====================================================================
+\section{Reduction to MUS/MCS Reasoning}\label{sec:reduction}
+% =====================================================================
+
+Bounded checkers such as VeriEQL~\cite{he2024verieql} build, for a bound
+$N$, a formula
+\[
+  \Phi_N(\Gamma)=\underbrace{\Sem_N(Q_1)\wedge\Sem_N(Q_2)\wedge\Diff(O_1,O_2)}_{H}
+  \wedge\bigwedge_{c\in\Gamma}\Enc_N(c),
+\]
+where $\Sem_N(Q_i)$ encodes the outcome $O_i$ of $Q_i$ under the dialect
+$\Dial$ on a symbolic instance with at most $N$ tuples per relation,
+$\Diff$ states that the outcomes differ, and $\Enc_N(c)$ encodes
+constraint $c$.
+
+\begin{assumption}[Exact encoding]\label{asm:enc}
+For the bound $N$ and every $\Gamma\subseteq\Sigma\cup\Cpool$:
+$\Phi_N(\Gamma)$ is satisfiable iff $\Inst_N(\Sch,\Gamma)$ contains a
+separating instance, and every model of $\Phi_N(\Gamma)$ decodes to such
+an instance.
+\end{assumption}
+
+Assumption~\ref{asm:enc} fails when operators are encoded imprecisely;
+SpotIt reports spurious counterexamples caused by the encoding of
+\sql{ORDER BY} and \sql{LIMIT}~\cite{klopfenstein2026}. Validating each
+counterexample on a real DBMS restores the second half of the assumption.
+Treat $H$ (together with $\Enc_N(\Sigma)$ when strengthening) as hard,
+and each $\Enc_N(c)$ as a soft clause group guarded by a selector literal
+$s_c$, i.e., $s_c\to\Enc_N(c)$. For a soft set $F$ and hard part $H'$, a
+\emph{correction set} is $X\subseteq F$ such that
+$H'\wedge\Enc_N(F\setminus X)$ is satisfiable; an \emph{MCS} is an
+inclusion-minimal correction set; a (group) \emph{MUS} is an
+inclusion-minimal $M\subseteq F$ with $H'\wedge\Enc_N(M)$ unsatisfiable.
+
+\begin{proposition}[Bounded reduction]\label{prop:mus}
+Assume Assumptions~\ref{asm:det} and~\ref{asm:enc} for bound $N$.
+\begin{enumerate}
+\item[(a)] \emph{Relax.} If $H$ is satisfiable, then $\nabla\subseteq\Sigma$
+  is a minimal relaxation at bound $N$ iff it is an MCS of $\Sigma$ with
+  respect to $H$. A minimum relaxation is the complement of a maximum
+  satisfiable subset, i.e., a partial MaxSMT solution.
+\item[(b)] \emph{Strengthen.} If $H\wedge\Enc_N(\Sigma)$ is satisfiable,
+  then $\Delta\subseteq\Cpool$ is a minimal sufficient set at bound $N$ iff
+  it is a group-MUS of $\Cpool$ with respect to $H\wedge\Enc_N(\Sigma)$.
+  Admissibility is handled by Proposition~\ref{prop:adm}.
+\item[(c)] \emph{Duality.} If $H$ is satisfiable, the minimal relaxations
+  are exactly the minimal hitting sets of the family $\mathcal M$ of MUSes
+  of $\Sigma$ with respect to $H$, i.e., of the minimal subsets of $\Sigma$
+  that are by themselves sufficient.
+\item[(d)] \emph{Infeasibility.} If $H$ is unsatisfiable, the queries are
+  equivalent at bound $N$ without any constraints and no relaxation flips
+  the label. If $H\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, no subset
+  of $\Cpool$ flips the label.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+By Assumption~\ref{asm:enc}, for every $\Gamma$: $Q_1\equiv^N_\Gamma Q_2$
+iff $H\wedge\Enc_N(\Gamma)$ is unsatisfiable.
+(a) $\nabla$ is a relaxation iff $H\wedge\Enc_N(\Sigma\setminus\nabla)$ is
+satisfiable, i.e., iff $\nabla$ is a correction set; minimal relaxations
+are minimal correction sets. Minimizing $|\nabla|$ is maximizing
+$|\Sigma\setminus\nabla|$ subject to satisfiability.
+(b) $\Delta$ is sufficient iff $(H\wedge\Enc_N(\Sigma))\wedge\Enc_N(\Delta)$
+is unsatisfiable; minimal such $\Delta$ are group-MUSes by definition.
+(c) First, every correction set $X$ intersects every $M\in\mathcal M$:
+otherwise $M\subseteq\Sigma\setminus X$, and $H\wedge\Enc_N(\Sigma\setminus X)$
+would contain the unsatisfiable $H\wedge\Enc_N(M)$. Second, if $X$
+intersects every $M\in\mathcal M$, then $\Sigma\setminus X$ contains no
+MUS; every finite subset $F$ with $H\wedge\Enc_N(F)$ unsatisfiable contains
+an MUS (remove elements while unsatisfiability is preserved), so
+$H\wedge\Enc_N(\Sigma\setminus X)$ is satisfiable and $X$ is a correction
+set. Correction sets and hitting sets of $\mathcal M$ therefore coincide,
+and so do their minimal elements.
+(d) If $H$ is unsatisfiable, so is every $H\wedge\Enc_N(\Gamma)$. If
+$H\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, so is
+$H\wedge\Enc_N(\Sigma\cup\Delta)$ for every $\Delta\subseteq\Cpool$, because
+dropping conjuncts preserves satisfiability.
+\end{proof}
+
+\paragraph{Consequences.}
+Tagging each constraint with a selector literal is a small change to
+existing encoders. Off-the-shelf machinery then applies: unsat cores from
+an SMT solver such as Z3~\cite{demoura2008} give sufficient sets that
+deletion-based shrinking makes minimal; MARCO~\cite{liffiton2016}
+enumerates all MUSes and MCSes; partial MaxSMT gives minimum
+relaxations. Every satisfiable answer yields a witness database.
+
+\paragraph{Realizable edits.}
+Realizability (Definition~\ref{def:realizable}) adds hard clauses over
+the selector literals: $s_\iota\to\bigvee_u s_u$ for each inclusion atom
+$\iota$, where $u$ ranges over the uniqueness atoms on its target (when
+strengthening, the clause is omitted if $\Sigma$ contains such an atom,
+since atoms of $\Sigma$ are hard). Partial MaxSMT solvers and MUS/MCS
+enumerators accept such clauses as hard constraints. Under them, minimal
+relaxations are no longer plain MCSes;
+Proposition~\ref{prop:realizable-relax} characterizes them.
+
+\paragraph{Bounded versus unbounded.}
+A validated counterexample at bound $N$ is a genuine witness of
+non-equivalence. Bounded sufficiency must be confirmed by an unbounded
+prover such as QED~\cite{wang2024qed} or SQLSolver~\cite{ding2023}, or
+justified by a small-model property of the query fragment (as in
+Theorems~\ref{thm:setcover} and~\ref{thm:relax-hard}, where one-row
+instances suffice). Admissibility has its own bound
+(Section~\ref{sec:problems}).
+
+% =====================================================================
+\section{Complexity}\label{sec:complexity}
+% =====================================================================
+
+\begin{proposition}[FD fragment]\label{prop:fd}
+Let $Q_1,Q_2$ be conjunctive queries under set semantics, and let
+$\Sigma\cup\Cpool$ consist of functional dependencies. Deciding, given
+$k$, whether some $\Delta\subseteq\Cpool$ with $|\Delta|\le k$ makes
+$\Sigma\cup\Delta$ result-admissible and satisfies
+$Q_1\equiv_{\Sigma\cup\Delta}Q_2$ is NP-complete.
+\end{proposition}
+
+\begin{proof}
+\emph{Membership.} Guess $\Delta$ and compute the chase of $Q_1$ and
+$Q_2$ with $\Sigma\cup\Delta$, which takes polynomial time for
+FDs~\cite{abiteboul1995,maier1979}. If the chase of a query fails (it
+equates two distinct constants), that query returns the empty answer on
+every instance of $\Sigma\cup\Delta$; then either the other query can
+return a non-empty answer (the queries are not equivalent) or both are
+always empty ($\Sigma\cup\Delta$ is not result-admissible), so reject.
+Otherwise the canonical instance of each chased query satisfies
+$\Sigma\cup\Delta$ and makes that query non-empty; adding one tuple to
+every other empty relation keeps all FDs satisfied and, by monotonicity
+of CQs, keeps the answer non-empty, so $\Sigma\cup\Delta$ is
+result-admissible. Finally, $Q_1\subseteq_{\Sigma\cup\Delta}Q_2$ iff there
+is a homomorphism from $Q_2$ to the chase of $Q_1$ that maps head to
+head~\cite{abiteboul1995,aho1979}; guess and verify such homomorphisms in
+both directions.
+\emph{Hardness.} With $\Sigma=\Cpool=\emptyset$ and $k=0$ the problem is
+CQ equivalence, which is NP-complete~\cite{chandra1977}. A CQ without
+inequalities is satisfied by its own canonical instance, so
+result-admissibility holds for every source instance of this reduction,
+via the canonical instance of $Q_1$ extended as above.
+\end{proof}
+
+This lower bound is inherited from equivalence checking. The next result
+shows that choosing $\Delta$ is hard in its own right.
+
+\begin{theorem}[Minimum strengthening]\label{thm:setcover}
+Minimum strengthening is NP-hard even when $\Sch$ has a single relation
+$T(x)$ with an integer column, $\Sigma=\emptyset$, $Q_1$ and $Q_2$ are
+deterministic single-table selections, $\Cpool$ consists of \sql{CHECK}
+constraints, and sufficiency of any given $\Delta$ can be decided in
+polynomial time. Moreover, unless $\mathrm{P}=\mathrm{NP}$, for every
+$\varepsilon>0$ no polynomial-time algorithm approximates the minimum
+within a factor $(1-\varepsilon)\ln m$, where $m$ is the length of the
+value list in $Q_2$.
+\end{theorem}
+
+\paragraph{Construction.}
+Let a Set Cover instance consist of a universe $U=\{1,\dots,m\}$ and
+non-empty sets $S_1,\dots,S_n\subseteq U$ (empty sets never help and can be
+dropped). Define
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT x FROM T;}\\
+\quad$Q_2$: \sql{SELECT x FROM T WHERE x IS NULL OR x NOT IN (1, \dots, m);}
+\end{flushleft}
+and candidates $c_i=\CHK(T,x \mathbin{\sql{NOT IN}} S_i)$ for
+$i=1,\dots,n$, with unit weights.
+
+\begin{lemma}\label{lem:sc-queries}
+For every instance $D$: $Q_1(D)=Q_2(D)$ iff $D$ has no row with $x\in U$.
+\end{lemma}
+
+\begin{proof}
+For a row with $x=\sql{NULL}$, the disjunct \sql{x IS NULL} is true, so
+$Q_2$ keeps it. For a non-null $x$, \sql{x NOT IN (1,\dots,m)} over a
+\sql{NULL}-free list is true iff $x\notin U$. So $Q_2(D)$ is $D$ with the
+rows having $x\in U$ removed, and $Q_1(D)=D$; as bags they are equal iff
+there are no such rows. Both queries are deterministic and cannot raise
+errors.
+\end{proof}
+
+\begin{lemma}\label{lem:sc-cands}
+For $I\subseteq\{1,\dots,n\}$, an instance satisfies $\{c_i:i\in I\}$ iff
+it has no row with $x\in\bigcup_{i\in I}S_i$.
+\end{lemma}
+
+\begin{proof}
+For $x=\sql{NULL}$, $x\mathbin{\sql{NOT IN}}S_i$ is UNKNOWN
+($S_i\ne\emptyset$), which passes a \sql{CHECK}. For non-null $x$, it is
+FALSE iff $x\in S_i$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:setcover}]
+Let $I\subseteq\{1,\dots,n\}$. If $\bigcup_{i\in I}S_i\supseteq U$, every
+instance of $\{c_i:i\in I\}$ has no row with $x\in U$
+(Lemma~\ref{lem:sc-cands}), so the queries agree on it
+(Lemma~\ref{lem:sc-queries}). If some $j\in U$ is uncovered, the one-row
+instance $\{x=j\}$ satisfies $\{c_i:i\in I\}$ and is separating. Hence
+$\{c_i:i\in I\}$ is sufficient iff $\{S_i:i\in I\}$ covers $U$, which can
+be tested in polynomial time. Every $I$ is result-admissible via the
+instance $\{x=0\}$. The construction is polynomial, so a size-$k$
+sufficient set exists iff a size-$k$ cover exists, and Set Cover is
+NP-complete~\cite{karp1972}. Because feasible solutions correspond
+one-to-one with equal cost, any approximation ratio for minimum
+strengthening transfers to Set Cover, which cannot be approximated within
+$(1-\varepsilon)\ln m$ unless $\mathrm{P}=\mathrm{NP}$~\cite{dinur2014}.
+\end{proof}
+
+For relaxation, define $\viol_\Sigma(D)=\{\sigma\in\Sigma : D\not\models\sigma\}$.
+
+\begin{proposition}[Relaxation as a fewest-violations
+counterexample]\label{prop:viol}
+Assume Assumption~\ref{asm:det} and $Q_1\equiv_\Sigma Q_2$.
+\begin{enumerate}
+\item[(a)] $\nabla\subseteq\Sigma$ is a relaxation iff some separating
+  instance $D$ has $\viol_\Sigma(D)\subseteq\nabla$.
+\item[(b)] The minimal relaxations are exactly the inclusion-minimal
+  members of the family $\{\viol_\Sigma(D) : D \text{ separating}\}$.
+\item[(c)] The minimum size of a relaxation is
+  $\min\{|\viol_\Sigma(D)| : D \text{ separating}\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) If $\nabla$ is a relaxation, some separating $D$ lies in
+$\Inst(\Sch,\Sigma\setminus\nabla)$, so every constraint violated by $D$ lies
+in $\nabla$. Conversely, if $\viol_\Sigma(D)\subseteq\nabla$ then $D$
+satisfies $\Sigma\setminus\nabla$ and witnesses the relaxation.
+(b) By (a), each $\viol_\Sigma(D)$ of a separating $D$ is a relaxation,
+and every relaxation contains one of them; minimal elements of the two
+families therefore coincide.
+(c) follows from (b).
+\end{proof}
+
+\begin{proposition}[Realizable relaxations]\label{prop:realizable-relax}
+Assume Assumption~\ref{asm:det}, $Q_1\equiv_\Sigma Q_2$, and that $\Sigma$
+is realizable.
+\begin{enumerate}
+\item[(a)] $\nabla\subseteq\Sigma$ is a realizable relaxation iff
+  $\cl_\Sigma(\nabla)=\nabla$ and some separating instance $D$ has
+  $\viol_\Sigma(D)\subseteq\nabla$.
+\item[(b)] The minimal realizable relaxations are exactly the
+  inclusion-minimal members of the family of sets
+  $\cl_\Sigma(\viol_\Sigma(D))$ over separating instances $D$.
+\item[(c)] The minimum size of a realizable relaxation is
+  $\min\{|\cl_\Sigma(\viol_\Sigma(D))| : D \text{ separating}\}$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Combine Proposition~\ref{prop:viol}(a) with Lemma~\ref{lem:closure}.
+(b) For a separating $D$, $\cl_\Sigma(\viol_\Sigma(D))$ is realizable
+(Lemma~\ref{lem:closure}(a)) and is a relaxation by
+Proposition~\ref{prop:viol}(a), since it contains $\viol_\Sigma(D)$.
+Every realizable relaxation $\nabla$ contains $\viol_\Sigma(D)$ for some
+separating $D$ (Proposition~\ref{prop:viol}(a)), hence
+$\cl_\Sigma(\viol_\Sigma(D))$ (Lemma~\ref{lem:closure}(c)). The minimal
+elements of the two families therefore coincide.
+(c) follows from (b).
+\end{proof}
+
+\begin{corollary}\label{cor:relax-easy}
+In the family of Theorem~\ref{thm:setcover}, let $\Sigma=\{c_i:i\in I\}$
+with $\{S_i:i\in I\}$ covering $U$. The minimum size of a relaxation is
+$\min_{j\in U}|\{i\in I : j\in S_i\}|$, which is computable in polynomial
+time.
+\end{corollary}
+
+\begin{proof}
+A separating instance contains a row with some $x=j\in U$
+(Lemma~\ref{lem:sc-queries}), so it violates every $c_i$ with $j\in S_i$.
+The one-row instance $\{x=j\}$ violates exactly those
+(Lemma~\ref{lem:sc-cands}) and is separating. Apply
+Proposition~\ref{prop:viol}(c).
+\end{proof}
+
+Corollary~\ref{cor:relax-easy} does not reflect an asymmetry between the
+two directions in general. Let $F=C_1\wedge\dots\wedge C_m$ be a 2-CNF
+formula over variables $v_1,\dots,v_n$, with $C_j=\ell_{j,1}\vee\ell_{j,2}$;
+a unit clause $\ell$ is written $\ell\vee\ell$, and clauses may repeat.
+Let $\mindel(F)$ be the minimum number of clauses whose deletion makes $F$
+satisfiable, equivalently the minimum over all assignments of the number
+of falsified clauses. Computing $\mindel(F)$ is the Min 2CNF Deletion
+problem. Its decision version is NP-complete, since $\mindel(F)$ is $m$
+minus the maximum number of simultaneously satisfiable clauses and MAX
+2-SAT is NP-complete~\cite{garey1976}.
+
+\begin{theorem}[Minimum relaxation]\label{thm:relax-hard}
+Minimum relaxation (Problem~\ref{prob:relax}) is NP-hard even when $\Sch$
+has a single relation with integer columns, $Q_1$ and $Q_2$ are
+deterministic, error-free single-table selections, $\Sigma$ consists of
+\sql{CHECK} constraints whose predicates mention at most two columns, and
+$Q_1\equiv_\Gamma Q_2$ can be decided in polynomial time for every
+$\Gamma\subseteq\Sigma$. On the instances of the construction below,
+deciding whether a relaxation of size at most $k$ exists is NP-complete,
+and relaxations correspond one-to-one, with equal cost, to deletion sets
+of Min 2CNF Deletion.
+\end{theorem}
+
+\paragraph{Construction.}
+Let $\Sch$ consist of one relation $X(x_1,\dots,x_n)$ with integer columns,
+and let
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT * FROM X;}\\
+\quad$Q_2$: \sql{SELECT * FROM X}\\
+\qquad\sql{WHERE x}$_1$\sql{ IS NULL OR x}$_1$\sql{ NOT IN (0,1)}
+      \sql{OR} $\cdots$\\
+\qquad\sql{OR x}$_n$\sql{ IS NULL OR x}$_n$\sql{ NOT IN (0,1);}
+\end{flushleft}
+Map literals to comparisons by $\enc(v_i)\equiv(\sql{x}_i=1)$ and
+$\enc(\neg v_i)\equiv(\sql{x}_i=0)$, and let
+$\Sigma_F=\{\sigma_1,\dots,\sigma_m\}$ with
+\[
+  \sigma_j=\CHK\bigl(X,\ \enc(\ell_{j,1})\ \sql{OR}\ \enc(\ell_{j,2})\bigr).
+\]
+Constraints are named, so repeated clauses yield distinct constraints;
+SQL permits identical \sql{CHECK} predicates under different names. A row
+$t$ is \emph{Boolean} if $t.x_i\in\{0,1\}$ for all $i$; it then defines
+the assignment $\alpha_t(v_i)=t.x_i$. For $\Gamma\subseteq\Sigma_F$ let
+$F_\Gamma=\{C_j:\sigma_j\in\Gamma\}$.
+
+\begin{lemma}\label{lem:bool-rows}
+For every instance $D$, $Q_1(D)=Q_2(D)$ iff $D$ contains no Boolean row.
+Both queries are deterministic and cannot raise errors.
+\end{lemma}
+
+\begin{proof}
+Consider a row $t$. If some $t.x_i$ is \sql{NULL}, the disjunct
+$\sql{x}_i$ \sql{IS NULL} is TRUE. If all are non-null and some
+$t.x_i\notin\{0,1\}$, then $\sql{x}_i$ \sql{NOT IN (0,1)} is TRUE, since
+the list contains no \sql{NULL}. If $t$ is Boolean, every disjunct is
+FALSE. Hence $Q_2(D)$ is $D$ with its Boolean rows removed, multiplicities
+preserved, while $Q_1(D)=D$. The queries contain no arithmetic, casts,
+subqueries or \sql{LIMIT}.
+\end{proof}
+
+\begin{lemma}\label{lem:clauses}
+(a) A Boolean row $t$ satisfies $\sigma_j$ iff $\alpha_t$ satisfies $C_j$.
+(b) For every $\Gamma\subseteq\Sigma_F$, the following are equivalent:
+$Q_1\equiv_\Gamma Q_2$; $F_\Gamma$ is unsatisfiable;
+$Q_1\equiv^1_\Gamma Q_2$.
+\end{lemma}
+
+\begin{proof}
+(a) On a Boolean row every comparison $\sql{x}_i=c$ is TRUE or FALSE, and
+$\enc(\ell)$ is TRUE iff $\alpha_t$ makes $\ell$ true. So the predicate of
+$\sigma_j$ is TRUE if $\alpha_t$ satisfies $C_j$ and FALSE otherwise, and
+only FALSE violates a \sql{CHECK}.
+(b) If an assignment $\alpha$ satisfies $F_\Gamma$, the one-row instance
+$\{t\}$ with $t.x_i=\alpha(v_i)$ satisfies $\Gamma$ by (a) and is
+separating by Lemma~\ref{lem:bool-rows}, so $Q_1\not\equiv^1_\Gamma Q_2$.
+Conversely, a separating $D\in\Inst(\Sch,\Gamma)$ contains a Boolean row $t$
+(Lemma~\ref{lem:bool-rows}) that satisfies every $\sigma_j\in\Gamma$, so
+$\alpha_t$ satisfies $F_\Gamma$ by (a). Together with the trivial
+implication from $Q_1\equiv_\Gamma Q_2$ to $Q_1\equiv^1_\Gamma Q_2$, this
+proves the equivalences.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:relax-hard}]
+Let $F$ be an unsatisfiable 2-CNF formula. This restriction loses nothing:
+satisfiability of 2-CNF formulas is decidable in linear
+time~\cite{aspvall1979}, and satisfiable formulas have $\mindel(F)=0$. By
+Lemma~\ref{lem:clauses}(b), $Q_1\equiv_{\Sigma_F}Q_2$, so
+$(Q_1,Q_2,\Sigma_F)$ is an instance of Problem~\ref{prob:relax};
+Assumption~\ref{asm:det} holds by Lemma~\ref{lem:bool-rows}; and deciding
+$Q_1\equiv_\Gamma Q_2$ is a 2-SAT test. Applying
+Lemma~\ref{lem:clauses}(b) to $\Gamma=\Sigma_F\setminus\nabla$ shows that
+$\nabla\subseteq\Sigma_F$ is a relaxation iff $F_{\Sigma_F\setminus\nabla}$
+is satisfiable, i.e., iff $\{C_j:\sigma_j\in\nabla\}$ is a deletion set of
+$F$. This bijection preserves cost and the construction takes polynomial
+time, so the minimum relaxation size is $\mindel(F)$, which proves
+NP-hardness.
+
+For membership, every separating instance $D$ contains a Boolean row $t$;
+the one-row instance $\{t\}$ is separating, and
+$\viol_{\Sigma_F}(\{t\})\subseteq\viol_{\Sigma_F}(D)$. By
+Proposition~\ref{prop:viol}(c), a relaxation of size at most $k$ exists
+iff some Boolean row violates at most $k$ constraints of $\Sigma_F$, which
+can be guessed and checked in polynomial time.
+\end{proof}
+
+\begin{corollary}\label{cor:relax-approx}
+On the instances of Theorem~\ref{thm:relax-hard}, minimum relaxation can
+be approximated within a factor $O(\sqrt{\log n})$ in polynomial
+time~\cite{agarwal2005}, and, assuming the Unique Games Conjecture, no
+polynomial-time algorithm approximates it within any constant
+factor~\cite{khot2002}.
+\end{corollary}
+
+\begin{proof}
+The correspondence of Theorem~\ref{thm:relax-hard} maps feasible
+solutions of the two problems to each other with equal cost, in both
+directions and in polynomial time. Restricting Min 2CNF Deletion to
+unsatisfiable formulas does not change its approximability, because
+satisfiable inputs are recognized by a 2-SAT test and solved exactly.
+\end{proof}
+
+\begin{remark}[The syntactic class is richer]\label{rem:relax-class}
+Theorem~\ref{thm:relax-hard} restricts the instances both by syntax and by
+requiring polynomial checks, and Corollary~\ref{cor:relax-approx} is
+stated for the construction's instances only. The syntax alone (one
+relation with integer columns, deterministic error-free selections,
+\sql{CHECK}s over at most two columns) guarantees neither, as two variants
+of the construction show.
+(a) \emph{A single check can be coNP-hard.} Let $\psi$ be a 3-CNF formula
+over $v_1,\dots,v_n$, let $\enc(\psi)$ replace every literal by its
+comparison, and let $Q_2'$ add the disjunct \sql{NOT} $\enc(\psi)$ to the
+\sql{WHERE} clause of $Q_2$. As in Lemma~\ref{lem:bool-rows}, $Q_2'$ keeps
+every non-Boolean row, and it keeps a Boolean row $t$ iff $\alpha_t$
+falsifies $\psi$, since $\enc(\psi)$ is TRUE or FALSE on Boolean rows.
+Hence $Q_1\equiv_\emptyset Q_2'$ iff $\psi$ is unsatisfiable: a single
+check without any constraint is coNP-hard.
+(b) \emph{Minimum relaxation can be Min 2-CSP Deletion over three
+values.} For a graph $G=(V,E)$ with $V=\{1,\dots,n\}$, let $Q_2''$ be $Q_2$
+with every list \sql{(0,1)} replaced by \sql{(0,1,2)}, so that it drops
+exactly the rows with every $x_i\in\{0,1,2\}$, and let
+$\Sigma_G=\{\sigma_e=\CHK(X,\sql{x}_i\sql{ <> x}_j):e=\{i,j\}\in E\}$. Such
+a row is a colouring of $V$ with three colours; it satisfies $\sigma_e$
+iff it colours the ends of $e$ differently, and every other row is kept
+by both queries. As in Lemma~\ref{lem:clauses}, $\Gamma\subseteq\Sigma_G$
+is sufficient iff the graph $(V,\{e:\sigma_e\in\Gamma\})$ is not
+3-colourable. Each check is then coNP-complete, and a minimum relaxation
+is a minimum set of edges whose deletion makes $G$ 3-colourable, to which
+the $O(\sqrt{\log n})$ algorithm for Min 2CNF Deletion does not apply.
+\end{remark}
+
+\begin{remark}[Where the two directions differ]\label{rem:dichotomy}
+Both minimum strengthening (Theorem~\ref{thm:setcover}) and minimum
+relaxation (Theorem~\ref{thm:relax-hard}) are NP-hard even when every
+individual equivalence check takes polynomial time. The gap in
+Corollary~\ref{cor:relax-easy} is a property of the single-column family
+of Theorem~\ref{thm:setcover}, on which minimum strengthening is Set Cover
+while minimum relaxation is a minimum over single values. Allowing
+\sql{CHECK} predicates over two columns of a row makes minimum relaxation
+NP-hard as well.
+\end{remark}
+
+The two directions can therefore differ sharply in complexity on a given
+family, but not in general. Open questions include tractable fragments
+for minimum relaxation beyond Corollary~\ref{cor:relax-easy}, both
+directions under bag semantics (where even unconditional CQ containment
+is not well understood~\cite{chaudhuri1993}), and pools containing
+inclusion dependencies, where the chase need not terminate.
+
+% =====================================================================
+\section{Worked Examples}\label{sec:examples}
+% =====================================================================
+
+All instances used below were executed in SQLite. Each example is also a
+regression test of the artifact (\texttt{tests/test\_worked\_examples.py}),
+which checks it with \tool{} and validates every witness on a DBMS.
+
+\begin{proposition}[\sql{NOT IN} versus \sql{NOT EXISTS}]\label{prop:notin}
+Consider
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT * FROM R WHERE a NOT IN (SELECT b FROM S);}\\
+\quad$Q_2$: \sql{SELECT * FROM R WHERE NOT EXISTS (SELECT 1 FROM S WHERE S.b = R.a);}
+\end{flushleft}
+and the pool
+$\Cpool_1=\{\NN(R,a),\NN(S,b),\IND(R[a]\subseteq S[b]),\UQ(R,a),\UQ(S,b)\}$.
+\begin{enumerate}
+\item[(a)] $\{\NN(R,a),\NN(S,b)\}$ is sufficient and result-admissible,
+  and neither of its elements is sufficient alone.
+\item[(b)] $\{\IND(R[a]\subseteq S[b]),\NN(R,a)\}$ is sufficient and
+  admissible but not result-admissible.
+\item[(c)] With $\Sigma=\{\NN(R,a),\NN(S,b)\}$, the minimal relaxations are
+  $\{\NN(R,a)\}$ and $\{\NN(S,b)\}$.
+\item[(d)] The set in (b) is not realizable. The set
+  $\{\IND(R[a]\subseteq S[b]),\UQ(S,b),\NN(R,a)\}$ is realizable,
+  sufficient and admissible but not result-admissible, and none of its
+  proper realizable subsets is sufficient.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) If all values of \sql{R.a} and \sql{S.b} are non-null, every
+comparison is TRUE or FALSE; \sql{a NOT IN (\dots)} is true iff no $b$
+equals $a$ (including when $S$ is empty), which is exactly the
+\sql{NOT EXISTS} condition. Both queries filter $R$ row by row and
+preserve multiplicities. The instance $R=\{1\}$, $S=\{2\}$ shows
+result-admissibility. For necessity, $R=\{\sql{NULL}\}$, $S=\{1\}$
+satisfies $\NN(S,b)$: \sql{NOT IN} evaluates to UNKNOWN and drops the row,
+while \sql{NOT EXISTS} keeps it. $R=\{1\}$, $S=\{\sql{NULL}\}$ satisfies
+$\NN(R,a)$: again \sql{NOT IN} is UNKNOWN and \sql{NOT EXISTS} keeps the
+row.
+(b) Under both constraints every $a$ is non-null and equals some $b$, so
+both predicates are false for every row and both results are always
+empty. $R=S=\{1\}$ shows admissibility.
+(c) By (a), $\Sigma$ is sufficient and each singleton removal admits one
+of the two separating instances above; the empty set is not a relaxation.
+(d) The set in (b) contains an inclusion atom with target $S[b]$ but no
+uniqueness atom on $S[b]$. The larger set contains the set in (b), so it
+is sufficient (Lemma~\ref{lem:mono}) and both results are always empty;
+$R=S=\{1\}$ also satisfies $\UQ(S,b)$, which shows admissibility. Its
+proper realizable subsets are $\emptyset$, $\{\UQ(S,b)\}$, $\{\NN(R,a)\}$,
+$\{\UQ(S,b),\NN(R,a)\}$ and $\{\IND(R[a]\subseteq S[b]),\UQ(S,b)\}$. The
+first four are satisfied by the separating instance $R=\{1\}$,
+$S=\{\sql{NULL}\}$ from (a), and the last by the separating instance
+$R=\{\sql{NULL}\}$, $S=\{1\}$, whose \sql{NULL} is exempt from the
+inclusion dependency.
+\end{proof}
+
+\tool{}'s brute-force enumeration over all subsets of $\Cpool_1$
+(\texttt{strengthen.\allowbreak all\_minimal\_\allowbreak sufficient\_\allowbreak bruteforce}, at $N=2$ and $N=3$)
+finds exactly the sets in (a) and (b) as the minimal sufficient subsets; the
+minimal realizable ones are then the sets in (a) and (d). The uniqueness
+of a ``meaningful'' answer thus depends on the pool, and the sets in (b)
+and (d) are excluded only by result-admissibility.
+
+\begin{proposition}[Join elimination]\label{prop:join}
+Consider
+\begin{flushleft}
+\quad$Q_1$: \sql{SELECT e.name FROM emp e JOIN dept d ON e.did = d.id;}\\
+\quad$Q_2$: \sql{SELECT e.name FROM emp e;}
+\end{flushleft}
+and
+$\Gamma^*=\{\IND(\mathit{emp}[\mathit{did}]\subseteq\mathit{dept}[\mathit{id}]),
+\UQ(\mathit{dept},\mathit{id}),\NN(\mathit{emp},\mathit{did})\}$.
+\begin{enumerate}
+\item[(a)] Under bag semantics, $\Gamma^*$ is sufficient and each of its
+  elements is necessary: dropping any one admits a separating instance
+  that satisfies the other two.
+\item[(b)] Under set semantics (\sql{DISTINCT} on both sides),
+  $\{\IND,\NN(\mathit{emp},\mathit{did})\}$ is sufficient and both
+  elements are necessary.
+\item[(c)] The condition ``every \sql{emp} row matches exactly one
+  \sql{dept} row'' is sufficient for $Q_1(D)=Q_2(D)$ but not necessary on
+  individual instances.
+\item[(d)] $\Gamma^*$ is realizable, and under bag semantics its minimal
+  realizable relaxations are $\{\NN(\mathit{emp},\mathit{did})\}$ and
+  $\{\IND\}$: dropping $\UQ(\mathit{dept},\mathit{id})$ is realizable only
+  together with $\IND$, which is a relaxation by itself.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Under $\Gamma^*$, every \sql{emp} row has a non-null \sql{did};
+$\IND$ gives at least one matching \sql{dept} row and $\UQ$ at most one
+among non-null ids. The join therefore maps \sql{emp} rows one-to-one to
+output rows, and the projected bags are equal. Necessity:
+\begin{center}\small
+\begin{tabular}{@{}lllll@{}}
+\toprule
+Dropped & \sql{emp} & \sql{dept} & $Q_1$ & $Q_2$\\
+\midrule
+$\NN(\mathit{emp},\mathit{did})$ & $\{(A,\sql{NULL})\}$ & $\{(1)\}$ & $\emptyset$ & $\{A\}$\\
+$\IND$ & $\{(A,5)\}$ & $\{(1)\}$ & $\emptyset$ & $\{A\}$\\
+$\UQ(\mathit{dept},\mathit{id})$ & $\{(A,1)\}$ & $\{(1),(1)\}$ & $\{A,A\}$ & $\{A\}$\\
+\bottomrule
+\end{tabular}
+\end{center}
+Each instance satisfies the two remaining constraints.
+(b) Under $\IND$ and $\NN$, every \sql{emp} row has at least one match, so
+the sets of names coincide; the first two rows of the table above show
+necessity.
+(c) Sufficiency is shown in (a). For non-necessity, take
+$\mathit{emp}=\{(A,1),(A,2)\}$ and $\mathit{dept}=\{(1),(1)\}$: the first
+row matches twice, the second not at all, and both queries return
+$\{A,A\}$.
+(d) $\Gamma^*$ contains $\UQ(\mathit{dept},\mathit{id})$, the uniqueness
+atom on the target of $\IND$. By (a), every separating instance violates
+some atom of $\Gamma^*$, and each singleton is a relaxation. The closures
+are $\cl(\{\NN\})=\{\NN\}$, $\cl(\{\IND\})=\{\IND\}$ and
+$\cl(\{\UQ\})=\{\UQ,\IND\}$, so every member of
+$\{\cl(\viol(D)) : D \text{ separating}\}$ contains $\{\NN\}$ or
+$\{\IND\}$, and both occur (take the first two instances of the table).
+Apply Proposition~\ref{prop:realizable-relax}(b).
+\end{proof}
+
+\begin{proposition}[Duplicate elimination and \sql{NULL}s]\label{prop:distinct}
+For $Q_1$: \sql{SELECT DISTINCT d FROM T} and $Q_2$: \sql{SELECT d FROM T}:
+(a) $\{\UQ(T,d),\NN(T,d)\}$ is sufficient and each element is necessary;
+(b) $\{\UQ_=(T,d)\}$ alone is sufficient.
+\end{proposition}
+
+\begin{proof}
+(a) Under both constraints column $d$ has no duplicates, so the bag
+$Q_2(D)$ has multiplicities at most one and equals $Q_1(D)$. The instance
+$\{\sql{NULL},\sql{NULL}\}$ satisfies $\UQ$ (\sql{NULL}s are distinct) and
+returns two rows in $Q_2$ but one in $Q_1$; the instance $\{1,1\}$
+satisfies $\NN$ and separates likewise.
+(b) Under $\UQ_=$ there is at most one \sql{NULL} and non-null values are
+distinct, so again no duplicates exist.
+\end{proof}
+
+\begin{table}[t]
+\centering\small
+\caption{Summary of the worked examples (bag semantics unless stated).
+Minimal relaxations are for $\Sigma$ equal to the first listed
+sufficient set. ``r-inadm.'' marks sets that are not result-admissible;
+``realizable'' refers to Definition~\ref{def:realizable}.}\label{tab:examples}
+\begin{tabular}{@{}L{0.22\linewidth}L{0.45\linewidth}L{0.27\linewidth}@{}}
+\toprule
+Pair & Minimal sufficient sets in the pool & Minimal relaxations\\
+\midrule
+\sql{NOT IN} vs \sql{NOT EXISTS} (Prop.~\ref{prop:notin})
+  & $\{\NN(R,a),\NN(S,b)\}$; $\{\IND,\NN(R,a)\}$ (r-inadm., not
+    realizable); realizable: $\{\IND,\UQ(S,b),\NN(R,a)\}$ (r-inadm.)
+  & $\{\NN(R,a)\}$, $\{\NN(S,b)\}$\\
+Join elimination (Prop.~\ref{prop:join})
+  & $\{\IND,\UQ(\mathit{dept},\mathit{id}),\NN(\mathit{emp},\mathit{did})\}$;
+    set semantics: $\{\IND,\NN(\mathit{emp},\mathit{did})\}$
+  & each singleton; realizable: $\{\NN(\mathit{emp},\mathit{did})\}$,
+    $\{\IND\}$\\
+\sql{DISTINCT} removal (Prop.~\ref{prop:distinct})
+  & $\{\UQ(T,d),\NN(T,d)\}$; $\{\UQ_=(T,d)\}$
+  & $\{\UQ(T,d)\}$, $\{\NN(T,d)\}$\\
+$x>5$ vs $x>6$ (Prop.~\ref{prop:weakest})
+  & $\{\CHK(x\ne 6)\}$ (weakest); $\{\CHK(x\le 5)\}$ (r-inadm.);
+    $\{\CHK(x>6)\}$ (stronger)
+  & ---\\
+$x>5$ vs $x>7$ (Ex.~\ref{ex:objective})
+  & $\{\CHK(x>7)\}$ (minimum weight); $\{\CHK(x\ne 6),\CHK(x\ne 7)\}$
+    (weakest)
+  & ---\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% =====================================================================
+\section{Algorithms}\label{sec:algorithms}
+% =====================================================================
+
+\subsection{Relaxation: minimal correction subsets}\label{sec:alg-relax}
+
+\begin{algorithm}[t]
+\caption{$\textsc{MinimalRelax}(Q_1,Q_2,\Sigma,N)$}\label{alg:relax}
+\begin{algorithmic}[1]
+\Require $H$ satisfiable (otherwise report \textsf{Infeasible});
+  Assumptions~\ref{asm:det} and~\ref{asm:enc}
+\State $S\gets\emptyset$ \Comment{constraints kept}
+\For{$\sigma\in\Sigma$ in preference order}
+  \If{$\textsc{Sat}\bigl(H\wedge\Enc_N(S\cup\{\sigma\})\bigr)$}
+    \State $S\gets S\cup\{\sigma\}$
+  \EndIf
+\EndFor
+\State $D\gets$ a model of $H\wedge\Enc_N(S)$, validated on the DBMS
+  \Comment{witness}
+\State \Return $(\nabla=\Sigma\setminus S,\ D)$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{proposition}\label{prop:mcs-alg}
+Under the stated assumptions:
+\begin{enumerate}
+\item[(a)] Algorithm~\ref{alg:relax} returns a minimal relaxation $\nabla$
+  at bound $N$ and a separating instance
+  $D\in\Inst_N(\Sch,\Sigma\setminus\nabla)$, using $|\Sigma|+1$ solver calls.
+\item[(b)] Let $\Sigma$ be realizable, let all uniqueness atoms precede all
+  inclusion atoms in the preference order, and let an inclusion atom be
+  skipped, without a solver call, when $S$ contains no uniqueness atom on
+  its target. Then $\nabla$ is a minimal realizable relaxation at bound
+  $N$.
+\end{enumerate}
+\end{proposition}
+
+\begin{proof}
+(a) Invariant: $H\wedge\Enc_N(S)$ is satisfiable (initially by assumption;
+afterwards by the test). Each rejected $\sigma$ was unsatisfiable together
+with some $S_t\subseteq S$, hence together with $S$, since adding
+conjuncts preserves unsatisfiability. So $S$ is a maximal satisfiable
+subset and $\nabla=\Sigma\setminus S$ is an MCS, i.e., a minimal relaxation
+(Proposition~\ref{prop:mus}(a)). The model $D$ is separating and satisfies
+$S=\Sigma\setminus\nabla$ by Assumption~\ref{asm:enc}.
+(b) The invariant of (a) still holds, and the skip rule keeps $S$
+realizable, so $\nabla$ is a realizable relaxation. Suppose
+$\nabla'\subsetneq\nabla$ were a realizable relaxation at bound $N$, and
+let $S'=\Sigma\setminus\nabla'\supsetneq S$, which is realizable and
+satisfiable with $H$. Pick $\sigma\in S'\setminus S$. If $\sigma$ was
+rejected by the test, then $S_t\cup\{\sigma\}\subseteq S'$ is unsatisfiable
+with $H$ for some $S_t\subseteq S$, a contradiction. Otherwise $\sigma$ is
+an inclusion atom that was skipped, so no uniqueness atom on its target
+was in $S$ when $\sigma$ was processed, and, since uniqueness atoms come
+first, none is in $S$ at the end. As $S'$ is realizable, it contains such
+an atom $u\notin S$, which was rejected by the test, and the first case
+applies to $u$.
+\end{proof}
+
+To enumerate all minimal relaxations use MARCO~\cite{liffiton2016}; for a
+minimum one use partial MaxSMT or, equivalently by
+Proposition~\ref{prop:viol}, search for a separating instance violating
+the fewest constraints (by Proposition~\ref{prop:realizable-relax}, the
+fewest after closure for realizable relaxations).
+
+\subsection{Strengthening: example-driven precondition inference with
+implicit hitting sets}\label{sec:alg-strengthen}
+
+Every separating instance $D$ must be excluded by any sufficient set.
+Writing $K_D=\{c\in\Cpool : D\not\models c\}$ (the \emph{kill set} of
+$D$), a set $\Delta$ excludes $D$ iff $\Delta\cap K_D\ne\emptyset$.
+Algorithm~\ref{alg:strengthen} alternates between a hitting-set solver and
+the equivalence checker, in the style of example-driven precondition
+inference~\cite{menendez2017,padhi2016} and implicit hitting
+sets~\cite{moreno2013}. Its oracles are specified as follows.
+
+\begin{assumption}[Oracles]\label{asm:oracles}
+(i) $\textsc{BoundedCheck}(Q_1,Q_2,\Gamma,N)$ returns \textsf{Eq} if
+$Q_1\equiv^N_\Gamma Q_2$, and otherwise returns \textsf{Neq} together with
+a separating instance $D\in\Inst_N(\Sch,\Gamma)$. Under
+Assumption~\ref{asm:enc}, validating each model on the target DBMS
+guarantees this.
+(ii) Result-admissibility within $M$ is decided exactly. This is a
+satisfiability check at bound $M$ that does not involve $\Diff$; by
+Example~\ref{ex:global} it must consider $\Sigma\cup\Delta$ as a whole.
+(iii) $\textsc{UnboundedProve}(Q_1,Q_2,\Gamma)$ terminates on every input,
+e.g., by returning \textsf{unknown} after a timeout, and is sound: if it
+succeeds, then $Q_1\equiv_\Gamma Q_2$. It need not be complete.
+\end{assumption}
+
+Algorithm~\ref{alg:strengthen} checks result-admissibility within a
+separate, fixed bound $M$ rather than within the current verification
+bound, so blocked sets never have to be reset. Admissibility checks do not
+involve $\Diff$ and are typically cheaper than equivalence checks, so $M$
+can be chosen larger than $N_{\max}$.
+
+\begin{algorithm}[t]
+\caption{$\textsc{Strengthen}(Q_1,Q_2,\Sigma,\Cpool,w,N_0,N_{\max},M)$}
+\label{alg:strengthen}
+\begin{algorithmic}[1]
+\State $N\gets N_0$;\ $\mathcal K\gets\emptyset$;\ $\mathcal B\gets\emptyset$
+  \Comment{kill sets; blocked sets}
+\Loop
+  \State $\Delta\gets$ a minimum-$w$ set that intersects every member of
+    $\mathcal K$ and contains no member of $\mathcal B$ \Comment{e.g., ILP}
+  \If{no such $\Delta$ exists}
+    \State \Return $(\textsf{Infeasible},N)$
+  \EndIf
+  \If{$\Sigma\cup\Delta$ is not result-admissible within $M$}
+    \State $\mathcal B\gets\mathcal B\cup\{\Delta\}$; \textbf{continue}
+  \EndIf
+  \State $(\mathit{res},D)\gets\textsc{BoundedCheck}(Q_1,Q_2,\Sigma\cup\Delta,N)$
+  \If{$\mathit{res}=\textsf{Neq}$}
+    \State $K_D\gets\{c\in\Cpool : D\not\models c\}$
+    \If{$K_D=\emptyset$}
+      \State \Return \textsf{Infeasible} \Comment{$D\models\Sigma\cup\Cpool$}
+    \EndIf
+    \State $\mathcal K\gets\mathcal K\cup\{K_D\}$
+  \ElsIf{$\textsc{UnboundedProve}(Q_1,Q_2,\Sigma\cup\Delta)$ succeeds}
+    \State \Return $(\Delta,\textsf{Confirmed})$
+  \ElsIf{$N=N_{\max}$}
+    \State \Return $(\Delta,\textsf{Bounded})$
+  \Else
+    \State $N\gets\min(2N,N_{\max})$ \Comment{$\mathcal K$ and $\mathcal B$ stay valid}
+  \EndIf
+\EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+\begin{theorem}[Correctness of Algorithm~\ref{alg:strengthen}]
+\label{thm:strengthen}
+Assume Assumption~\ref{asm:det} on $\Inst(\Sch,\Sigma)$,
+Assumption~\ref{asm:oracles}, $1\le N_0\le N_{\max}$ and $w>0$. Then
+Algorithm~\ref{alg:strengthen} terminates after at most
+$2^{|\Cpool|+1}+\lceil\log_2(N_{\max}/N_0)\rceil+1$ iterations. Let $N$ be
+the final verification bound.
+\begin{enumerate}
+\item[(a)] If it returns $(\Delta,\textsf{Confirmed})$, then $\Delta$ is a
+  minimum-weight element of $\Wfam^{N,M}$, $\Delta\in\Wfam_M$, and
+  $w(\Delta)\le w(\Delta^*)$ for every $\Delta^*\in\Wfam_M$. Moreover,
+  $\Delta$ is a subset-minimal element of both $\Wfam^{N,M}$ and $\Wfam$.
+\item[(b)] If it returns $(\Delta,\textsf{Bounded})$, then $N=N_{\max}$ and
+  $\Delta$ is a minimum-weight, subset-minimal element of
+  $\Wfam^{N_{\max},M}$.
+\item[(c)] If it returns \textsf{Infeasible}, then no subset of $\Cpool$ is
+  sufficient. If it returns $(\textsf{Infeasible},N)$, then
+  $\Wfam^{N,M}=\emptyset$, and hence $\Wfam_M=\emptyset$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Throughout, $N$ denotes the current verification bound, which never
+decreases.
+
+\emph{Invariant (I1).} Every member of $\mathcal K$ is $K_D$ for a
+separating $D\in\Inst_N(\Sch,\Sigma)$, and every $\Delta^*\subseteq\Cpool$ with
+$Q_1\equiv^N_{\Sigma\cup\Delta^*}Q_2$ intersects it. Indeed, $D$ was
+returned by \textsc{BoundedCheck} at some earlier bound $N'\le N$, so
+$D\in\Inst_{N'}(S,\Sigma\cup\Delta_t)\subseteq\Inst_N(\Sch,\Sigma)$ for the set
+$\Delta_t$ tested then. If $\Delta^*\cap K_D=\emptyset$, then $D$ satisfies
+every constraint of $\Delta^*$, so $D\in\Inst_N(\Sch,\Sigma\cup\Delta^*)$ is
+separating, contradicting sufficiency of $\Delta^*$ at bound $N$.
+
+\emph{Invariant (I2).} No member of $\mathcal B$, and no subset of $\Cpool$
+containing one, is result-admissible within $M$
+(Proposition~\ref{prop:adm}(a), bounded variant). Because $M$ is fixed,
+this remains true when $N$ grows.
+
+\emph{Termination.} Every iteration either returns, raises $N$, or adds to
+$\mathcal B$ or $\mathcal K$ a set that was not there before. A set added
+to $\mathcal B$ is the current $\Delta$, which contains no member of
+$\mathcal B$ and hence is not one. A set $K_D$ added to $\mathcal K$
+satisfies $K_D\cap\Delta=\emptyset$, because $D\in\Inst(\Sch,\Sigma\cup\Delta)$
+satisfies every constraint of $\Delta$, whereas $\Delta$ intersects every
+member of $\mathcal K$. Hence at most $2^{|\Cpool|}$ iterations add to
+$\mathcal B$, at most $2^{|\Cpool|}$ add to $\mathcal K$, at most
+$\lceil\log_2(N_{\max}/N_0)\rceil$ raise $N$, and one returns.
+
+\emph{Optimality at bound $N$.} Let $\mathcal H$ be the family of subsets
+of $\Cpool$ that intersect every member of $\mathcal K$ and contain no
+member of $\mathcal B$. By (I1) and (I2), $\Wfam^{N,M}\subseteq\mathcal H$.
+When the algorithm returns $(\Delta,\textsf{Confirmed})$ or
+$(\Delta,\textsf{Bounded})$, $\Delta$ has minimum weight in $\mathcal H$,
+passed the admissibility test within $M$, and passed \textsc{BoundedCheck}
+at bound $N$. So $\Delta$ is a minimum-weight element of $\Wfam^{N,M}$. It
+is also subset-minimal there, and in fact no $\Delta'\subsetneq\Delta$ is
+sufficient at bound $N$: such a $\Delta'$ would be result-admissible within
+$M$ by downward closure, so $\Delta'\in\Wfam^{N,M}$ with $w(\Delta')<w(\Delta)$
+because $w>0$, a contradiction.
+
+(a) By soundness of \textsc{UnboundedProve}, $Q_1\equiv_{\Sigma\cup\Delta}Q_2$;
+with the admissibility test, $\Delta\in\Wfam_M$. By
+Lemma~\ref{lem:families}(a), $\Wfam_M\subseteq\Wfam^{N,M}$, so
+$w(\Delta)\le w(\Delta^*)$ for every $\Delta^*\in\Wfam_M$. A set
+$\Delta'\subsetneq\Delta$ in $\Wfam$ would be sufficient at bound $N$, which
+was just excluded, so $\Delta$ is subset-minimal in $\Wfam$.
+(b) The algorithm returns \textsf{Bounded} only when $N=N_{\max}$; apply the
+optimality argument.
+(c) If $K_D=\emptyset$, then $D$ is separating and $D\models\Sigma\cup\Cpool$,
+so $D\in\Inst(\Sch,\Sigma\cup\Delta)$ for every $\Delta\subseteq\Cpool$ and no
+$\Delta$ is sufficient. If no candidate exists, then $\mathcal H=\emptyset$,
+so $\Wfam^{N,M}=\emptyset$, and $\Wfam_M=\emptyset$ by
+Lemma~\ref{lem:families}(a).
+\end{proof}
+
+Theorem~\ref{thm:strengthen}(a) does not make $\Delta$ a minimum-weight
+element of $\Wfam$ in general. In Example~\ref{ex:adm-gap}, a
+\textsf{Confirmed} answer is sufficient, because \textsc{UnboundedProve} is
+sound, and result-admissible within $M$; for $M\le K$ the only such subset
+of $\Cpool$ is $\{c_2\}$, of weight $2$, although $\{c_1\}\in\Wfam$ has
+weight $1$. The same happens when admissibility is checked within the
+verification bound and $N_{\max}\le K$. A sufficiently large admissibility
+bound closes the gap.
+
+\begin{corollary}[Exact optimality under a small-model bound]
+\label{cor:exact}
+If $M\ge M^\star(Q_1,Q_2,\Sigma\cup\Cpool)$, in particular if $M\ge k^\star$
+under the hypotheses of Lemma~\ref{lem:adm-small}, then every
+$(\Delta,\textsf{Confirmed})$ returned by Algorithm~\ref{alg:strengthen} is
+a minimum-weight element of $\Wfam$, i.e., an optimal solution of
+Problem~\ref{prob:strengthen}, and a return value \textsf{Infeasible} or
+$(\textsf{Infeasible},N)$ implies $\Wfam=\emptyset$.
+\end{corollary}
+
+\begin{proof}
+By Lemma~\ref{lem:families}(c), $\Wfam_M=\Wfam$; apply
+Theorem~\ref{thm:strengthen}(a) and (c).
+\end{proof}
+
+The remaining gap concerns \textsf{Bounded} answers. Closing it requires a
+small-model property for separating instances, under which sufficiency at
+a computable bound implies sufficiency, which we leave open. If a
+returned set is \textsf{Confirmed}, no further minimality check is needed
+(Theorem~\ref{thm:strengthen}(a)). By Theorem~\ref{thm:setcover}, no
+algorithm for minimum strengthening runs in polynomial time unless
+$\mathrm{P}=\mathrm{NP}$, even when every check is polynomial; this bounds
+the total running time, not the number of iterations, whose hitting-set
+steps are themselves NP-hard. A greedy hitting set trades optimality for
+speed; in our ablation it saved time only on the largest instances
+(Part~IV).
+
+\subsection{Candidate generation}\label{sec:candidates}
+
+The pool $\Cpool$ determines what can be found and how fast. We propose to
+generate candidates from the queries themselves, in the spirit of WeTune's
+``interesting'' constraints~\cite{wang2022wetune} and the dependency
+catalogue of Kossmann et al.~\cite{kossmann2022}. Table~\ref{tab:templates}
+lists query features and the candidates they trigger. The templates are
+heuristics; every candidate is still verified.
+
+\begin{table}[t]
+\centering\small
+\caption{Query-driven candidate templates.}\label{tab:templates}
+\begin{tabular}{@{}L{0.3\linewidth}L{0.4\linewidth}L{0.24\linewidth}@{}}
+\toprule
+Query feature & Candidate constraints & Typical role\\
+\midrule
+Join predicate \sql{R.a = S.b}
+  & $\UQ(S,b)$, $\IND(R[a]\subseteq S[b])$, $\NN(R,a)$
+  & Join elimination; outer to inner join\\
+\sql{DISTINCT} / \sql{GROUP BY} $X$ on one side only
+  & $\UQ(R,X)$ with $\NN$ on $X$ (or $\UQ_=$)
+  & Duplicate elimination\\
+\sql{x NOT IN (SELECT y \dots)}
+  & $\NN(x)$, $\NN(y)$
+  & Three-valued logic\\
+\sql{LEFT JOIN} vs \sql{JOIN}
+  & $\IND$ and $\NN$ on the join columns
+  & Dangling tuples\\
+\sql{COALESCE(x,c)}, \sql{x IS NULL}, \sql{COUNT(x)} vs \sql{COUNT(*)}
+  & $\NN(x)$
+  & \sql{NULL} branches\\
+Comparisons $x\,\theta\,c$
+  & $\CHK(x\,\theta'\,c')$, $\CHK(x\ne c')$ with $c'$ from query constants
+    $\pm1$
+  & Range reasoning\\
+\sql{ORDER BY k LIMIT n}
+  & $\UQ$ and $\NN$ making $k$ unique in the sorted relation (base-table
+    uniqueness does not survive joins that duplicate rows)
+  & Ties; Assumption~\ref{asm:det}\\
+Correlated scalar subquery (\sql{SELECT y FROM S WHERE S.k = R.k}) vs
+  \sql{IN}
+  & $\UQ(S,k)$ on the correlation columns; for uncorrelated subqueries a
+    cardinality bound on $S$ (not expressible in DDL)
+  & At most one row; avoids $\err$ or first-row semantics, depending on
+    $\Dial$\\
+Arithmetic (\sql{ABS}, products, division)
+  & $\CHK(x\ge 0)$, $\CHK(x\ne 0)$
+  & Sign reasoning; avoids $\err$ or \sql{NULL}, depending on $\Dial$\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Three further sources complement templates. \emph{Counterexample-driven
+proposals} inspect which feature of a counterexample causes the difference
+(a \sql{NULL}, a duplicate, a dangling reference, a boundary value) and
+propose constraints that forbid exactly that feature, much as Alive-Infer
+enumerates predicates on demand~\cite{menendez2017}. \emph{LLM proposals}
+suggest candidates from the query text; every suggestion is verified
+formally before acceptance, which avoids relying on LLM
+verdicts~\cite{singh2024}. \emph{Mined constraints}, as produced by
+SpotIt+ from example databases~\cite{tremante2026spotitplus}, enter the
+pool as candidates rather than as assumptions, and the flip search then
+selects the few that matter for a given pair.
+
+\subsection{Semantic minimality and constant weakening}\label{sec:semantic}
+
+\begin{proposition}[Constant weakening]\label{prop:constant}
+For integers $t$, let $c_t=\CHK(R,x>t)$. Then
+(a) $\Inst(\Sch,\{c_t\})\subseteq\Inst(\Sch,\{c_{t'}\})$ for $t'\le t$; hence
+(b) if $\Sigma\cup\Delta\cup\{c_t\}$ is sufficient, so is
+$\Sigma\cup\Delta\cup\{c_{t''}\}$ for every $t''\ge t$, and
+result-admissibility is preserved when $t$ decreases; and
+(c) if $c_U$ is sufficient and $c_L$ is not, binary search over $[L,U]$
+finds $t^*=\min\{t\in[L,U] : c_t \text{ sufficient}\}$ with
+$\lceil\log_2(U-L)\rceil$ oracle calls, and $c_{t^*}$ is the weakest
+sufficient member of the family within $[L,U]$.
+\end{proposition}
+
+\begin{proof}
+(a) For non-null $x$, $x>t$ implies $x>t'$; a \sql{NULL} passes both checks.
+(b) follows from (a), Lemma~\ref{lem:mono} and Proposition~\ref{prop:adm}(a).
+(c) By (b), sufficiency is a monotone predicate of $t$, so the sufficient
+values in $[L,U]$ form an interval $[t^*,U]$ and binary search applies;
+weakest follows from (a).
+\end{proof}
+
+Analogous implications (e.g., $\UQ(R,X)\Rightarrow\UQ(R,X')$ for
+$X\subseteq X'$, since two tuples agreeing on all of $X'$ with non-null
+values agree on $X$) form a small lattice used to compare solutions
+semantically.
+
+\paragraph{Choosing among minimal answers.}
+Cost and semantic strength can conflict (Example~\ref{ex:objective}). A
+lexicographic order that minimizes cost first would discard the weakest
+answer of that example, and semantic strength alone is only a partial
+order. We therefore minimize $w$ in the search and report, among the
+minimal answers enumerated by Algorithm~\ref{alg:enum}, those that are
+Pareto-optimal for the pair $(w,\preceq)$. Because deciding $\preceq$ is an
+implication problem, and undecidable for FDs and INDs
+together~\cite{chandra1985,mitchell1983}, the comparison uses the sound
+implication rules above; pairs they cannot order are reported as
+incomparable.
+
+\subsection{Enumerating all minimal answers}\label{sec:enum}
+
+\begin{algorithm}[t]
+\caption{$\textsc{EnumStrengthen}(Q_1,Q_2,\Sigma,\Cpool,w,N,M)$}
+\label{alg:enum}
+\begin{algorithmic}[1]
+\State $\mathcal K\gets\emptyset$;\ $\mathcal B\gets\emptyset$;\
+  $\mathcal F\gets\emptyset$ \Comment{kill sets; blocked sets; answers}
+\Loop
+  \State $\Delta\gets$ a minimum-$w$ set that intersects every member of
+    $\mathcal K$ and contains no member of $\mathcal B\cup\mathcal F$
+  \If{no such $\Delta$ exists}
+    \State \Return $\mathcal F$
+  \EndIf
+  \If{$\Sigma\cup\Delta$ is not result-admissible within $M$}
+    \State $\mathcal B\gets\mathcal B\cup\{\Delta\}$; \textbf{continue}
+  \EndIf
+  \State $(\mathit{res},D)\gets\textsc{BoundedCheck}(Q_1,Q_2,\Sigma\cup\Delta,N)$
+  \If{$\mathit{res}=\textsf{Neq}$}
+    \State $K_D\gets\{c\in\Cpool : D\not\models c\}$
+    \If{$K_D=\emptyset$}
+      \State \Return $\mathcal F$ \Comment{no subset of $\Cpool$ is sufficient at bound $N$}
+    \EndIf
+    \State $\mathcal K\gets\mathcal K\cup\{K_D\}$
+  \Else
+    \State output $\Delta$;\ $\mathcal F\gets\mathcal F\cup\{\Delta\}$
+  \EndIf
+\EndLoop
+\end{algorithmic}
+\end{algorithm}
+
+\begin{theorem}[Enumeration at a fixed bound]\label{thm:enum}
+Assume Assumption~\ref{asm:det} on $\Inst(\Sch,\Sigma)$,
+Assumption~\ref{asm:oracles}(i)--(ii) and $w>0$. Then
+Algorithm~\ref{alg:enum} terminates after at most $3\cdot2^{|\Cpool|}+1$
+iterations, and:
+\begin{enumerate}
+\item[(a)] \emph{(soundness)} every output set is a subset-minimal element
+  of $\Wfam^{N,M}$;
+\item[(b)] \emph{(order)} sets are output in non-decreasing order of
+  weight;
+\item[(c)] \emph{(completeness)} on termination, $\mathcal F$ is exactly the
+  set of subset-minimal elements of $\Wfam^{N,M}$, i.e., by
+  Proposition~\ref{prop:adm}(b), of the sets that are minimal sufficient at
+  bound $N$ and whose union with $\Sigma$ is result-admissible within $M$.
+\end{enumerate}
+\end{theorem}
+
+\begin{proof}
+Invariants (I1) and (I2) from the proof of Theorem~\ref{thm:strengthen}
+hold with the same proofs, at the fixed bound $N$. In addition:
+(I3) $\mathcal F\subseteq\Wfam^{N,M}$, since a set enters $\mathcal F$ only
+after passing the admissibility test within $M$ and \textsc{BoundedCheck}
+at bound $N$.
+
+\emph{Termination.} Each iteration returns or adds a new set to
+$\mathcal B$, $\mathcal K$ or $\mathcal F$. The current $\Delta$ contains no
+member of $\mathcal B\cup\mathcal F$, hence is not one; a new $K_D$ is
+disjoint from $\Delta$, whereas $\Delta$ intersects every member of
+$\mathcal K$. Each of the three families has at most $2^{|\Cpool|}$
+members.
+
+(a) Let $\Delta$ be output and suppose $\Delta'\subsetneq\Delta$ with
+$\Delta'\in\Wfam^{N,M}$. When $\Delta$ was chosen, $\Delta'$ intersected
+every member of $\mathcal K$ by (I1) and contained no member of $\mathcal B$
+by (I2). It contained no member $F'$ of $\mathcal F$ either, since
+$F'\subseteq\Delta'\subseteq\Delta$ would have excluded $\Delta$. So
+$\Delta'$ was a candidate with $w(\Delta')<w(\Delta)$, contradicting the
+choice of $\Delta$.
+
+(b) The family of candidates only shrinks as $\mathcal K$, $\mathcal B$ and
+$\mathcal F$ grow, so its minimum weight never decreases.
+
+(c) By (a), every member of $\mathcal F$ is subset-minimal in $\Wfam^{N,M}$.
+Conversely, let $Z$ be subset-minimal in $\Wfam^{N,M}$ and suppose
+$Z\notin\mathcal F$ on termination. If the algorithm stopped because
+$K_D=\emptyset$, then $D\in\Inst_N(\Sch,\Sigma\cup\Cpool)$ is separating, so no
+subset of $\Cpool$ is sufficient at bound $N$, contradicting
+$Z\in\Wfam^{N,M}$. Otherwise it stopped because no candidate remained. But
+$Z$ intersects every member of $\mathcal K$ by (I1) and contains no member
+of $\mathcal B$ by (I2). If $Z$ contained some $F'\in\mathcal F$, then
+$F'\in\Wfam^{N,M}$ by (I3), and minimality of $Z$ would give
+$Z=F'\in\mathcal F$. Hence $Z$ was still a candidate, a contradiction.
+\end{proof}
+
+At a fixed bound, the minimal sets found are minimal with respect to
+sufficiency \emph{at that bound}, which can differ from unbounded
+minimality: a proper subset of an unboundedly minimal set may be
+sufficient at bound $N$ without being sufficient. The next corollary
+states exactly what survives.
+
+\begin{corollary}[Unbounded answers]\label{cor:enum-unbounded}
+Run Algorithm~\ref{alg:enum} with $N=N_{\max}$ and label each output set
+using \textsc{UnboundedProve} (Assumption~\ref{asm:oracles}(iii)). Let
+$\mathcal E$ be the output and $\mathcal E_c\subseteq\mathcal E$ the sets
+labelled \textsf{Confirmed}.
+\begin{enumerate}
+\item[(a)] Every $Y\in\mathcal E_c$ is a subset-minimal element of $\Wfam_M$.
+\item[(b)] Every subset-minimal element $Z$ of $\Wfam_M$ either belongs to
+  $\mathcal E$, or strictly contains some $Y\in\mathcal E\setminus\mathcal E_c$
+  that is sufficient at bound $N_{\max}$ but not sufficient.
+\item[(c)] If $\mathcal E_c=\mathcal E$, then $\mathcal E$ is exactly the set
+  of subset-minimal elements of $\Wfam_M$, and of $\Wfam$ if moreover
+  $M\ge M^\star$.
+\end{enumerate}
+\end{corollary}
+
+\begin{proof}
+(a) $Y$ is sufficient because \textsc{UnboundedProve} is sound, and it
+passed the admissibility test within $M$, so $Y\in\Wfam_M$. A set
+$Y'\subsetneq Y$ in $\Wfam_M$ would lie in $\Wfam^{N_{\max},M}$
+(Lemma~\ref{lem:families}(a)), contradicting Theorem~\ref{thm:enum}(a).
+(b) By Lemma~\ref{lem:families}(a), $Z\in\Wfam^{N_{\max},M}$, so $Z$
+contains a subset-minimal element $Y$ of $\Wfam^{N_{\max},M}$, and
+$Y\in\mathcal E$ by Theorem~\ref{thm:enum}(c). If $Y$ is sufficient, then
+$Y\in\Wfam_M$, since it passed the admissibility test within $M$, and
+minimality of $Z$ gives $Y=Z\in\mathcal E$. Otherwise $Y\ne Z$, so
+$Y\subsetneq Z$, and $Y\notin\mathcal E_c$ because \textsc{UnboundedProve} is
+sound.
+(c) By (a), every member of $\mathcal E=\mathcal E_c$ is subset-minimal in
+$\Wfam_M$. By (b), every subset-minimal element of $\Wfam_M$ lies in
+$\mathcal E$, since $\mathcal E\setminus\mathcal E_c=\emptyset$. If
+$M\ge M^\star$, then $\Wfam_M=\Wfam$ by Lemma~\ref{lem:families}(c).
+\end{proof}
+
+\begin{remark}[Raising the bound during enumeration]\label{rem:enum-raise}
+By Corollary~\ref{cor:enum-unbounded}(b), unbounded answers are lost only
+behind \textsf{Bounded} answers whose separating instances exceed
+$N_{\max}$. To recover them, rerun Algorithm~\ref{alg:enum} at a larger
+bound $N'$ and keep $\mathcal K$ and $\mathcal B$, which remain valid by
+(I1) and (I2). Also keep the \textsf{Confirmed} members of $\mathcal F$: a
+confirmed $Y$ lies in $\Wfam^{N',M}$ and, by Lemma~\ref{lem:families}(b), is
+still subset-minimal there. Remove the unconfirmed members of $\mathcal F$,
+since they may violate (I3) at bound $N'$ and would otherwise keep blocking
+their supersets. This recovers a lost answer $Z$ once $N'$ is large enough
+for the bounded answer $Y\subsetneq Z$ that hid it to have a separating
+instance within $N'$; then Corollary~\ref{cor:enum-unbounded} applies again
+at bound $N'$. If $Y$ is still sufficient at $N'$, it is output again and
+$Z$ stays behind it.
+\end{remark}
+
+\begin{remark}[Choosing a minimum-weight answer when labels differ]\label{rem:prefer-confirmed}
+Algorithm~\ref{alg:strengthen} returns one minimum-weight element of
+$\Wfam^{N_{\max},M}$; when several exist, the hitting-set solver picks one
+arbitrarily, and \textsc{UnboundedProve} may fail on it but succeed on
+another. Let $w^\star$ be the least weight in $\Wfam^{N_{\max},M}$, and let
+$\mathcal E$ and $\mathcal E_c$ be as in
+Corollary~\ref{cor:enum-unbounded}. By Lemma~\ref{lem:families}(a),
+$w^\star\le w(\Delta)$ for every $\Delta\in\Wfam_M$. Hence:
+(i) a \textsf{Confirmed} $Y\in\mathcal E_c$ with $w(Y)=w^\star$ is a
+minimum-weight element of $\Wfam_M$, and should be reported in preference
+to an unconfirmed answer of the same weight;
+(ii) if no answer of weight $w^\star$ is confirmed but some $C\in\mathcal
+E_c$ is, then $C\in\Wfam_M$ by Corollary~\ref{cor:enum-unbounded}(a), so
+the least weight in $\Wfam_M$ lies in $[w^\star,\min_{C\in\mathcal
+E_c}w(C)]$, and both the lightest answer (\textsf{Bounded}) and the lightest
+confirmed answer should be reported;
+(iii) if $\mathcal E_c=\emptyset$, the lightest answer is reported as
+\textsf{Bounded}, with the guarantee of
+Theorem~\ref{thm:strengthen}(b).
+Case (i) needs no new search: \textsc{UnboundedProve} is run on the
+enumerated answers of weight $w^\star$. An answer $Y$ that contains an atom
+withheld from the prover (keys and inclusion atoms for QED,
+Section~\ref{sec:impl-qed}) can be skipped. Since the prover is sound, a proof without that atom would
+make a proper subset $Y'\subsetneq Y$ sufficient (withholding atoms only
+weakens the premise). $\Sigma\cup Y'$ is
+result-admissible within $M$ by downward closure
+(Proposition~\ref{prop:adm}(a)), so $Y'\in\Wfam^{N_{\max},M}$, which
+contradicts the subset-minimality of $Y$ (Theorem~\ref{thm:enum}(a)).
+Section~\ref{sec:res-prefer-confirmed} reports the effect of this
+tie-break.
+\end{remark}
+
+\begin{remark}[Realizable strengthening and enumeration]\label{rem:realizable-alg}
+To restrict Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} to
+realizable sets (Definition~\ref{def:realizable}), add to the hitting-set
+problem the constraint $x_\iota\le\sum_u x_u$ for every candidate
+inclusion atom $\iota$ whose target $S[Y]$ carries no uniqueness atom in
+$\Sigma$, where $x_c$ is the indicator of $c\in\Delta$ and $u$ ranges over
+the candidate uniqueness atoms on $S[Y]$ (the sum is $0$ if there are
+none). Theorems~\ref{thm:strengthen} and~\ref{thm:enum} and
+Corollaries~\ref{cor:exact} and~\ref{cor:enum-unbounded} then hold with
+$\Wfam$, $\Wfam^{N,M}$ and $\Wfam_M$ intersected with the realizable sets,
+and with subset-minimality taken among realizable sets: their proofs only
+compare sets that are candidates of the restricted problem, and use
+downward closure of admissibility only for subsets of the set being
+compared.
+\end{remark}
+
+% =====================================================================

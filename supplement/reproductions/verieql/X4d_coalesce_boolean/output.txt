@@ -1,0 +1,18 @@
+=== X4d: `COALESCE` over a Boolean argument ignores the argument's value
+Q1: SELECT A FROM T WHERE COALESCE(B <> 2, TRUE)
+Q2: SELECT A FROM T
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE T (A INTEGER, B INTEGER);
+  CREATE TABLE U (A INTEGER, B INTEGER);
+  INSERT INTO T VALUES (1, 2);
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+database (mysql):
+  CREATE TABLE T (A INTEGER, B INTEGER);
+  CREATE TABLE U (A INTEGER, B INTEGER);
+  INSERT INTO T VALUES (1, 2);
+MySQL 8.0.33: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: For B = 2, `COALESCE(B <> 2, TRUE)` is FALSE, so Q1 drops the row.
+
+summary: {'X4d': True}

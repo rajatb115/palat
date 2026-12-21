@@ -1,0 +1,36 @@
+== QED (results/leetcode_prover.jsonl)
+kind        total      proved  not_proved parse_error unsupported       other  proved/checked  proved/total
+eq0          8486        3366        1294        1529        2265          32           72.2%         39.7%
+eq_sigma     3983         105        1047        1806        1024           1            9.1%          2.6%
+eq_str       3972         371        1214        1310        1066          11           23.4%          9.3%
+neg_sigma    5482           0        2132        1301        2036          13            0.0%          0.0%
+neg_mcs      5096           0        2296        1078        1721           1            0.0%          0.0%
+calibration: 0 known non-equivalent cases proved (must be 0)
+unsupported reasons (targets):
+    4181  COUNT over a possibly NULL column
+     174  COUNT over an expression
+constraints dropped before QED (targets; dropping only weakens the assumptions, so proofs stay sound):
+    9426  UQ    keys disabled
+    6328  IND   foreign keys not supported
+     162  UQ=   keys disabled
+  eq_sigma: 1150/1152 checked cases lost a constraint; proved among those 105, among the rest 0/2
+  eq_str: 1357/1585 checked cases lost a constraint; proved among those 346, among the rest 25/228
+
+== bound recheck (results/leetcode_bounds_sample.jsonl)
+kind        N  results
+eq0         3  {'eq': 102, 'neq_confirmed': 3, 'timeout': 13}
+eq0         4  {'timeout': 39, 'eq': 76, 'neq_confirmed': 3}
+eq_sigma    3  {'eq': 44, 'neq_confirmed': 4}
+eq_sigma    4  {'eq': 38, 'neq_confirmed': 4, 'timeout': 6}
+eq_str      3  {'eq': 37, 'timeout': 4}
+eq_str      4  {'eq': 35, 'timeout': 6}
+not refuted, but a larger bound gave an unconfirmed separating instance: 0 {}
+targets 207; refuted at a larger bound (DBMS-confirmed witness) 7 (3.4%); first refuting bound {3: 7}; unrefuted with a timeout 51
+refuted targets that QED proved (must be 0): 0
+  line   6177 eq0       first N=3  QED: unsupported: COUNT over a possibly NULL 
+  line  14996 eq0       first N=3  QED: not_proved
+  line  15015 eq_sigma  first N=3  QED: parse_error
+  line  15034 eq_sigma  first N=3  QED: not_proved
+  line  15291 eq0       first N=3  QED: not_proved
+  line  15381 eq_sigma  first N=3  QED: parse_error
+  line  15402 eq_sigma  first N=3  QED: parse_error

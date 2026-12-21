@@ -1,0 +1,22 @@
+=== X4a: MySQL null-safe equality `a <=> b` is encoded as its negation
+Q1: SELECT A FROM T WHERE B <=> 2
+Q2: SELECT A FROM T WHERE B = 2
+upstream VeriEQL (bound 2, dialect MYSQL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE T (
+	A INTEGER,
+	B INTEGER
+);
+  INSERT INTO T VALUES (-1, 2);
+  INSERT INTO T VALUES (0, 2);
+  CREATE TABLE U (
+	A INTEGER,
+	B INTEGER
+);
+  INSERT INTO U VALUES (0, 0);
+  INSERT INTO U VALUES (0, 0);
+MySQL 8.0.33: Q1 -> [(-1,), (0,)]; Q2 -> [(-1,), (0,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: For a non-NULL literal, `B <=> 2` is TRUE exactly when `B = 2` is TRUE (both are not TRUE when B is NULL), so the queries are equivalent.
+
+summary: {'X4a': True}

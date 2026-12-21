@@ -1,0 +1,19 @@
+# results/bird_spotit_e6.jsonl: 1768 strengthened pairs; status {'ok': 1760, 'crash': 8}
+  pairs with at least two answers: 1643; exact comparison (no inclusion atoms): 130 (7.9%)
+  a heavier answer is Pareto-optimal (strictly weaker or incomparable): 422 (25.7%)
+  a heavier answer is strictly weaker than a minimum-weight answer: 171 (10.4%); than every one: 18 (1.1%)
+  Algorithm 2 answer strictly stronger than an answer of no greater weight: 237 (14.6%) (of 1618 with it enumerated)
+  Pareto classes per pair: {1: 555, 2: 627, 3: 345, 4: 77, 5: 29, 6: 2, 7: 6, 8: 2}
+  Pareto answers per pair: {1: 107, 2: 302, 3: 152, 4: 384, 5: 53, 6: 170, 7: 51, 8: 181, 9: 19, 10: 22, 11: 14, 12: 107, 13: 12, 14: 14, 15: 1, 16: 25, 17: 6, 18: 8, 19: 1, 20: 14}
+  pairs with incomparable answers: 1136 (69.1%); comparisons that timed out: 0
+  enumeration hit the answer limit: 179
+  constant weakening, Algorithm 2 answers with a threshold: 313; thresholds 439, moved 124 (28.2%); answers with a move 120 (38.3%)
+    distance moved: {'2-9': 32, '1': 81, '>=10': 11}
+    e.g. CHK(SATSCORES: AVGSCRMATH < 399) -> CHK(SATSCORES: AVGSCRMATH < 401)
+    e.g. CHK(SATSCORES: AVGSCRMATH >= 401) -> CHK(SATSCORES: AVGSCRMATH >= 400)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 400) -> CHK(SATSCORES: AVGSCRMATH < 401)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 400) -> CHK(SATSCORES: AVGSCRMATH < 401)
+    e.g. CHK(SATSCORES: NUMGE1500 > 1) -> CHK(SATSCORES: NUMGE1500 > 0)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 559) -> CHK(SATSCORES: AVGSCRMATH < 561)
+    e.g. CHK(SATSCORES: NUMTSTTAKR > 101) -> CHK(SATSCORES: NUMTSTTAKR > 99)
+    e.g. CHK(SATSCORES: NUMTSTTAKR > 101) -> CHK(SATSCORES: NUMTSTTAKR > 99)

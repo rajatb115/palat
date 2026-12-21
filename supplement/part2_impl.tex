@@ -1,0 +1,147 @@
+% =====================================================================
+\section{Architecture}\label{sec:impl-arch}
+% =====================================================================
+
+\tool{} (package \fpath{flipsql/} of the artifact) consists of:
+\begin{itemize}
+\item \fpath{atoms.py}: the constraint atoms $\NN$, $\UQ$, $\UQ_=$, $\IND$ (foreign keys
+  with \sql{MATCH SIMPLE}) and $\CHK$ (predicates: comparisons, Boolean connectives,
+  \sql{IN}-lists, \sql{BETWEEN}), each with a Python evaluator (\texttt{holds}) implementing
+  Definition~\ref{def:atoms} directly, independently of the SMT encoding;
+\item \fpath{convert.py}: reading VeriEQL's constraint format with SQL DDL meaning (a primary
+  key is $\UQ$ plus $\NN$ on its columns, a foreign key an $\IND$, comparisons a $\CHK$);
+  VeriEQL's \sql{inc}, \sql{consec}, \sql{imply} and cross-table comparisons have no
+  single-table DDL counterpart and make the pair ``unsupported constraint'';
+\item \fpath{encoding.py} and \fpath{checker.py}: our encoding of the atoms over VeriEQL's
+  symbolic tables, one selector literal per atom (Section~\ref{sec:reduction}), and the
+  bounded checker that solves under assumptions, decodes models into instances and executes
+  both queries on the DBMS before reporting a witness;
+\item \fpath{relax.py} (Algorithm~\ref{alg:relax}, MaxSMT, MCS enumeration),
+  \fpath{strengthen.py} (Algorithms~\ref{alg:strengthen} and~\ref{alg:enum}, the
+  counterexample-driven pool, the strength-aware repair), \fpath{strength.py}
+  (implication, Pareto sets, constant weakening), \fpath{candidates.py} (pools $P_1$, $P_2$,
+  $P_5$), \fpath{baselines.py} (B1, B2, B5);
+\item \fpath{validate.py}: witness validation on PostgreSQL, MySQL and SQLite;
+\item \fpath{\_patches.py} and \fpath{rewrite.py}: corrections to VeriEQL's query encoding
+  (Section~\ref{sec:impl-fixes});
+\item \fpath{prover.py}: translation to QED with the guards of Section~\ref{sec:impl-qed};
+\item \fpath{llm.py}: prompts and parsing of LLM constraint proposals;
+\item \fpath{runner.py}: the process-per-task runner with sharding and resumption used by
+  every experiment driver.
+\end{itemize}
+
+\paragraph{Semantics of the bound.} The checker considers instances with \emph{at most}
+$N$ rows per relation. VeriEQL's definition also allows at most $N$, but its implementation
+instantiates exactly $N$ (\fpath{environment.py} asserts every base tuple present), which misses
+witnesses that need an empty relation. Answers are labeled \textsf{Bounded} unless QED
+confirms them.
+
+% =====================================================================
+\section{Witness validation}\label{sec:impl-validate}
+% =====================================================================
+
+A witness is loaded into a fresh database of the benchmark's dialect (PostgreSQL~17.3 for
+Calcite and TPC-H, MySQL~8.0.33 for LeetCode, SQLite~3.53 for BIRD), with the active
+constraints declared as DDL where the DBMS supports them (otherwise they are checked in
+Python), and both queries are executed. Outcomes:
+\begin{description}
+\item[confirmed] the queries return different results (as bags, or as lists when both
+  have a top-level \sql{ORDER BY});
+\item[refuted] they return the same result: the witness is spurious, which indicates a
+  defect in the encoding (Section~\ref{sec:impl-fixes});
+\item[nondeterministic] another legal evaluation gives another outcome: a random
+  tie-breaker is appended to every \sql{ORDER BY} that is followed by \sql{LIMIT} (and to a
+  top-level \sql{ORDER BY} when results are compared as lists), the rows are reloaded in
+  other physical orders, and the queries are re-run 12 times; SQLite's bare columns
+  (columns of an aggregating block that are neither grouped nor aggregated nor determined
+  by a key) are detected statically. Reordering rows alone is not enough: ties between
+  groups are broken by the grouping key, not by insertion order;
+\item[inconclusive] the DBMS rejects a query (e.g., MySQL's \sql{ONLY\_FULL\_GROUP\_BY},
+  type errors);
+\item[invalid after relaxation] for a relaxation witness: dropping the constraint makes
+  MySQL reject a query (a key no longer determines a selected column under
+  \sql{GROUP BY}); such relaxations change legality, not results, and are reported
+  separately.
+\end{description}
+MySQL databases use the collation \sql{utf8mb4\_0900\_ai\_ci} (\sql{NO PAD}, so trailing
+spaces are significant, as MySQL~8.0's default). String literals keep the spelling used in
+the queries when witnesses are decoded (VeriEQL identifies \sql{'foo'} and \sql{'FOO'}).
+
+\paragraph{Witnesses inside the strengthening loop.} Every separating instance from which
+Algorithm~\ref{alg:strengthen} or Algorithm~\ref{alg:enum} computes a kill set is validated in
+the same way, with $\Sigma\cup\Delta$ declared (\fpath{strengthen.py}, \texttt{\_Oracles.validated}).
+A confirmed instance is used as it is. A refuted or violating one is spurious, and the pair stops
+with the status \emph{loop witness refuted}. A nondeterministic or inconclusive instance is still
+used: excluding it can only exclude more candidates, so the answer may be heavier than
+necessary but is never wrong at the bound. Such instances are counted per pair, so answers that
+rest on them can be identified (Section~\ref{sec:res-loopval}).
+
+% =====================================================================
+\section{Corrections to the query encoding}\label{sec:impl-fixes}
+% =====================================================================
+
+Validating every witness exposed defects in the query encoding we inherit from VeriEQL.
+Table~\ref{tab:fixes} lists how \tool{} handles each; reproductions against the
+unmodified upstream tools are in Part~V and in \fpath{paper\_a/supplement/reproductions/} of the artifact.
+``Fixed'' means a corrected encoding or a result-preserving rewrite
+(Lemma~\ref{lem:rewrites}); ``guarded'' means the construct is reported as unsupported.
+After each fix, the affected pairs were re-run in full and every other record was
+revalidated (Section~\ref{sec:setup-reruns}). The \sql{EXISTS} rewrite (rewrite 4) leaves
+subqueries with aggregation, \sql{LIMIT} or several correlation predicates alone: an
+earlier version that also rewrote \sql{EXISTS (SELECT COUNT(*) \dots)}, which is always
+TRUE, produced a witness that PostgreSQL refuted.
+
+\begin{longtable}{@{}lL{0.48\linewidth}L{0.33\linewidth}@{}}
+\caption{Defects of the inherited query encoding and their handling in
+\tool{}.}\label{tab:fixes}\\
+\toprule
+ID & Defect & Handling\\
+\midrule
+\endfirsthead
+\toprule
+ID & Defect & Handling\\
+\midrule
+\endhead
+X4a & \sql{a <=> b} encoded as its negation & fixed (parser mapping)\\
+X4b & \sql{x IS NOT DISTINCT FROM NULL} read as \sql{x IS NOT NULL} & fixed\\
+X4c & row-value \sql{[NOT] IN} two-valued with \sql{NULL}s & fixed (three-valued encoding)\\
+X4d & \sql{COALESCE} over Booleans ignores the argument & guarded\\
+X4e & \sql{ORDER BY} name that is an alias and a column resolved to the column & guarded\\
+X6 & grouped query with \sql{LIMIT} returns the empty-aggregate row & fixed (\fpath{\_patches.py})\\
+X7 & \sql{EXCEPT} as \sql{DISTINCT(L EXCEPT ALL R)} & fixed (\fpath{\_patches.py})\\
+X8 & aggregate without \sql{GROUP BY} applies \sql{ORDER BY}/\sql{LIMIT} to its input & fixed (rewrite 1 of Lemma~\ref{lem:rewrites}); with \sql{OFFSET} guarded\\
+X9a--c & string order not lexicographic; numeric-looking strings parsed as numbers; datetimes truncated to days & guarded\\
+X10 & \sql{ORDER BY} an aggregate expression misorders groups of different sizes & fixed (rewrite 2); aggregate key not selected: guarded\\
+X11 & \sql{ORDER BY} the alias or position of a computed item orders by another value & fixed (rewrite 3)\\
+X5 & (SpotIt+'s fork, not used) correlated \sql{NOT EXISTS (SELECT 1 \dots)} & our own \sql{EXISTS} rewrite (rewrite 4)\\
+\bottomrule
+\end{longtable}
+
+\paragraph{Effect on the results.} The fixes changed few verdicts but many witnesses. On
+LeetCode at $N=2$, six statuses changed and 249 relaxation witnesses became
+nondeterministic; X11 changed no status anywhere and replaced 21 spurious witnesses of
+one problem at $N=3$. After all fixes no confirmed witness in any result file is refuted.
+
+% =====================================================================
+\section{QED translation}\label{sec:impl-qed}
+% =====================================================================
+
+For unbounded confirmation, \tool{} translates each pair and constraint set into QED's
+input (Calcite SQL; MySQL constructs such as permissive \sql{GROUP BY} are rewritten or
+rejected). Guards: no keys are passed (a key unrelated to the queries makes QED prove a
+non-equivalent pair, defect X1); nullable \sql{UNIQUE} constraints are dropped (X2a);
+\sql{COUNT} over a possibly-\sql{NULL} expression makes the case unsupported (X2b);
+foreign keys are not supported by QED and are dropped. Dropping constraints only weakens
+the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the
+confirmed witnesses) is run with every configuration; QED proves none of them.
+
+% =====================================================================
+\section{Multi-process runner}\label{sec:impl-runner}
+% =====================================================================
+
+Every experiment driver runs one forked process per pair with a wall-clock limit (a solver
+that ignores its own timeout, or a crash of the interpreter, costs only that pair) and
+streams one JSON record per pair. \texttt{--shard K/N} keeps every $N$-th pair from the
+$K$-th, so that slow problems, which are contiguous in the benchmarks, spread over the
+shards; \texttt{--resume} continues a stopped run; \fpath{scripts/shards.py} starts $N$
+shards and merges them.

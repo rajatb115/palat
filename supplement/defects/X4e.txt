@@ -1,0 +1,17 @@
+=== X4e: an `ORDER BY` name that is both a select-list alias and a column is resolved to the column
+Q1: SELECT FOLLOWEE AS FOLLOWER FROM FOLLOW ORDER BY FOLLOWER
+Q2: SELECT FOLLOWEE FROM FOLLOW ORDER BY FOLLOWEE
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE FOLLOW (
+	FOLLOWEE INTEGER,
+	FOLLOWER INTEGER
+);
+  INSERT INTO FOLLOW VALUES (0, 0);
+  INSERT INTO FOLLOW VALUES (1, -1);
+MySQL 8.0.33: Q1 -> [(0,), (1,)]; Q2 -> [(0,), (1,)]; identical
+PostgreSQL 17.3: Q1 -> [(0,), (1,)]; Q2 -> [(0,), (1,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: In ORDER BY, an output-column name takes precedence over an input column (SQL-92; MySQL and PostgreSQL), so both queries sort by FOLLOWEE.
+
+summary: {'X4e': True}

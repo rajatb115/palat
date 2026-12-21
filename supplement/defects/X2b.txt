@@ -1,0 +1,11 @@
+== upstream QED
+X2b_count_column/pair.sql: Provable: 1 / 1
+
+== DBMS evidence (X2b)
+database:
+  CREATE TABLE A (I INTEGER NOT NULL, J INTEGER);
+  INSERT INTO A VALUES (1, NULL);
+Q1: SELECT COUNT(A.J) FROM A
+Q2: SELECT COUNT(*) FROM A
+PostgreSQL 17.3: Q1 -> [(0,)]; Q2 -> [(1,)]; DIFFERENT
+SQLite 3.53.4: Q1 -> [(0,)]; Q2 -> [(1,)]; DIFFERENT

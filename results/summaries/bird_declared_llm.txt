@@ -1,0 +1,18 @@
+# results/bird_declared_llm.jsonl.gz [nothink]: 600 pairs; errors 0
+  B3 (unverified): no usable JSON 1 (0.2%); sufficient 39 (6.5%); sufficient and admissible 36 (6.0%); of those minimal 25 (69.4%)
+  B3 answers that are wrong (insufficient or inadmissible): 563 (94.0%)
+  B4 (verified, minimized, up to the round limit): solved 78 (13.0%); on pairs Algorithm 2 strengthens: 70 (22.2%), size equal to the optimum 69 (98.6%), larger 1 (1.4%), smaller 0 (0.0%)
+  B4 solves pairs the template pool cannot: 8
+  p3 pool: strengthened 74 (12.8%); answers outside P1 22 (29.7%)
+  p1+p3 pool: strengthened 309 (53.5%); answers outside P1 5 (1.6%)
+  P1+P3 strengthens pairs P1 alone cannot: 7
+  completion tokens per call: median 65; calls 2249
+# results/bird_declared_llm.jsonl.gz [think]: 600 pairs; errors 0
+  B3 (unverified): no usable JSON 152 (25.3%); sufficient 211 (35.2%); sufficient and admissible 210 (35.0%); of those minimal 193 (91.9%)
+  B3 answers that are wrong (insufficient or inadmissible): 238 (53.1%)
+  B4 (verified, minimized, up to the round limit): solved 265 (44.2%); on pairs Algorithm 2 strengthens: 227 (71.8%), size equal to the optimum 151 (66.5%), larger 74 (32.6%), smaller 2 (0.9%)
+  B4 solves pairs the template pool cannot: 38
+  p3 pool: strengthened 118 (20.2%); answers outside P1 33 (28.0%)
+  p1+p3 pool: strengthened 321 (55.0%); answers outside P1 6 (1.9%)
+  P1+P3 strengthens pairs P1 alone cannot: 9
+  completion tokens per call: median 10337; calls 1570

@@ -1,0 +1,53 @@
+# results/leetcode_relax.jsonl: 47988 (pair, bound) results, bounds [1, 2]
+
+## bound 1  (23994 pairs)
+  eq_without_constraints    12306
+  neq_under_sigma            4405
+  unsupported_query          3733
+  unsupported_constraint     2039
+  relaxed                    1502
+  nondeterministic              9
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 11579, ('EQU', 'neq_under_sigma'): 1738, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 1469, ('EQU', 'unsupported_query'): 115, ('ERR', 'eq_without_constraints'): 15, ('ERR', 'neq_under_sigma'): 46, ('ERR', 'nondeterministic'): 5, ('ERR', 'relaxed'): 21, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3377, ('NEQ', 'eq_without_constraints'): 712, ('NEQ', 'neq_under_sigma'): 2621, ('NEQ', 'relaxed'): 12, ('NEQ', 'unsupported_query'): 241}
+  neq_under_sigma validation: {'confirmed': 4322, 'inconclusive': 83}
+  relaxed pairs: 1502; minimal relaxations per pair: median 1.0, max 6; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 2397, 2: 22}; minimum size: {1: 1486, 2: 16}
+  minimal relaxations containing kind: {'NN': 1743, 'IND': 614, 'CHK': 83}
+  kind combinations: {'NN': 1722, 'IND': 609, 'CHK': 67, 'CHK+NN': 16, 'IND+NN': 5}
+  witness validation: {'confirmed': 2276, 'invalid_after_relaxation': 116, 'inconclusive': 27}
+  relaxed pairs by witness validation: {'all confirmed': 1363, 'some invalid_after_relaxation': 116, 'other': 23}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 197, 'ERROR 1140': 28, 'ERROR 1525': 1}
+  time per pair (s): median 0.46, p90 2.34, max 14.8
+  top unsupported/crash reasons:
+     1341  encode query 2: NotSupportedError: Not supported feature: OVER
+      300  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
+      240  encode query 2: NotSupportedError: Not supported feature: Query must h
+      225  verifier: NotEquivalenceError: Symbolic reasoning: NOT EQUIVALENT.
+      187  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
+      172  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+
+## bound 2  (23994 pairs)
+  eq_without_constraints     8487
+  neq_under_sigma            5614
+  relaxed                    4067
+  unsupported_query          3733
+  unsupported_constraint     2039
+  timeout                      45
+  nondeterministic              9
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 8359, ('EQU', 'neq_under_sigma'): 2369, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 4039, ('EQU', 'timeout'): 19, ('EQU', 'unsupported_query'): 115, ('ERR', 'eq_without_constraints'): 10, ('ERR', 'neq_under_sigma'): 60, ('ERR', 'nondeterministic'): 5, ('ERR', 'relaxed'): 12, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3377, ('NEQ', 'eq_without_constraints'): 118, ('NEQ', 'neq_under_sigma'): 3185, ('NEQ', 'relaxed'): 16, ('NEQ', 'timeout'): 26, ('NEQ', 'unsupported_query'): 241}
+  neq_under_sigma validation: {'confirmed': 5487, 'inconclusive': 123, 'nondeterministic': 1, 'violates': 3}
+  relaxed pairs: 4067; minimal relaxations per pair: median 2, max 8; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 6815, 2: 452}; minimum size: {1: 4052, 2: 15}
+  minimal relaxations containing kind: {'NN': 3435, 'UQ': 3258, 'IND': 531, 'CHK': 424}
+  kind combinations: {'NN': 3397, 'UQ': 2878, 'IND': 528, 'CHK+UQ': 340, 'CHK': 83, 'NN+UQ': 37, 'IND+UQ': 3, 'CHK+NN': 1}
+  witness validation: {'confirmed': 5206, 'invalid_after_relaxation': 1752, 'nondeterministic': 250, 'inconclusive': 59}
+  relaxed pairs by witness validation: {'all confirmed': 2532, 'some invalid_after_relaxation': 1444, 'other': 91}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 1902, 'ERROR 1140': 30, 'ERROR 1525': 1, 'ERROR 3065': 1}
+  time per pair (s): median 0.99, p90 4.43, max 586.5
+  top unsupported/crash reasons:
+     1341  encode query 2: NotSupportedError: Not supported feature: OVER
+      300  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
+      240  encode query 2: NotSupportedError: Not supported feature: Query must h
+      225  verifier: NotEquivalenceError: Symbolic reasoning: NOT EQUIVALENT.
+      187  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
+      172  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+

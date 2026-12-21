@@ -1,0 +1,21 @@
+=== X4c: row-value `(a, b) NOT IN (subquery)` is two-valued when a compared value is NULL
+Q1: SELECT A FROM T WHERE (A, B) NOT IN (SELECT A, B FROM U)
+Q2: SELECT A FROM T WHERE (A, B) NOT IN (SELECT A, B FROM U WHERE B IS NOT NULL)
+constraints (VeriEQL format): [{'not_null': {'value': 'T__A'}}, {'not_null': {'value': 'T__B'}}, {'not_null': {'value': 'U__A'}}]
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE T (A INTEGER NOT NULL, B INTEGER NOT NULL);
+  CREATE TABLE U (A INTEGER NOT NULL, B INTEGER);
+  INSERT INTO T VALUES (1, 0);
+  INSERT INTO U VALUES (1, NULL);
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+database (mysql):
+  CREATE TABLE T (A INTEGER NOT NULL, B INTEGER NOT NULL);
+  CREATE TABLE U (A INTEGER NOT NULL, B INTEGER);
+  INSERT INTO T VALUES (1, 0);
+  INSERT INTO U VALUES (1, NULL);
+MySQL 8.0.33: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: `(1, 0) NOT IN {(1, NULL)}` is UNKNOWN in SQL (`1 = 1 AND 0 = NULL` is UNKNOWN), so Q1 drops the row, while Q2's subquery is empty and Q2 keeps it.
+
+summary: {'X4c': True}

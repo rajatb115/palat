@@ -1,0 +1,43 @@
+== queries (line i of sql1.sql is paired with line i of sql2.sql)
+SELECT a.i FROM a WHERE a.i NOT IN (SELECT b.i FROM b)   vs   SELECT a.i FROM a WHERE NOT EXISTS (SELECT b.i FROM b WHERE b.i = a.i)
+SELECT DISTINCT a.i FROM a   vs   SELECT a.i FROM a
+SELECT a.i FROM a WHERE a.j = 1 OR a.j <> 1   vs   SELECT a.i FROM a
+== upstream SQLSolver
+-- schema schema.sql:
+CREATE TABLE a (i INTEGER, j INTEGER, UNIQUE (i));
+CREATE TABLE b (i INTEGER, j INTEGER);
+1 EQ
+2 EQ
+3 EQ
+[EQ, EQ, EQ]
+
+== DBMS evidence (X3a-1)
+database:
+  CREATE TABLE a (i INTEGER, j INTEGER);
+  CREATE TABLE b (i INTEGER, j INTEGER);
+  INSERT INTO a VALUES (1, 0);
+  INSERT INTO b VALUES (NULL, 0);
+Q1: SELECT a.i FROM a WHERE a.i NOT IN (SELECT b.i FROM b)
+Q2: SELECT a.i FROM a WHERE NOT EXISTS (SELECT b.i FROM b WHERE b.i = a.i)
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+SQLite 3.53.4: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+
+== DBMS evidence (X3a-2)
+database:
+  CREATE TABLE a (i INTEGER, j INTEGER, UNIQUE (i));
+  CREATE TABLE b (i INTEGER, j INTEGER);
+  INSERT INTO a VALUES (NULL, 0), (NULL, 1);
+Q1: SELECT DISTINCT a.i FROM a
+Q2: SELECT a.i FROM a
+PostgreSQL 17.3: Q1 -> [(None,)]; Q2 -> [(None,), (None,)]; DIFFERENT
+SQLite 3.53.4: Q1 -> [(None,)]; Q2 -> [(None,), (None,)]; DIFFERENT
+
+== DBMS evidence (X3a-3)
+database:
+  CREATE TABLE a (i INTEGER, j INTEGER);
+  CREATE TABLE b (i INTEGER, j INTEGER);
+  INSERT INTO a VALUES (1, NULL);
+Q1: SELECT a.i FROM a WHERE a.j = 1 OR a.j <> 1
+Q2: SELECT a.i FROM a
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+SQLite 3.53.4: Q1 -> []; Q2 -> [(1,)]; DIFFERENT

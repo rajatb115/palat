@@ -1,0 +1,11 @@
+# results/calcite_strengthen.jsonl: 4 pairs
+  pool_insufficient             2
+  strengthened                  1
+  no_admissible_answer          1
+  strengthened pairs: 1; answers per pair: median 4, max 4; hit limit: 0
+  answer sizes: {1: 4}; Algorithm 2 answer sizes: {1: 1}
+  answers containing kind: {'UQ=': 2, 'UQ': 2}
+  kind combinations (all answers): {'UQ=': 2, 'UQ': 2}
+  kind combinations (cheapest answer): {'UQ=': 1}
+  pool size: median 8; kill sets: median 1; blocked (inadmissible): total 0
+  time per pair (s): median 1.88, max 2.1
