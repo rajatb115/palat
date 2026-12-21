@@ -1366,12 +1366,12 @@ The pool $\Cpool$ determines what can be found and how fast. We propose to
 generate candidates from the queries themselves, in the spirit of WeTune's
 ``interesting'' constraints~\cite{wang2022wetune} and the dependency
 catalogue of Kossmann et al.~\cite{kossmann2022}. Table~\ref{tab:templates}
-lists query features and the candidates they trigger. The templates are
+lists query features and the candidates that serve them. The templates are
 heuristics; every candidate is still verified.
 
 \begin{table}[t]
 \centering\small
-\caption{Query-driven candidate templates.}\label{tab:templates}
+\caption{Query features and the candidates that serve them.}\label{tab:templates}
 \begin{tabular}{@{}L{0.3\linewidth}L{0.4\linewidth}L{0.24\linewidth}@{}}
 \toprule
 Query feature & Candidate constraints & Typical role\\
@@ -1436,9 +1436,9 @@ candidates of every row. It lacks
 \item the cardinality bound of the scalar-subquery row, which DDL cannot
   express.
 \end{itemize}
-Section~\ref{sec:res-pools} compares $P_1$ with a larger pool $P_5$ that
+Section~\ref{sec:res-pools} compares $P_1$ with a larger pool $P_4$ that
 adds composite keys, inclusions between all same-typed referenced columns
-and \sql{CHECK}s against all query constants. $P_5$, like the
+and \sql{CHECK}s against all query constants. $P_4$, like the
 counterexample-driven pool $P_2$, also proposes \sql{CHECK}s only on
 integer columns; only the LLM pool $P_3$ can propose others. Of the three
 further sources below, the evaluation uses counterexample-driven proposals

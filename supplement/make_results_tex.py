@@ -303,14 +303,14 @@ for lab, b, s in [('LeetCode', 'leetcode_e4', 'leetcode_strengthen'), ('BIRD dec
     found = lambda r: r is not None and r.get('alg2', {}).get('status') == 'Bounded'  # noqa: E731
     lines = sorted(by)
     f1 = {i for i in lines if found(p1.get(i))}
-    f5 = {i for i in lines if found(by[i].get('P5'))}
+    f4 = {i for i in lines if found(by[i].get('P4'))}
     f2 = {i for i in lines if found(by[i].get('P2'))}
-    smaller = sum(1 for i in f1 & f5 if len(by[i]['P5']['alg2']['add']) < len(p1[i]['alg2']['add']))
-    w(f'\\paragraph{{{lab}}} ({n(len(lines))} sampled pairs): strengthened with $P_1$ {n(len(f1))}, $P_5$ {n(len(f5))}, '
-      f'$P_2$ {n(len(f2))}; $P_5$ only {n(len(f5 - f1))}, $P_1$ only {n(len(f1 - f5))}; $P_2$ beyond $P_1$ {n(len(f2 - f1))}; '
-      f'same minimum size with $P_1$ and $P_5$ in {pct(len(f1 & f5) - smaller - sum(1 for i in f1 & f5 if len(by[i]["P5"]["alg2"]["add"]) > len(p1[i]["alg2"]["add"])), len(f1 & f5))} '
-      f'of the pairs both strengthen, $P_5$ smaller in {n(smaller)}; median pool size $P_1$ '
-      f'{fmt(med([p1[i].get("n_pool") for i in lines if i in p1]))}, $P_5$ {fmt(med([by[i]["P5"].get("n_pool") for i in lines if "P5" in by[i]]))}, '
+    smaller = sum(1 for i in f1 & f4 if len(by[i]['P4']['alg2']['add']) < len(p1[i]['alg2']['add']))
+    w(f'\\paragraph{{{lab}}} ({n(len(lines))} sampled pairs): strengthened with $P_1$ {n(len(f1))}, $P_4$ {n(len(f4))}, '
+      f'$P_2$ {n(len(f2))}; $P_4$ only {n(len(f4 - f1))}, $P_1$ only {n(len(f1 - f4))}; $P_2$ beyond $P_1$ {n(len(f2 - f1))}; '
+      f'same minimum size with $P_1$ and $P_4$ in {pct(len(f1 & f4) - smaller - sum(1 for i in f1 & f4 if len(by[i]["P4"]["alg2"]["add"]) > len(p1[i]["alg2"]["add"])), len(f1 & f4))} '
+      f'of the pairs both strengthen, $P_4$ smaller in {n(smaller)}; median pool size $P_1$ '
+      f'{fmt(med([p1[i].get("n_pool") for i in lines if i in p1]))}, $P_4$ {fmt(med([by[i]["P4"].get("n_pool") for i in lines if "P4" in by[i]]))}, '
       f'$P_2$ {fmt(med([by[i]["P2"].get("n_pool") for i in lines if "P2" in by[i]]))}; $P_2$ hit the round limit on '
       f'{n(sum(by[i].get("P2", {}).get("alg2", {}).get("status") == "limit" for i in lines))}.\n')
 

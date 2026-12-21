@@ -119,7 +119,7 @@ than a replacement for the search.
 \paragraph{Candidate pools (RQ8).} Strengthening is relative to a pool, so a small pool could hide
 answers. We compared the query-driven template pool $P_1$ used so far
 (median 11 atoms on LeetCode) with two others on a random sample of 600
-LeetCode pairs that are not equivalent under $\Sigma$. $P_5$ is a large
+LeetCode pairs that are not equivalent under $\Sigma$. $P_4$ is a large
 reference pool that adds to $P_1$ \sql{NOT NULL} and keys on every
 referenced column and pair of columns, inclusions between same-typed
 columns, and \sql{CHECK}s against every query constant $k$ and $k\pm1$
@@ -128,27 +128,27 @@ each separating instance proposes the atoms it violates, and
 Algorithm~2 is re-run on the grown pool, up to 200
 rounds.
 
-With $P_5$, 462 pairs are strengthened, against 435 with $P_1$; $P_1$
-strengthens 88\% of the pairs $P_5$ does. The 27 pairs only $P_1$
-strengthens are all $P_5$ timeouts, and the 54 pairs only $P_5$
+With $P_4$, 462 pairs are strengthened, against 435 with $P_1$; $P_1$
+strengthens 88\% of the pairs $P_4$ does. The 27 pairs only $P_1$
+strengthens are all $P_4$ timeouts, and the 54 pairs only $P_4$
 strengthens are ones where no $P_1$ subset suffices; their answers use
 a \sql{CHECK} (45 pairs) or an inclusion (40) that the templates do not
 propose. Where both pools give an answer, the minimum size is the same
-in 99.5\% of the pairs; $P_5$ gives a smaller answer in two. $P_5$ has
+in 99.5\% of the pairs; $P_4$ gives a smaller answer in two. $P_4$ has
 many more answers of the same size, though: only 13\% of the enumerated
-$P_5$ answers use only $P_1$ atoms, but 85\% of the pairs have at least
-one such answer. Composite keys never give $P_5$ an extra or a smaller
-answer: no minimum answer of a pair that only $P_5$ strengthens uses
-one, and where $P_5$'s minimum answer does (3 LeetCode and 5 BIRD
+$P_4$ answers use only $P_1$ atoms, but 85\% of the pairs have at least
+one such answer. Composite keys never give $P_4$ an extra or a smaller
+answer: no minimum answer of a pair that only $P_4$ strengthens uses
+one, and where $P_4$'s minimum answer does (3 LeetCode and 5 BIRD
 pairs), $P_1$ has an answer of the same size with a single-column key
-that implies it, e.g.\ $\UQ_=(\sql{ORDERS.PRODUCT\_NAME})$ where $P_5$
+that implies it, e.g.\ $\UQ_=(\sql{ORDERS.PRODUCT\_NAME})$ where $P_4$
 has $\UQ(\sql{ORDERS.CUSTOMER\_ID},\sql{PRODUCT\_NAME})$. The composite
 key is weaker and closer to what a designer would declare, so its
 absence costs naturalness, not answers. The inclusions $P_1$ misses
 include joins it does not recognize: one pair joins \sql{SALES} through
 \sql{USING} and a derived table and needs
 $\IND(\sql{PRODUCT.PRODUCT\_ID}\subseteq\sql{SALES.PRODUCT\_ID})$, which
-$P_1$ proposes only for an explicit equality. Since $P_1$, $P_5$ and
+$P_1$ proposes only for an explicit equality. Since $P_1$, $P_4$ and
 $P_2$ propose \sql{CHECK}s only on integer columns, this comparison
 cannot show what \sql{CHECK}s on other columns would add. $P_2$ strengthens 354 pairs and adds 21 that $P_1$
 misses; it hits the round limit on 177 pairs, because the constants of
@@ -157,10 +157,10 @@ An LLM-proposed pool $P_3$ (up to 20 constraints per pair from the model
 of RQ2) strengthens 411 / 404 pairs (thinking off / on), and $P_1\cup
 P_3$ adds 10 / 14 pairs that $P_1$ misses.
 On a sample of 600 BIRD pairs (declared keys; $P_1$ median 17 atoms,
-$P_5$ 44), the picture is similar: $P_5$ strengthens 331 pairs and $P_1$
-316, $P_1$ strengthens 88\% of the pairs $P_5$ does, the 24 pairs only
-$P_1$ strengthens are again $P_5$ timeouts, and the 39 only $P_5$
-strengthens need an inclusion (28) or a \sql{CHECK} (27). Here $P_5$
+$P_4$ 44), the picture is similar: $P_4$ strengthens 331 pairs and $P_1$
+316, $P_1$ strengthens 88\% of the pairs $P_4$ does, the 24 pairs only
+$P_1$ strengthens are again $P_4$ timeouts, and the 39 only $P_4$
+strengthens need an inclusion (28) or a \sql{CHECK} (27). Here $P_4$
 gives a smaller answer in 16 pairs (5.5\%), but mostly by an inclusion
 between unrelated columns of the same type, e.g.\
 $\IND(\sql{USERS.ID}\subseteq\sql{USERS.REPUTATION})$ in place of

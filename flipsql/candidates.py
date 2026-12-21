@@ -111,13 +111,13 @@ def query_constants(sql1, sql2):
 
 
 def reference_pool(schema, sql1, sql2, sigma=(), checks=True, max_constants=12):
-    """Pool P5 of experiment E4: a large enumerated pool over the referenced columns.
+    """Pool P4 of experiment E4: a large enumerated pool over the referenced columns.
       every referenced column                -> NN, UQ, UQ=
       every pair of referenced columns of a table          -> UQ over both
       every ordered pair of same-typed referenced columns  -> IND
       every referenced integer column x every integer constant k of the queries
                                              -> CHK(col op k') for the five ops, k' in {k-1, k, k+1}
-    It contains the template pool P1 (template_pool), so P1's answers are P5 answers."""
+    It contains the template pool P1 (template_pool), so P1's answers are P4 answers."""
     import itertools
     schema_u, cols, _, _ = query_columns(schema, sql1, sql2)
     pool = list(template_pool(schema, sql1, sql2, sigma, checks=checks))

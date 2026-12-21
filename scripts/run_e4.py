@@ -2,14 +2,14 @@
 """E4: candidate pools for strengthening.
 
 P1 (query-driven templates) results come from the strengthening run. This script runs
-  P5  the large enumerated reference pool (candidates.reference_pool): Algorithm 3 (up to
+  P4  the large enumerated reference pool (candidates.reference_pool): Algorithm 3 (up to
       --limit answers) and Algorithm 2;
   P2  the counterexample-driven pool (candidates.witness_proposals): Algorithm 2 with a
       pool grown from the separating instances (strengthen.strengthen_cex),
 on the pairs that are not equivalent under Sigma, one task per (pair, pool).
 
 Usage:
-  python scripts/run_e4.py BENCH RELAX OUT [--sample 1000 --seed 0 | --only ..] [--pools P5,P2]
+  python scripts/run_e4.py BENCH RELAX OUT [--sample 1000 --seed 0 | --only ..] [--pools P4,P2]
       [--bound 2 --adm-bound 2 --workers 12 --timeout 600 --limit 20] [--shard K/N] [--resume]
   python scripts/run_e4.py --summarize OUT P1_STRENGTHEN
 """
@@ -38,7 +38,7 @@ def run_one(pair, pool_name, bound, adm_bound, limit, timeout_ms):
     out = {'pool': pool_name}
     fmt = lambda f: {'add': sorted(map(str, f)), 'kinds': sorted(kind(c) for c in f),  # noqa: E731
                      'in_p1': all(c in p1 for c in f)}
-    if pool_name == 'P5':
+    if pool_name == 'P4':
         pool = reference_pool(schema, sql1, sql2, sigma)
         found, info = enumerate_strengthenings(schema, sql1, sql2, sigma, pool, N=bound, M=adm_bound,
                                                timeout_ms=timeout_ms, limit=limit)
@@ -66,7 +66,7 @@ def summarize(path, p1_path):
     pct = lambda k, n: f'{k} ({100 * k / max(n, 1):.1f}%)'  # noqa: E731
     found = lambda r: r is not None and r.get('alg2', {}).get('status') == 'Bounded'  # noqa: E731
     print(f'# {path}: {len(lines)} pairs not equivalent under Sigma')
-    for name in ('P1', 'P5', 'P2'):
+    for name in ('P1', 'P4', 'P2'):
         rs = [p1.get(i) if name == 'P1' else by[i].get(name) for i in lines]
         rs = [r for r in rs if r is not None]
         if not rs:
@@ -77,31 +77,31 @@ def summarize(path, p1_path):
         med = lambda xs: xs[len(xs) // 2] if xs else None  # noqa: E731
         print(f'  {name}: Algorithm 2 statuses {dict(st)}; pool size median {med(pools)}; '
               f'solver calls median {med(calls)}')
-    both = [i for i in lines if 'P5' in by[i] and by[i]['P5'].get('pool') and i in p1]
+    both = [i for i in lines if 'P4' in by[i] and by[i]['P4'].get('pool') and i in p1]
     f1 = {i for i in both if found(p1[i])}
-    f5 = {i for i in both if found(by[i]['P5'])}
-    print(f'  pairs with an answer: P1 {len(f1)}, P5 {len(f5)} (of {len(both)} run with P5); '
-          f'P5 only {len(f5 - f1)}, P1 only {len(f1 - f5)}')
-    print(f'  pair-level recall of P1 (P5 pairs with an answer that P1 also strengthens): '
-          f'{pct(len(f1 & f5), len(f5))}')
-    same = sum(1 for i in f1 & f5 if len(by[i]['P5']['alg2']['add']) == len(p1[i]['alg2']['add']))
-    print(f'  same minimum size with P1 and P5: {pct(same, len(f1 & f5))}')
-    ans = [a for i in both for a in by[i]['P5'].get('answers', [])]
-    print(f'  answer-level recall (P5 answers, up to the enumeration limit, using only P1 atoms): '
+    f4 = {i for i in both if found(by[i]['P4'])}
+    print(f'  pairs with an answer: P1 {len(f1)}, P4 {len(f4)} (of {len(both)} run with P4); '
+          f'P4 only {len(f4 - f1)}, P1 only {len(f1 - f4)}')
+    print(f'  pair-level recall of P1 (P4 pairs with an answer that P1 also strengthens): '
+          f'{pct(len(f1 & f4), len(f4))}')
+    same = sum(1 for i in f1 & f4 if len(by[i]['P4']['alg2']['add']) == len(p1[i]['alg2']['add']))
+    print(f'  same minimum size with P1 and P4: {pct(same, len(f1 & f4))}')
+    ans = [a for i in both for a in by[i]['P4'].get('answers', [])]
+    print(f'  answer-level recall (P4 answers, up to the enumeration limit, using only P1 atoms): '
           f'{pct(sum(a["in_p1"] for a in ans), len(ans))}')
-    per_pair = [by[i]['P5'] for i in both if by[i]['P5'].get('answers')]
-    print(f'  pairs whose every P5 answer is in P1: {pct(sum(all(a["in_p1"] for a in r["answers"]) for r in per_pair), len(per_pair))}; '
+    per_pair = [by[i]['P4'] for i in both if by[i]['P4'].get('answers')]
+    print(f'  pairs whose every P4 answer is in P1: {pct(sum(all(a["in_p1"] for a in r["answers"]) for r in per_pair), len(per_pair))}; '
           f'with some answer in P1: {pct(sum(any(a["in_p1"] for a in r["answers"]) for r in per_pair), len(per_pair))}')
-    smaller = sum(1 for i in f1 & f5 if len(by[i]['P5']['alg2']['add']) < len(p1[i]['alg2']['add']))
-    print(f'  pairs where P5 gives a smaller minimum answer than P1: {pct(smaller, len(f1 & f5))}')
+    smaller = sum(1 for i in f1 & f4 if len(by[i]['P4']['alg2']['add']) < len(p1[i]['alg2']['add']))
+    print(f'  pairs where P4 gives a smaller minimum answer than P1: {pct(smaller, len(f1 & f4))}')
     out_kinds = collections.Counter(k for a in ans if not a['in_p1'] for k in set(a['kinds']))
-    print(f'  kinds in P5 answers outside P1: {dict(out_kinds.most_common())}')
+    print(f'  kinds in P4 answers outside P1: {dict(out_kinds.most_common())}')
     two = [i for i in lines if 'P2' in by[i] and i in p1]
     f2 = {i for i in two if found(by[i]['P2'])}
     f1b = {i for i in two if found(p1[i])}
-    f5b = {i for i in two if 'P5' in by[i] and found(by[i]['P5'])}
+    f4b = {i for i in two if 'P4' in by[i] and found(by[i]['P4'])}
     print(f'  P2 (counterexample-driven) on {len(two)} pairs: answer for {len(f2)}; '
-          f'P2 only (not P1) {len(f2 - f1b)}, not P5 {len(f2 - f5b)}; P1 only {len(f1b - f2)}')
+          f'P2 only (not P1) {len(f2 - f1b)}, not P4 {len(f2 - f4b)}; P1 only {len(f1b - f2)}')
 
 
 def main():
@@ -113,7 +113,7 @@ def main():
     ap.add_argument('bench')
     ap.add_argument('relax')
     ap.add_argument('out')
-    ap.add_argument('--pools', default='P5,P2')
+    ap.add_argument('--pools', default='P4,P2')
     ap.add_argument('--sample', type=int, default=None)
     ap.add_argument('--seed', type=int, default=0)
     ap.add_argument('--bound', type=int, default=2)

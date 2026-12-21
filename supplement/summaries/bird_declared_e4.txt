@@ -1,12 +1,12 @@
 # results/bird_declared_e4.jsonl: 600 pairs not equivalent under Sigma
   P1: Algorithm 2 statuses {'Infeasible': 243, 'Bounded': 316, 'timeout': 41}; pool size median 17; solver calls median 9
-  P5: Algorithm 2 statuses {'Infeasible': 166, 'timeout': 103, 'Bounded': 331}; pool size median 44; solver calls median 13
+  P4: Algorithm 2 statuses {'Infeasible': 166, 'timeout': 103, 'Bounded': 331}; pool size median 44; solver calls median 13
   P2: Algorithm 2 statuses {'Infeasible': 77, 'Bounded': 243, 'limit': 180, 'timeout': 100}; pool size median 72; solver calls median 11
-  pairs with an answer: P1 316, P5 331 (of 600 run with P5); P5 only 39, P1 only 24
-  pair-level recall of P1 (P5 pairs with an answer that P1 also strengthens): 292 (88.2%)
-  same minimum size with P1 and P5: 276 (94.5%)
-  answer-level recall (P5 answers, up to the enumeration limit, using only P1 atoms): 1370 (25.4%)
-  pairs whose every P5 answer is in P1: 23 (6.9%); with some answer in P1: 288 (87.0%)
-  pairs where P5 gives a smaller minimum answer than P1: 16 (5.5%)
-  kinds in P5 answers outside P1: {'IND': 2876, 'CHK': 2082, 'NN': 1289, 'UQ': 1080, 'UQ=': 843}
-  P2 (counterexample-driven) on 600 pairs: answer for 243; P2 only (not P1) 15, not P5 13; P1 only 88
+  pairs with an answer: P1 316, P4 331 (of 600 run with P4); P4 only 39, P1 only 24
+  pair-level recall of P1 (P4 pairs with an answer that P1 also strengthens): 292 (88.2%)
+  same minimum size with P1 and P4: 276 (94.5%)
+  answer-level recall (P4 answers, up to the enumeration limit, using only P1 atoms): 1370 (25.4%)
+  pairs whose every P4 answer is in P1: 23 (6.9%); with some answer in P1: 288 (87.0%)
+  pairs where P4 gives a smaller minimum answer than P1: 16 (5.5%)
+  kinds in P4 answers outside P1: {'IND': 2876, 'CHK': 2082, 'NN': 1289, 'UQ': 1080, 'UQ=': 843}
+  P2 (counterexample-driven) on 600 pairs: answer for 243; P2 only (not P1) 15, not P4 13; P1 only 88

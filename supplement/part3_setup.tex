@@ -145,7 +145,7 @@ Cost versus strength (RQ7, E6) & implication checked at bound 3 (exact without i
   (weight, strength); constant weakening for Algorithm~\ref{alg:strengthen}'s answer and
   up to five Pareto answers; repair step as in Section~\ref{sec:extra}.\\
 Candidate pools (RQ8, E4) & random samples of 600 pairs (seed 0) from LeetCode and from BIRD
-  with declared keys; $P_5$ adds to $P_1$ \sql{NOT NULL} and keys on every referenced column,
+  with declared keys; $P_4$ adds to $P_1$ \sql{NOT NULL} and keys on every referenced column,
   composite keys on each pair of columns of a table, inclusions between every ordered pair
   of same-typed columns, and \sql{CHECK} atoms comparing every referenced integer column with
   every query constant $k$ and $k\pm1$ (at most 12 constants; like $P_1$ and $P_2$, no
