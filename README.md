@@ -1,4 +1,4 @@
-# PALAT — artifact for "PALAT: What If the Constraints Were Different? Counterfactual Reasoning about Integrity Constraints for SQL Equivalence" (VLDB 2027 submission)
+# PALAT: What If the Constraints Were Different? Counterfactual Reasoning about Integrity Constraints for SQL Equivalence (VLDB 2027 submission)
 
 PALAT (the Python package is `flipsql/`) decides, for two SQL queries over a schema with integrity constraints, which
 constraints make them equivalent:
