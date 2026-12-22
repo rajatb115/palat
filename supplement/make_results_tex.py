@@ -180,7 +180,9 @@ for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaus
 w('\\section{Scalability and ablations (RQ2, E3)}\\label{sec:res-e3}\n')
 w('Every instance of the synthetic families, per parameter setting and method: solved runs, '
   'median seconds and solver calls over solved runs, and mean ratio of the answer size to the '
-  'independently computed optimum.\n')
+  'independently computed optimum. \\texttt{enum} stops after 500 minimal relaxations (reached by two of the '
+  'three instances at $v=14$ and one at $v=16$), and \\texttt{b1} stops at the first, minimum relaxation. '
+  'These runs use the plain solver and no DBMS check.\n')
 E3 = load('e3') or []
 g = collections.defaultdict(list)
 for r in E3:

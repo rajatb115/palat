@@ -5,7 +5,8 @@ For every selected pair that is NOT equivalent under its declared constraints Si
 bound N (checked here, SQL semantics), build the query-driven template pool and run
   * Algorithm 3 (all subset-minimal admissible sufficient sets, up to --limit), and
   * Algorithm 2 (minimum-weight answer, with bound doubling n0=1 .. N).
-Answers are 'Bounded' (no unbounded prover yet). A pair with no answer is labelled
+Answers are 'Bounded'; run_prover.py then confirms them with QED. Added inclusions need no
+key on their target; scripts/realizable.py reports the realizable variant. A pair with no answer is labelled
 pool_insufficient if Sigma plus the whole pool is not sufficient at N (one check), and
 no_admissible_answer otherwise (sufficient subsets exist, none admissible at M).
 

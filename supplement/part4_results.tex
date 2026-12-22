@@ -165,7 +165,7 @@ BIRD SpotIt+ (3{,}338) & \texttt{alg2} & 1{,}834 & 88 & 9 & 0.95\\
 
 \section{Scalability and ablations (RQ2, E3)}\label{sec:res-e3}
 
-Every instance of the synthetic families, per parameter setting and method: solved runs, median seconds and solver calls over solved runs, and mean ratio of the answer size to the independently computed optimum.
+Every instance of the synthetic families, per parameter setting and method: solved runs, median seconds and solver calls over solved runs, and mean ratio of the answer size to the independently computed optimum. \texttt{enum} stops after 500 minimal relaxations (reached by two of the three instances at $v=14$ and one at $v=16$), and \texttt{b1} stops at the first, minimum relaxation. These runs use the plain solver and no DBMS check.
 
 \begin{longtable}{@{}llrrrr@{}}\toprule Family & Parameters / method & Solved & Seconds & Calls & Size/opt\\\midrule\endhead
 2cnf c=12, v=4 & \texttt{alg1} & 3/3 & 0.21 & 14 & 2\\

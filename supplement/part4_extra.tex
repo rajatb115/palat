@@ -240,6 +240,56 @@ $k=4$, $p=8$ (12 atoms) & \quad no bound doubling & 1/1 & 155 & 76.0, opt.\\
 \end{table}
 
 % =====================================================================
+\section{Realizable flips}\label{sec:res-realizable}
+% =====================================================================
+
+RQ1 works on single atoms and does not ask for realizable edits
+(Definition~\ref{def:realizable}): a minimal relaxation may drop a key and keep a foreign key
+that needs it, and a strengthening may add an inclusion without a key on its target. This
+section gives the realizable variant (\fpath{scripts/realizable.py},
+\fpath{results/*\_realizable.jsonl.gz}).
+
+\begin{center}\small
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & LeetCode & Calcite & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Relaxed pairs & 4{,}067 & 19 & 642 & 745\\
+Minimal relaxations over atoms & 7{,}267 & 22 & 985 & 1{,}148\\
+\quad of size 1 & 93.8\% & 100\% & 87.2\% & 91.8\%\\
+\quad drop a key a kept foreign key needs & 22.8\% & 36.4\% & 26.5\% & 18.7\%\\
+Minimal realizable relaxations & 7{,}224 & 22 & 888 & 995\\
+\quad of size 1 & 71.5\% & 63.6\% & 68.7\% & 85.5\%\\
+\quad one atom, or one key with its foreign keys & 93.9\% & 100\% & 85.8\% & 90.6\%\\
+Pairs whose minimum relaxation grows & 26.6\% & 36.8\% & 9.0\% & 7.0\%\\
+\midrule
+Strengthened pairs & 3{,}968 & 1 & 1{,}861 & 1{,}768\\
+\quad answer adds an inclusion without a key & 225 & 0 & 119 & 130\\
+\quad realizable answer of the same weight & 126 & -- & 3 & 3\\
+\quad one / two / three atoms more & 99 / 0 / 0 & -- & 98 / 17 / 1 & 109 / 18 / 0\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\paragraph{Relaxation.} No solver run is needed. By
+Proposition~\ref{prop:realizable-relax}, the minimal realizable relaxations are the
+inclusion-minimal closures $\cl_\Sigma(\nabla)$ of the minimal relaxations $\nabla$, and the
+witness of $\nabla$ is also a witness of $\cl_\Sigma(\nabla)$, which keeps fewer atoms. We
+compared these closures with the solver's own realizable enumeration (Section~\ref{sec:realizable})
+on random samples of the pairs whose relaxations change (200 LeetCode, 8 Calcite, 200 and 192
+BIRD pairs): they are equal on every pair. Relaxations become larger because a dropped key takes
+the foreign keys that reference it with it. That is one \sql{DROP CONSTRAINT \dots\ CASCADE},
+which is also how RQ6 counts, so the share of relaxations that drop one constraint is almost the
+same as over atoms. For 540 LeetCode and 116 BIRD relaxed pairs the declared $\Sigma$ itself has a
+foreign key without a key on its target; such a foreign key stays as declared.
+
+\paragraph{Strengthening.} If every inclusion that Algorithm~\ref{alg:strengthen}'s answer adds
+has a key on its target, the answer is also a minimum realizable one. The other 474 pairs were
+rerun with the hitting-set constraint of Remark~\ref{rem:realizable-alg} and the settings of RQ1.
+All of them have a realizable answer, so realizability loses no strengthened pair; the answer
+mostly gains the missing key, i.e., one atom.
+
+% =====================================================================
 \section{Preferring a confirmed answer among equal-weight answers}\label{sec:res-prefer-confirmed}
 % =====================================================================
 

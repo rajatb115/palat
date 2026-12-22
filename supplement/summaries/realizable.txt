@@ -1,0 +1,23 @@
+# leetcode: 4067 relaxed pairs
+  minimal relaxations over atoms: 7267, of size 1 6815 (93.8%); not realizable (a kept foreign key loses its key) 1654 (22.8%)
+  minimal realizable relaxations: 7224, of size 1 5167 (71.5%); one atom, or one key with the foreign keys that reference it 6780 (93.9%)
+  sizes {1: 5167, 2: 1762, 3: 8, 5: 287}; pairs whose minimum grows 1080 (26.6%)
+  strengthened 3968; Algorithm 2 adds an inclusion without a key on its target: 225 (5.7%)
+  rerun with realizable answers only: {'Bounded': 225}; atoms more than Algorithm 2: {0: 126, 1: 99}; strengthened by a realizable answer 3968 (100.0%) of the strengthened pairs
+# calcite: 19 relaxed pairs
+  minimal relaxations over atoms: 22, of size 1 22 (100.0%); not realizable (a kept foreign key loses its key) 8 (36.4%)
+  minimal realizable relaxations: 22, of size 1 14 (63.6%); one atom, or one key with the foreign keys that reference it 22 (100.0%)
+  sizes {1: 14, 2: 8}; pairs whose minimum grows 7 (36.8%)
+  strengthened 1; Algorithm 2 adds an inclusion without a key on its target: 0 (0.0%)
+# bird_declared: 642 relaxed pairs
+  minimal relaxations over atoms: 985, of size 1 859 (87.2%); not realizable (a kept foreign key loses its key) 261 (26.5%)
+  minimal realizable relaxations: 888, of size 1 610 (68.7%); one atom, or one key with the foreign keys that reference it 762 (85.8%)
+  sizes {1: 610, 2: 255, 3: 8, 4: 3, 5: 4, 6: 4, 9: 4}; pairs whose minimum grows 58 (9.0%)
+  strengthened 1861; Algorithm 2 adds an inclusion without a key on its target: 119 (6.4%)
+  rerun with realizable answers only: {'Bounded': 119}; atoms more than Algorithm 2: {0: 3, 1: 98, 2: 17, 3: 1}; strengthened by a realizable answer 1861 (100.0%) of the strengthened pairs
+# bird_spotit: 745 relaxed pairs
+  minimal relaxations over atoms: 1148, of size 1 1054 (91.8%); not realizable (a kept foreign key loses its key) 215 (18.7%)
+  minimal realizable relaxations: 995, of size 1 851 (85.5%); one atom, or one key with the foreign keys that reference it 901 (90.6%)
+  sizes {1: 851, 2: 121, 3: 9, 4: 6, 6: 4, 8: 4}; pairs whose minimum grows 52 (7.0%)
+  strengthened 1768; Algorithm 2 adds an inclusion without a key on its target: 130 (7.4%)
+  rerun with realizable answers only: {'Bounded': 130}; atoms more than Algorithm 2: {0: 3, 1: 109, 2: 18}; strengthened by a realizable answer 1768 (100.0%) of the strengthened pairs

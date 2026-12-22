@@ -112,12 +112,14 @@ Experiment & Settings\\
 \endhead
 Relaxation (RQ1) & bounds $N=1,2$ (LeetCode also $N=3$, Calcite $N=1,2,3$, BIRD $N=2$);
   600\,s per pair and bound (1{,}200\,s at $N=3$); all minimal relaxations enumerated, at
-  most 64 per pair (never reached); a minimum relaxation is the smallest of them; every
+  most 64 per pair (never reached); relaxations are over atoms, the realizable variant is in
+  Section~\ref{sec:res-realizable}; a minimum relaxation is the smallest of them; every
   witness validated; fresh-solver fallback at $N\le2$ (Section~\ref{sec:setup-retry}).\\
 Strengthening (RQ1) & pairs not equivalent under $\Sigma$ at $N=2$; template pool $P_1$
   (Section~\ref{sec:candidates}, ``The implemented pool''); Algorithm~\ref{alg:strengthen} with bound doubling from $N=1$ to
   $N_{\max}=2$ and admissibility bound $M=2$; Algorithm~\ref{alg:enum} with at most 20
-  answers; unit weights; 600\,s per pair for both together; a pair without an answer is
+  answers; unit weights; added inclusions need no key on their target (realizable variant in
+  Section~\ref{sec:res-realizable}); 600\,s per pair for both together; a pair without an answer is
   pool-insufficient if $\Sigma$ with the whole pool is not sufficient at $N$ (one check);
   every separating instance of both algorithms validated on the DBMS
   (Section~\ref{sec:res-loopval}); fresh-solver fallback.\\
@@ -125,14 +127,15 @@ Baselines (RQ2, E2) & the same pairs and pools; each method in its own process w
   solvers built before its clock starts, 300\,s per method; B1 tests subsets in order of size
   (strengthening: after checking that the whole pool suffices, with pruning of supersets of
   inadmissible sets); B2 deletes greedily from $\Sigma\cup\Cpool$; B5 adds the whole pool;
-  fresh-solver fallback.\\
+  fresh-solver fallback; no DBMS check inside Algorithm~\ref{alg:strengthen}'s loop.\\
 Scalability, ablations (RQ2, E3) & synthetic families: set cover ($m\in\{4,8,16,24\}$
   elements, $n\in\{4,8,16,24,32\}$ sets, density 0.3, 3 seeds, distinct sets), Min 2CNF
   Deletion ($v\in\{4,6,\dots,16\}$ variables, $3v$ clauses, 3 seeds, unsatisfiable),
   join chains ($k\in\{1..5\}$ joins, $p$ padding atoms); optima computed independently by
-  brute force; 300\,s per method.\\
-Unbounded confirmation (RQ3) & QED with the guards of Section~\ref{sec:impl-qed}, 120\,s per
-  case; calibration cases: every confirmed non-equivalence and relaxation witness.\\
+  brute force; 300\,s per method including building the solver; the MCS enumeration stops after
+  500 answers, and B1 for relaxation after the first, minimum one; no DBMS check, no fallback.\\
+Unbounded confirmation (RQ3) & QED with the guards of Section~\ref{sec:impl-qed}, run on the
+  finished answers, 120\,s per case; calibration cases: every confirmed non-equivalence and relaxation witness.\\
 Bound sensitivity (RQ3) & all Calcite answers, a fixed random sample of 300 LeetCode pairs
   (\fpath{results/leetcode\_sample300.txt}) and of 300 BIRD pairs, rechecked at $N=3,4$
   (1{,}800\,s); and the full LeetCode run at $N=3$.\\

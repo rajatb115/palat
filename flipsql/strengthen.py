@@ -10,7 +10,10 @@ contains no blocked (inadmissible) set is the next candidate.
 Oracles (note, Assumption "Oracles"):
   BoundedCheck   FlipChecker.separating at bound N (checkers are cached per bound)
   admissibility  FlipChecker.admissible at the separate bound M
-  UnboundedProve not available yet; every answer is reported as 'Bounded'.
+  UnboundedProve run after the loop, on the answer at n_max (prover.py, scripts/run_prover.py),
+                 so strengthen() returns 'Bounded' and a proof turns it into 'Confirmed'. This
+                 can change the label but not the weight: a set proved at a smaller bound
+                 already has the minimum weight.
 
 With a DBMS given to the oracles (``_Oracles(..., dbms=...)``), every separating instance
 that yields a kill set is first executed on that DBMS (validate.validate, with Sigma + Delta
@@ -46,7 +49,7 @@ class WitnessRefuted(Exception):
 
 @dataclass
 class StrengthenResult:
-    status: str  # 'Bounded' | 'Confirmed' | 'Infeasible' | 'already_eq'
+    status: str  # 'Bounded' | 'Infeasible' | 'already_eq' ('Confirmed' comes from run_prover.py)
     delta: list
     bound: int
     iterations: int

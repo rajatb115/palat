@@ -24,7 +24,7 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 |---|---|
 | `flipsql/` | the tool: constraint atoms (`atoms.py`), their encoding (`encoding.py`), the bounded checker with one selector literal per constraint (`checker.py`), relaxation (`relax.py`), strengthening (`strengthen.py`: Algorithms 2 and 3, the counterexample-driven pool, the strength-aware `refine`), cost versus strength (`strength.py`), candidate pools (`candidates.py`), baselines (`baselines.py`), DBMS validation (`validate.py`), corrections to VeriEQL's encoding (`_patches.py`, `rewrite.py`), QED translation (`prover.py`), LLM proposals (`llm.py`), multi-process runner (`runner.py`) |
 | `scripts/` | experiment drivers (`run_*.py`), summaries (`summarize_*.py`, `summarize_all.sh`), sharded runs (`shards.py`), targeted re-runs after encoding fixes (`revalidate_relax.py`, `targeted.py`), BIRD construction (`build_bird.py`) |
-| `tests/` | 141 tests (worked examples, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
+| `tests/` | 154 tests (worked examples, realizable flips, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |
@@ -88,10 +88,11 @@ up to 10 s, then resumed); the N = 3 run and RQ3--RQ8 do not, except that RQ3 (`
 |---|---|---|
 | RQ1 relaxation (Table "relax") | `python scripts/run_relax_benchmark.py BENCH out.jsonl --bounds 1 2 --dbms mysql --verieql-out leetcode.out --fresh-retry 10` | `results/leetcode_relax.jsonl.gz`, `leetcode_relax_n3.jsonl.gz` |
 | RQ1 strengthening | `python scripts/run_strengthen_benchmark.py BENCH out.jsonl --from-relax RELAX --bound 2 --adm-bound 2 --fresh-retry 10 --dbms mysql` (every loop witness is run on the DBMS; `--dbms none` skips this) | `results/*_strengthen.jsonl.gz` |
+| RQ1 realizable flips (supplement) | `python scripts/realizable.py strengthen BENCH RELAX STRENGTHEN out.jsonl --dbms mysql`; `python scripts/realizable.py check BENCH RELAX`; `python scripts/realizable.py summarize results` | `results/*_realizable.jsonl.gz`, `results/summaries/realizable.txt` |
 | RQ2 algorithms vs baselines | `python scripts/run_baselines.py {relax,strengthen} BENCH RELAX out.jsonl --fresh-retry 10` | `results/*_e2_*.jsonl.gz` |
 | RQ2 scalability and ablations | `python scripts/run_e3.py out.jsonl` | `results/e3.jsonl.gz` |
 | Figure 1 (RQ2) | `python scripts/make_figures.py results/ OUT_DIR` | `scaling.pdf` |
-| RQ3 unbounded confirmation | `python scripts/run_prover.py BENCH RELAX out.jsonl --strengthen STRENGTHEN` | `results/*_prover.jsonl.gz` |
+| RQ3 unbounded confirmation | `python scripts/run_prover.py BENCH RELAX out.jsonl --strengthen STRENGTHEN` (`--keys` passes keys to QED, which is unsound) | `results/*_prover.jsonl.gz`, `results/leetcode_prover_keys.jsonl.gz` (first run, with keys) |
 | RQ3 bound sensitivity | `python scripts/recheck_bounds.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --only @results/leetcode_sample300.txt --dbms mysql` | `results/*_bounds*.jsonl.gz` |
 | RQ4 re-labeling | `python scripts/explain_relabels.py BENCH RELAX 2 WORKERS out.jsonl` | `results/leetcode_relabels_n2.jsonl.gz`, `_n3` |
 | RQ5 encoding defects | regression tests `tests/test_encoding_fixes.py`, `tests/test_rewrite.py`; re-runs with `scripts/revalidate_relax.py` and `scripts/targeted.py` | — |

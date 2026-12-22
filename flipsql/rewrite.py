@@ -368,11 +368,19 @@ def bare_columns(ast, atoms=(), schema=None):
     return walk(ast)
 
 
+# a null-safe comparison operator, with its right operand if that is NULL or (NULL)
+_NULLSAFE = re.compile(r'(?:<=>|IS\s+(?P<not>NOT\s+)?DISTINCT\s+FROM\b)'
+                       r'(?P<null>\s*(?:NULL\b|\(\s*NULL\s*\)))?', re.I)
+
+
 def nullsafe_eq(sql):
     """MySQL's null-safe equality a <=> b, spelled IS NOT DISTINCT FROM for the parser:
     mo_sql_parsing maps both <=> and IS DISTINCT FROM to the same node, which VeriEQL
     encodes as IS DISTINCT FROM, i.e. the negation of <=> (finding F13). The two
-    operators have the same precedence. String literals and quoted names are skipped."""
+    operators have the same precedence. A NULL operand needs its own rule, because the
+    parser reads x IS NOT DISTINCT FROM NULL as x IS NOT NULL (and x IS DISTINCT FROM NULL
+    as x IS NULL): with NULL on the right the comparison is spelled IS [NOT] NULL, and with
+    NULL on the left it raises _Bail. String literals and quoted names are skipped."""
     out, i, quote = [], 0, None
     while i < len(sql):
         ch = sql[i]
@@ -383,12 +391,16 @@ def nullsafe_eq(sql):
         elif ch in '\'"`':
             quote = ch
             out.append(ch)
-        elif sql.startswith('<=>', i):
-            # x <=> NULL is x IS NULL; the parser reads x IS NOT DISTINCT FROM NULL as
-            # x IS NOT NULL, so that operand is special-cased
-            m = re.match(r'<=>\s*NULL\b', sql[i:], re.I)
-            out.append(' IS NULL ' if m else ' IS NOT DISTINCT FROM ')
-            i += m.end() if m else 3
+        elif _NULLSAFE.match(sql, i) and (ch == '<' or i == 0 or not (sql[i - 1].isalnum() or sql[i - 1] in '_$')):
+            m = _NULLSAFE.match(sql, i)
+            if re.search(r'(?<![\w$])NULL[\s)]*$', ''.join(out), re.I):
+                raise _Bail('null-safe comparison with NULL as its left operand')
+            equal = ch == '<' or m.group('not') is not None
+            if m.group('null'):
+                out.append(' IS NULL ' if equal else ' IS NOT NULL ')
+            else:
+                out.append(' IS NOT DISTINCT FROM ' if equal else ' IS DISTINCT FROM ')
+            i = m.end()
             continue
         else:
             out.append(ch)

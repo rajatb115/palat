@@ -30,6 +30,7 @@ s $PY -W ignore scripts/summarize_e5.py $T/calcite_prover.jsonl $T/calcite_bound
 for c in declared spotit; do
   s $PY -W ignore scripts/summarize_e5.py $T/bird_${c}_prover.jsonl $T/bird_${c}_bounds_sample.jsonl > $O/bird_${c}_e5.txt
 done
+s $PY -W ignore scripts/realizable.py summarize results > $O/realizable.txt
 s $PY -W ignore scripts/run_e3.py --summarize $T/e3.jsonl > $O/e3.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/leetcode_e4.jsonl $T/noretry/leetcode_strengthen.jsonl > $O/leetcode_e4.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/bird_declared_e4.jsonl $T/noretry/bird_declared_strengthen.jsonl > $O/bird_declared_e4.txt

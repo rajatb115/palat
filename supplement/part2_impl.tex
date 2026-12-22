@@ -51,8 +51,8 @@ Python), and both queries are executed. Outcomes:
   defect in the encoding (Section~\ref{sec:impl-fixes});
 \item[nondeterministic] another legal evaluation gives another outcome: a random
   tie-breaker is appended to every \sql{ORDER BY} that is followed by \sql{LIMIT} (and to a
-  top-level \sql{ORDER BY} when results are compared as lists), the rows are reloaded in
-  other physical orders, and the queries are re-run 12 times; SQLite's bare columns
+  top-level \sql{ORDER BY} when results are compared as lists) and the query is re-run 12
+  times; every pair is also re-run with the rows loaded in two other physical orders; SQLite's bare columns
   (columns of an aggregating block that are neither grouped nor aggregated nor determined
   by a key) are detected statically. Reordering rows alone is not enough: ties between
   groups are broken by the grouping key, not by insertion order;
@@ -74,7 +74,9 @@ A confirmed instance is used as it is. A refuted or violating one is spurious, a
 with the status \emph{loop witness refuted}. A nondeterministic or inconclusive instance is still
 used: excluding it can only exclude more candidates, so the answer may be heavier than
 necessary but is never wrong at the bound. Such instances are counted per pair, so answers that
-rest on them can be identified (Section~\ref{sec:res-loopval}).
+rest on them can be identified (Section~\ref{sec:res-loopval}). The RQ1 strengthening runs do
+this, and RQ3 and RQ7 use their answers; the RQ2, RQ8 and LLM runs and the synthetic families
+run the loop without this check.
 
 % =====================================================================
 \section{Corrections to the query encoding}\label{sec:impl-fixes}
@@ -103,7 +105,7 @@ ID & Defect & Handling\\
 \midrule
 \endhead
 X4a & \sql{a <=> b} encoded as its negation & fixed (parser mapping)\\
-X4b & \sql{x IS NOT DISTINCT FROM NULL} read as \sql{x IS NOT NULL} & fixed\\
+X4b & \sql{x IS NOT DISTINCT FROM NULL} read as \sql{x IS NOT NULL} & fixed (rewritten to \sql{IS [NOT] NULL}); \sql{NULL} as the left operand guarded\\
 X4c & row-value \sql{[NOT] IN} two-valued with \sql{NULL}s & fixed (three-valued encoding)\\
 X4d & \sql{COALESCE} over Booleans ignores the argument & guarded\\
 X4e & \sql{ORDER BY} name that is an alias and a column resolved to the column & guarded\\
@@ -120,7 +122,9 @@ X5 & (SpotIt+'s fork, not used) correlated \sql{NOT EXISTS (SELECT 1 \dots)} & o
 \paragraph{Effect on the results.} The fixes changed few verdicts but many witnesses. On
 LeetCode at $N=2$, six statuses changed and 249 relaxation witnesses became
 nondeterministic; X11 changed no status anywhere and replaced 21 spurious witnesses of
-one problem at $N=3$. After all fixes no confirmed witness in any result file is refuted.
+one problem at $N=3$. After all fixes no witness in the relaxation result files is refuted; ten
+BIRD pairs whose strengthening loop meets a refuted instance are listed in
+Section~\ref{sec:res-loopval}.
 
 % =====================================================================
 \section{QED translation}\label{sec:impl-qed}
@@ -134,6 +138,14 @@ non-equivalent pair, defect X1); nullable \sql{UNIQUE} constraints are dropped (
 foreign keys are not supported by QED and are dropped. Dropping constraints only weakens
 the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the
 confirmed witnesses) is run with every configuration; QED proves none of them.
+
+QED runs after the strengthening loop, not inside it: Algorithm~\ref{alg:strengthen} is run
+without \textsc{UnboundedProve} up to $N_{\max}$, and \fpath{scripts/run\_prover.py} then tries to
+prove its \textsf{Bounded} answer. The weight of the answer is the same either way. A set that
+QED proves at a bound $N<N_{\max}$ is sufficient and result-admissible within $M$, and it is a
+minimum-weight hitting set of kill sets that every element of $\Wfam^{N_{\max},M}$ also hits, so
+no such element is lighter. Only the label can differ, when QED proves one minimum-weight
+answer but not another (Section~\ref{sec:res-prefer-confirmed}).
 
 % =====================================================================
 \section{Multi-process runner}\label{sec:impl-runner}

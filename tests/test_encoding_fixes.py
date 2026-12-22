@@ -41,6 +41,26 @@ def test_nullsafe_equality_is_not_its_negation():
     assert w is None
 
 
+@pytest.mark.parametrize('p, q', [
+    ('B IS NOT DISTINCT FROM NULL', 'B IS NULL'),
+    ('B is not distinct from (null)', 'B IS NULL'),
+    ('B <=> (NULL)', 'B IS NULL'),
+    ('B IS DISTINCT FROM NULL', 'B IS NOT NULL'),
+    ('B IS DISTINCT FROM 2', 'B <> 2 OR B IS NULL'),
+    ('B IS NOT DISTINCT FROM NULL AND A = 1', 'B IS NULL AND A = 1'),
+])
+def test_nullsafe_comparison_with_null(p, q):
+    """X4b: the parser reads x IS NOT DISTINCT FROM NULL as x IS NOT NULL."""
+    assert label(f'SELECT A FROM T WHERE {p}', f'SELECT A FROM T WHERE {q}')[1] is None
+    assert label(f'SELECT A FROM T WHERE {p}', f'SELECT A FROM T WHERE NOT ({q})')[1] is not None
+
+
+@pytest.mark.parametrize('p', ['NULL <=> B', '(NULL) <=> B', 'NULL IS NOT DISTINCT FROM B', 'NULL IS DISTINCT FROM B'])
+def test_nullsafe_comparison_with_null_on_the_left_is_rejected(p):
+    with pytest.raises(UnsupportedPair, match='NULL as its left operand'):
+        FlipChecker(T, f'SELECT A FROM T WHERE {p}', 'SELECT A FROM T', [], bound=1)
+
+
 def test_coalesce_over_booleans_is_rejected():
     with pytest.raises(UnsupportedPair, match='COALESCE over Boolean'):
         FlipChecker(T, 'SELECT A FROM T WHERE COALESCE(B != 2, TRUE)', 'SELECT A FROM T', [], bound=1)
