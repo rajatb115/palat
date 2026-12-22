@@ -6,8 +6,9 @@ All experiments ran on one shared server: two Intel Xeon Gold 6526Y CPUs (64 cor
 total), 1\,TB of RAM, and two NVIDIA RTX PRO 6000 GPUs (96\,GB each, used only for the LLM
 experiments). The machine was shared with other jobs (load between about 35 and 145), so
 wall-clock times are indicative; solver calls are the machine-independent measure. All
-runs used one forked process per pair and the timeouts below, and all except the
-DBMS-validated strengthening run (Section~\ref{sec:res-loopval}) used \sql{nice}.
+runs used one forked process per pair and the timeouts below, and all except the two
+DBMS-validated strengthening runs (Sections~\ref{sec:res-loopval} and~\ref{sec:res-realizable})
+used \sql{nice}.
 
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
@@ -67,8 +68,8 @@ under analysis.
 \emph{Nondeterministic only on some instances.} \sql{ORDER BY \dots\ LIMIT} is deterministic
 unless the instance has ties in the sort key, so these pairs are analysed. A witness is
 labelled \emph{nondeterministic} instead of \emph{confirmed} if its outcome changes under
-another legal evaluation (Section~\ref{sec:impl-validate}: a random tie-breaker appended to
-the \sql{ORDER BY}, rows reloaded in other orders, 12 runs). The same applies to a top-level
+another legal evaluation (Section~\ref{sec:impl-validate}: 12 runs with a random tie-breaker
+appended to the \sql{ORDER BY}, and one run for each of two other row orders). The same applies to a top-level
 \sql{ORDER BY} when both results are compared as lists. Such a witness separates the queries
 only under one tie-breaking, so it does not count as evidence. The pair keeps the status the
 bounded check gives it, and a pair that is not equivalent under $\Sigma$ is still passed to
@@ -148,9 +149,9 @@ Cost versus strength (RQ7, E6) & implication checked at bound 3 (exact without i
   (weight, strength); constant weakening for Algorithm~\ref{alg:strengthen}'s answer and
   up to five Pareto answers; repair step as in Section~\ref{sec:extra}.\\
 Candidate pools (RQ8, E4) & random samples of 600 pairs (seed 0) from LeetCode and from BIRD
-  with declared keys; $P_4$ adds to $P_1$ \sql{NOT NULL} and keys on every referenced column,
-  composite keys on each pair of columns of a table, inclusions between every ordered pair
-  of same-typed columns, and \sql{CHECK} atoms comparing every referenced integer column with
+  with declared keys; $P_4$ adds to $P_1$
+  composite keys on each pair of referenced columns of a table, inclusions between every ordered pair
+  of same-typed referenced columns, and \sql{CHECK} atoms comparing every referenced integer column with
   every query constant $k$ and $k\pm1$ (at most 12 constants; like $P_1$ and $P_2$, no
   \sql{CHECK}s on non-integer columns); $P_2$ grows from the
   separating instances (Section~\ref{sec:res-pools}), at most 200 rounds; 600\,s per task.\\
@@ -180,11 +181,11 @@ For LeetCode at $N=3$, whose first part had run before the fixes, the 2{,}546 ol
 lines were re-run. All numbers in the paper and in Part~IV are after the last fix.
 
 % =====================================================================
-\section{The fresh-solver fallback and the revision re-runs}\label{sec:setup-retry}
+\section{The fresh-solver fallback and its re-runs}\label{sec:setup-retry}
 % =====================================================================
 
 \paragraph{Why.} Each method keeps one incremental Z3 solver per bound and asks queries with
-selector assumptions. In the first version a few queries stalled on this solver although a
+selector assumptions. In a first run without a fallback (\emph{the plain-solver run}) a few queries stalled on this solver although a
 fresh solver with the same assertions answered them at once: on LeetCode pair 20630, the
 query $\{\UQ,\NN\}$ is unsatisfiable in 0.24\,s on a fresh solver and ran for more than 30\,s
 (300\,s in RQ2) on Algorithm~\ref{alg:relax}'s solver after its earlier queries. The stalls
@@ -246,20 +247,20 @@ strengthening pair that timed out (232, 250, 259) or took more than 10\,s (560, 
 644; strengthening 858, 1{,}158, 1{,}166).
 
 \paragraph{Minimum relaxation in RQ1.} The 140 LeetCode relaxation timeouts at $N=2$ of the
-first version were all in a final MaxSMT call that computed a minimum relaxation after the
+plain-solver run were all in a final MaxSMT call that computed a minimum relaxation after the
 enumeration (about 1\,s) had finished. That call is redundant, since the enumeration is
 complete for every relaxed pair and a minimum relaxation is a smallest minimal one (on all
-3{,}983 relaxed pairs of the first version the two agree in size), so RQ1 now takes the
+3{,}983 relaxed pairs of that run the two agree in size), so RQ1 now takes the
 smallest enumerated relaxation and calls MaxSMT only if the enumeration hits its limit of 64
 (never). The MaxSMT call is also erratic: on three of these pairs, rerun alone, it times out
 deterministically on a fresh optimizer, but finishes in 1--4\,s once the main solver's time
 limit has been set again before its queries, which the fallback does. MaxSMT remains a
 baseline in RQ2, where it runs alone.
 
-\paragraph{Merging.} A re-run record replaces the original one whatever its outcome,
-regressions included (\fpath{scripts/merge\_reruns.py}). Pairs whose $N=2$ relaxation status
+\paragraph{Merging.} A re-run record replaces the original one whatever its outcome (see
+\fpath{scripts/merge\_reruns.py}), regressions included. Pairs whose $N=2$ relaxation status
 changed enter or leave the RQ1 strengthening set and the RQ2 sets; the pairs that entered were
 run with the same settings (LeetCode: 84 newly relaxed, 17 newly non-equivalent; BIRD: 3 and
-3 newly relaxed). On every pair and method solved in both versions, the verdicts and answers
+3 newly relaxed). On every pair and method solved in both runs, the verdicts and answers
 agree (Section~\ref{sec:res-noretry}). The load average was logged every five minutes during
 the re-runs (35--145 on 64 cores).

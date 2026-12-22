@@ -1,7 +1,8 @@
 #!/bin/bash
 # SPDX-License-Identifier: MIT
 # Regenerate every summary in results/summaries/ from the result files in results/*.jsonl.gz.
-# usage: scripts/summarize_all.sh   (E9 also needs the benchmark files; see README, "Data")
+# usage: scripts/summarize_all.sh   (E9 also needs the benchmark files, see README, "Data":
+#   VERIEQL_DIR=... for Calcite and LeetCode, BIRD_DIR=... with bird_declared.jsonlines and bird_spotit.jsonlines)
 set -e
 cd "$(dirname "$0")/.."
 PY=${PYTHON:-python}
@@ -31,12 +32,17 @@ for c in declared spotit; do
   s $PY -W ignore scripts/summarize_e5.py $T/bird_${c}_prover.jsonl $T/bird_${c}_bounds_sample.jsonl > $O/bird_${c}_e5.txt
 done
 s $PY -W ignore scripts/realizable.py summarize results > $O/realizable.txt
+s $PY -W ignore scripts/summarize_admbound.py results > $O/admbound.txt
 s $PY -W ignore scripts/run_e3.py --summarize $T/e3.jsonl > $O/e3.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/leetcode_e4.jsonl $T/noretry/leetcode_strengthen.jsonl > $O/leetcode_e4.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/bird_declared_e4.jsonl $T/noretry/bird_declared_strengthen.jsonl > $O/bird_declared_e4.txt
 s $PY -W ignore scripts/summarize_relax.py $T/tpch_calcite_relax.jsonl > $O/tpch_relax.txt
-if [ -n "$LEETCODE_BENCH" ]; then
-  s $PY -W ignore scripts/summarize_e9.py "$LEETCODE_BENCH" $T/noretry/leetcode_relax.jsonl > $O/leetcode_e9.txt
+if [ -n "$VERIEQL_DIR" ] && [ -n "$BIRD_DIR" ]; then
+  B=$VERIEQL_DIR/benchmarks
+  for x in calcite:$B/calcite/calcite2 leetcode:$B/leetcode/leetcode \
+           bird_declared:$BIRD_DIR/bird_declared bird_spotit:$BIRD_DIR/bird_spotit; do
+    s $PY -W ignore scripts/summarize_e9.py "${x#*:}.jsonlines" $T/noretry/${x%%:*}_relax.jsonl
+  done > $O/e9_all.txt
 fi
 for f in $T/*_llm.jsonl; do [ -f "$f" ] && s $PY -W ignore scripts/run_llm.py --summarize "$f" > $O/$(basename "${f%.jsonl}").txt; done
 sed -i "s#$T/#results/#g" $O/*.txt

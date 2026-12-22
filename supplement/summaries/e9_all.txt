@@ -1,4 +1,4 @@
-# results/reval/calcite_relax.jsonl: 19 relaxed pairs at bound 2
+# results/noretry/calcite_relax.jsonl: 19 relaxed pairs at bound 2
   broken by dropping one declared constraint (confirmed witness): 13 (68.4%)
   only made illegal by one drop (MySQL 1055), not broken:         0 (0.0%)
   broken only by dropping two or more constraints together:       5 (26.3%)
@@ -12,7 +12,7 @@
         2  schema               EMP.SAL NOT NULL                                   231,280
         2  schema               PRIMARY KEY EMP(EMPNO)                             101,102
         1  schema               EMP.DEPTNO NOT NULL                                292
-# results/reval/leetcode_relax.jsonl: 3983 relaxed pairs at bound 2
+# results/noretry/leetcode_relax.jsonl: 3983 relaxed pairs at bound 2
   broken by dropping one declared constraint (confirmed witness): 2899 (72.8%)
   only made illegal by one drop (MySQL 1055), not broken:         936 (23.5%)
   broken only by dropping two or more constraints together:       81 (2.0%)
@@ -38,7 +38,7 @@
       105  1809.csv             PRIMARY KEY ADS(AD_ID)                             23423,23437,23442,23443,23444
       103  1468.csv             PRIMARY KEY SALARIES(COMPANY_ID, EMPLOYEE_ID)      17006,17008,17010,17014,17018
        93  1777.csv             PRIMARY KEY PRODUCTS(PRODUCT_ID, STORE)            21723,21725,21726,21729,21730
-# results/reval/bird_declared_relax.jsonl: 639 relaxed pairs at bound 2
+# results/noretry/bird_declared_relax.jsonl: 639 relaxed pairs at bound 2
   broken by dropping one declared constraint (confirmed witness): 623 (97.5%)
   only made illegal by one drop (MySQL 1055), not broken:         0 (0.0%)
   broken only by dropping two or more constraints together:       6 (0.9%)
@@ -63,7 +63,7 @@
         6  q1159                PRIMARY KEY LABORATORY(ID)                         8727,8728,8729,8730,8731
         6  q1159                PRIMARY KEY PATIENT(ID)                            8727,8728,8729,8730,8731
         6  q1214                PRIMARY KEY LABORATORY(ID)                         9167,9168,9169,9171,9172
-# results/reval/bird_spotit_relax.jsonl: 744 relaxed pairs at bound 2
+# results/noretry/bird_spotit_relax.jsonl: 744 relaxed pairs at bound 2
   broken by dropping one declared constraint (confirmed witness): 396 (53.2%)
   only made illegal by one drop (MySQL 1055), not broken:         0 (0.0%)
   broken only by dropping two or more constraints together:       341 (45.8%)

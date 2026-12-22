@@ -70,11 +70,11 @@ $w(\Delta)=|\Delta|$.
 \paragraph{Dialect dependence.}
 Three-valued logic for comparisons, \sql{IN}, \sql{NOT IN},
 \sql{EXISTS} and \sql{CHECK} follows the SQL standard in the dialects we
-consider, and the results of this note depend only on it. Two aspects
+consider, and our results depend only on it. Two aspects
 vary. First, whether \sql{UNIQUE} treats \sql{NULL}s as distinct, which
 Definition~\ref{def:atoms} separates into $\UQ$ and $\UQ_=$. Second,
 which expressions raise errors: PostgreSQL raises an error in all three
-cases listed in Definition~\ref{def:outcomes}, whereas SQLite 3.45.1
+cases listed in Definition~\ref{def:outcomes}, whereas SQLite 3.53.4
 returns \sql{NULL} for a division by zero, converts \sql{'abc'} to $0$
 and \sql{'12abc'} to $12$ in a cast to \sql{INTEGER}, and returns the
 first row of a scalar subquery with several rows
@@ -296,7 +296,8 @@ if $M\ge M^\star$.
 $\Inst_N(\Sch,\Gamma)\subseteq\Inst(\Sch,\Gamma)$, so a separating instance in
 $\Inst_N(\Sch,\Gamma)$ is a separating instance in $\Inst(\Sch,\Gamma)$, and
 unbounded sufficiency implies sufficiency at bound $N$.
-(b) $\Inst_N(\Sch,\Gamma)\subseteq\Inst_{N'}(S,\Gamma)$.
+(b) $\Inst_N(\Sch,\Gamma)\subseteq\Inst_{N'}(\Sch,\Gamma)$ for $N\le N'$, so sufficiency at bound $N'$
+implies sufficiency at bound $N$; the admissibility bound $M$ is the same on both sides.
 (c) $m(\Delta)$ is well defined because a result-admissible constraint
 set has a finite witness, and $\Wfam$ is finite. An element $\Delta\in\Wfam$
 lies in $\Wfam_M$ iff $m(\Delta)\le M$.
@@ -395,7 +396,8 @@ proxy for the weakest assumption.
 
 \begin{definition}[Semantic minimality]\label{def:semmin}
 $\Gamma$ is \emph{weaker} than $\Gamma'$, written $\Gamma\preceq\Gamma'$,
-if $\Inst(\Sch,\Gamma')\subseteq\Inst(\Sch,\Gamma)$. For a constraint language
+if $\Inst(\Sch,\Gamma')\subseteq\Inst(\Sch,\Gamma)$, and \emph{strictly weaker},
+written $\Gamma\prec\Gamma'$, if the inclusion is strict. For a constraint language
 $L$, a sufficient set $\Delta$ is \emph{semantically minimal in $L$} if
 there is no sufficient set $\Delta'$ of $L$-constraints with
 $\Sigma\cup\Delta'\prec\Sigma\cup\Delta$.
@@ -441,7 +443,7 @@ criteria conflict.
 
 \begin{remark}[General edits]\label{rem:general}
 Mixing additions, removals and parameter changes under a cost function is
-a natural generalization. This note treats only constant weakening
+a natural generalization. We treat only constant weakening
 (Section~\ref{sec:semantic}); the general problem is left to future work.
 \end{remark}
 
@@ -459,8 +461,9 @@ space must respect this.
 A constraint set $\Gamma$ is \emph{realizable} if, for every
 $\IND(R[X]\subseteq S[Y])\in\Gamma$, $\Gamma$ also contains $\UQ(S,Y)$
 or $\UQ_=(S,Y)$ (a \emph{uniqueness atom on $S[Y]$}). For a realizable
-$\Sigma$, a relaxation $\nabla$ is realizable if $\Sigma\setminus\nabla$
-is, and a strengthening $\Delta$ is realizable if $\Sigma\cup\Delta$ is.
+$\Sigma$, a set $\nabla\subseteq\Sigma$ (in particular a relaxation) is
+realizable if $\Sigma\setminus\nabla$ is, and a strengthening $\Delta$ is
+realizable if $\Sigma\cup\Delta$ is.
 For $\nabla\subseteq\Sigma$ let
 \[
   \cl_\Sigma(\nabla)=\nabla\cup\{\IND(R[X]\subseteq S[Y])\in\Sigma :
@@ -470,8 +473,8 @@ For $\nabla\subseteq\Sigma$ let
 
 \begin{lemma}[Realizable closure]\label{lem:closure}
 Let $\Sigma$ be realizable and $\nabla\subseteq\nabla'\subseteq\Sigma$.
-(a) $\cl_\Sigma(\nabla)$ is a realizable relaxation set, i.e.,
-$\Sigma\setminus\cl_\Sigma(\nabla)$ is realizable;
+(a) $\cl_\Sigma(\nabla)$ is realizable, i.e.,
+$\Sigma\setminus\cl_\Sigma(\nabla)$ is a realizable constraint set;
 (b) $\cl_\Sigma(\nabla)\subseteq\cl_\Sigma(\nabla')$;
 (c) if $\nabla'$ is realizable, then $\cl_\Sigma(\nabla)\subseteq\nabla'$.
 Hence $\cl_\Sigma(\nabla)$ is the least realizable superset of $\nabla$,
@@ -483,8 +486,9 @@ and $\nabla$ is realizable iff $\cl_\Sigma(\nabla)=\nabla$.
 was not added by the closure, so $\Sigma\setminus\nabla$ contains a
 uniqueness atom on its target; that atom is not an inclusion atom, so it
 also remains in $\Sigma\setminus\cl_\Sigma(\nabla)$.
-(b) $\Sigma\setminus\nabla'\subseteq\Sigma\setminus\nabla$, so every
-inclusion atom added for $\nabla$ is also added for $\nabla'$.
+(b) $\nabla\subseteq\nabla'\subseteq\cl_\Sigma(\nabla')$, and
+$\Sigma\setminus\nabla'\subseteq\Sigma\setminus\nabla$, so the condition
+that adds an inclusion atom for $\nabla$ also holds for $\nabla'$.
 (c) Let $\iota\in\cl_\Sigma(\nabla)\setminus\nabla$ be an inclusion atom
 with target $S[Y]$. Then $\Sigma\setminus\nabla$, and hence its subset
 $\Sigma\setminus\nabla'$, contains no uniqueness atom on $S[Y]$; since
@@ -492,6 +496,16 @@ $\Sigma\setminus\nabla'$ is realizable, $\iota\notin\Sigma\setminus\nabla'$,
 i.e., $\iota\in\nabla'$. The final statements follow from (a), (c) and
 $\nabla\subseteq\cl_\Sigma(\nabla)$.
 \end{proof}
+
+\begin{remark}[A declared foreign key without a key]\label{rem:unkeyed}
+Some benchmark schemas declare a foreign key whose target has no uniqueness
+atom in $\Sigma$, so $\Sigma$ itself is not realizable. We then leave such an
+inclusion atom as declared: it is exempt from Definition~\ref{def:realizable},
+and the closure adds an inclusion atom only if $\Sigma$ contains a uniqueness
+atom on its target and $\Sigma\setminus\nabla$ does not.
+Lemma~\ref{lem:closure} and the results below hold unchanged, since their
+proofs then treat the exempt atoms like $\NN$ or $\CHK$ atoms.
+\end{remark}
 
 For strengthening, realizability of $\Sigma\cup\Delta$ is the requirement
 that $\Delta$ contain a uniqueness atom on $S[Y]$ whenever it contains an
@@ -746,6 +760,10 @@ is realizable.
   $\cl_\Sigma(\viol_\Sigma(D))$ over separating instances $D$.
 \item[(c)] The minimum size of a realizable relaxation is
   $\min\{|\cl_\Sigma(\viol_\Sigma(D))| : D \text{ separating}\}$.
+\item[(d)] The minimal realizable relaxations are also exactly the
+  inclusion-minimal members of
+  $\{\cl_\Sigma(\nabla) : \nabla \text{ a minimal relaxation}\}$, so they can
+  be computed from the minimal relaxations without further solver calls.
 \end{enumerate}
 \end{proposition}
 
@@ -759,7 +777,20 @@ separating $D$ (Proposition~\ref{prop:viol}(a)), hence
 $\cl_\Sigma(\viol_\Sigma(D))$ (Lemma~\ref{lem:closure}(c)). The minimal
 elements of the two families therefore coincide.
 (c) follows from (b).
+(d) Let $\mathcal A$ be the family in (b) and $\mathcal A'$ the one in (d).
+By Proposition~\ref{prop:viol}(b), every minimal relaxation is
+$\viol_\Sigma(D)$ for some separating $D$, so $\mathcal A'\subseteq\mathcal A$.
+Conversely, every $\viol_\Sigma(D)$ of a separating $D$ is a relaxation and
+contains a minimal one $\nabla$, and
+$\cl_\Sigma(\nabla)\subseteq\cl_\Sigma(\viol_\Sigma(D))$ by
+Lemma~\ref{lem:closure}(b). So every member of $\mathcal A$ contains a member
+of $\mathcal A'\subseteq\mathcal A$, and the two families have the same
+minimal members.
 \end{proof}
+
+Propositions~\ref{prop:viol} and~\ref{prop:realizable-relax} also hold at a
+bound $N$, with the same proofs, if only separating instances with at most $N$
+tuples per relation are considered.
 
 \begin{corollary}\label{cor:relax-easy}
 In the family of Theorem~\ref{thm:setcover}, let $\Sigma=\{c_i:i\in I\}$
@@ -884,7 +915,8 @@ can be guessed and checked in polynomial time.
 \begin{corollary}\label{cor:relax-approx}
 On the instances of Theorem~\ref{thm:relax-hard}, minimum relaxation can
 be approximated within a factor $O(\sqrt{\log n})$ in polynomial
-time~\cite{agarwal2005}, and, assuming the Unique Games Conjecture, no
+time~\cite{agarwal2005}, where $n$ is the number of columns of $X$ (the number
+of variables of $F$), and, assuming the Unique Games Conjecture, no
 polynomial-time algorithm approximates it within any constant
 factor~\cite{khot2002}.
 \end{corollary}
@@ -1178,8 +1210,58 @@ an atom $u\notin S$, which was rejected by the test, and the first case
 applies to $u$.
 \end{proof}
 
-To enumerate all minimal relaxations use MARCO~\cite{liffiton2016}; for a
-minimum one use partial MaxSMT or, equivalently by
+\paragraph{All minimal relaxations.} \tool{} enumerates them with blocking
+clauses, in the style of MARCO~\cite{liffiton2016} but without its MUS
+side. Start with $\mathcal R=\emptyset$ and repeat:
+\begin{enumerate}
+\item[(1)] Ask for a model of $H$ and the clauses
+  $\bigvee_{c\in\nabla}s_c$ for all $\nabla\in\mathcal R$, over the selector
+  literals $s_c$ of $\Sigma$. If there is none, stop and return $\mathcal R$.
+\item[(2)] Let $S$ be the set of constraints of $\Sigma$ that the instance
+  decoded from the model satisfies. For each $c\in\Sigma\setminus S$ in turn,
+  add $c$ to $S$ if $H\wedge\Enc_N(S\cup\{c\})$ is satisfiable.
+\item[(3)] Add $\Sigma\setminus S$ to $\mathcal R$, with the last model as its
+  witness.
+\end{enumerate}
+
+\begin{proposition}[Enumeration of minimal relaxations]\label{prop:mcs-enum}
+Assume Assumptions~\ref{asm:det} and~\ref{asm:enc} and $Q_1\equiv^N_\Sigma Q_2$.
+The procedure terminates, every set it adds to $\mathcal R$ is a minimal
+relaxation at bound $N$ that was not in $\mathcal R$ before, and on termination
+$\mathcal R$ contains every minimal relaxation at bound $N$.
+\end{proposition}
+
+\begin{proof}
+\emph{Soundness.} After step (1), $H\wedge\Enc_N(S)$ is satisfiable, and step
+(2) preserves this. As in the proof of Proposition~\ref{prop:mcs-alg}(a), the
+final $S$ is a maximal satisfiable subset, so $\nabla=\Sigma\setminus S$ is a
+minimal relaxation, and the last model satisfies every constraint in $S$. Since
+$Q_1\equiv^N_\Sigma Q_2$, $\nabla\ne\emptyset$, so its blocking clause is not
+empty.
+\emph{Novelty.} The model of step (1) sets some $s_c$ with $c\in\nabla'$ to true
+for every $\nabla'\in\mathcal R$. Then $\Enc_N(c)$ holds, so the instance
+satisfies $c$ and $c\in S$. Step (2) only enlarges $S$, so
+$\nabla'\not\subseteq\Sigma\setminus S$, and in particular
+$\Sigma\setminus S\ne\nabla'$.
+\emph{Termination and completeness.} $\Sigma$ has finitely many subsets, so by
+novelty the procedure stops. Suppose a minimal relaxation $\nabla$ were missing
+from $\mathcal R$ when it does. For every $\nabla'\in\mathcal R$, minimality of
+$\nabla$ and $\nabla\ne\nabla'$ give $\nabla'\not\subseteq\nabla$, so
+$\Sigma\setminus\nabla$ contains some $c\in\nabla'$. A model of
+$H\wedge\Enc_N(\Sigma\setminus\nabla)$ with $s_c$ true exactly for
+$c\in\Sigma\setminus\nabla$ then satisfies $H$ and all blocking clauses, so step
+(1) would not have stopped.
+\end{proof}
+
+For realizable relaxations, add the clauses of Section~\ref{sec:reduction}
+(\emph{Realizable edits}) in step (1), drop from the initial $S$ every inclusion
+atom without a uniqueness atom on its target in $S$, and let step (2) skip such
+an atom until one is added, repeating its pass until $S$ no longer changes. The
+proof is the same, with maximality taken among realizable sets as in
+Proposition~\ref{prop:mcs-alg}(b). Alternatively, apply
+Proposition~\ref{prop:realizable-relax}(d) to the output of the plain procedure.
+
+For a minimum relaxation use partial MaxSMT or, equivalently by
 Proposition~\ref{prop:viol}, search for a separating instance violating
 the fewest constraints (by Proposition~\ref{prop:realizable-relax}, the
 fewest after closure for realizable relaxations).
@@ -1192,7 +1274,8 @@ Writing $K_D=\{c\in\Cpool : D\not\models c\}$ (the \emph{kill set} of
 $D$), a set $\Delta$ excludes $D$ iff $\Delta\cap K_D\ne\emptyset$.
 Algorithm~\ref{alg:strengthen} alternates between a hitting-set solver and
 the equivalence checker, in the style of example-driven precondition
-inference~\cite{menendez2017,padhi2016} and implicit hitting
+inference~\cite{menendez2017,padhi2016}, counterexample-guided
+synthesis~\cite{solar2006} and implicit hitting
 sets~\cite{moreno2013}. Its oracles are specified as follows.
 
 \begin{assumption}[Oracles]\label{asm:oracles}
@@ -1213,7 +1296,10 @@ Algorithm~\ref{alg:strengthen} checks result-admissibility within a
 separate, fixed bound $M$ rather than within the current verification
 bound, so blocked sets never have to be reset. Admissibility checks do not
 involve $\Diff$ and are typically cheaper than equivalence checks, so $M$
-can be chosen larger than $N_{\max}$.
+can be chosen larger than $N_{\max}$. The experiments use $N_0=1$ and
+$N_{\max}=M=2$, and run \textsc{UnboundedProve} once, after the loop, on the
+answer at $N_{\max}$; Section~\ref{sec:impl-qed} shows that this can change the
+label of the answer but not its weight.
 
 \begin{algorithm}[t]
 \caption{$\textsc{Strengthen}(Q_1,Q_2,\Sigma,\Cpool,w,N_0,N_{\max},M)$}
@@ -1465,7 +1551,8 @@ For integers $t$, let $c_t=\CHK(R,x>t)$. Then
 (b) if $\Sigma\cup\Delta\cup\{c_t\}$ is sufficient, so is
 $\Sigma\cup\Delta\cup\{c_{t''}\}$ for every $t''\ge t$, and
 result-admissibility is preserved when $t$ decreases; and
-(c) if $c_U$ is sufficient and $c_L$ is not, binary search over $[L,U]$
+(c) call $c_t$ sufficient if $\Sigma\cup\Delta\cup\{c_t\}$ is; if $c_U$ is
+sufficient and $c_L$ is not, binary search over $[L,U]$
 finds $t^*=\min\{t\in[L,U] : c_t \text{ sufficient}\}$ with
 $\lceil\log_2(U-L)\rceil$ oracle calls, and $c_{t^*}$ is the weakest
 sufficient member of the family within $[L,U]$.
@@ -1473,7 +1560,11 @@ sufficient member of the family within $[L,U]$.
 
 \begin{proof}
 (a) For non-null $x$, $x>t$ implies $x>t'$; a \sql{NULL} passes both checks.
-(b) follows from (a), Lemma~\ref{lem:mono} and Proposition~\ref{prop:adm}(a).
+(b) By (a), $\Inst(\Sch,\Sigma\cup\Delta\cup\{c_{t''}\})\subseteq
+\Inst(\Sch,\Sigma\cup\Delta\cup\{c_t\})$ for $t''\ge t$. The queries agree on
+every instance of the larger set, hence on every instance of the smaller one,
+and an instance that witnesses result-admissibility for $t''$ also witnesses it
+for $t$.
 (c) By (b), sufficiency is a monotone predicate of $t$, so the sufficient
 values in $[L,U]$ form an interval $[t^*,U]$ and binary search applies;
 weakest follows from (a).
@@ -1481,8 +1572,7 @@ weakest follows from (a).
 
 Analogous implications (e.g., $\UQ(R,X)\Rightarrow\UQ(R,X')$ for
 $X\subseteq X'$, since two tuples agreeing on all of $X'$ with non-null
-values agree on $X$) form a small lattice used to compare solutions
-semantically.
+values agree on $X$) hold for the other atoms.
 
 \paragraph{Choosing among minimal answers.}
 Cost and semantic strength can conflict (Example~\ref{ex:objective}). A
@@ -1490,11 +1580,13 @@ lexicographic order that minimizes cost first would discard the weakest
 answer of that example, and semantic strength alone is only a partial
 order. We therefore minimize $w$ in the search and report, among the
 minimal answers enumerated by Algorithm~\ref{alg:enum}, those that are
-Pareto-optimal for the pair $(w,\preceq)$. Because deciding $\preceq$ is an
-implication problem, and undecidable for FDs and INDs
-together~\cite{chandra1985,mitchell1983}, the comparison uses the sound
-implication rules above; pairs they cannot order are reported as
-incomparable.
+Pareto-optimal for the pair $(w,\preceq)$. Deciding $\preceq$ is an
+implication problem, which is undecidable for FDs and INDs
+together~\cite{chandra1985,mitchell1983}. The evaluation therefore decides,
+with the SMT solver and modulo $\Sigma$, whether one answer implies the other on
+all instances with at most three tuples per relation. This is exact for sets
+without inclusion atoms (Proposition~\ref{prop:imp-exact}) and bounded
+otherwise; two answers are \emph{incomparable} if neither implies the other.
 
 \subsection{Enumerating all minimal answers}\label{sec:enum}
 

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""k* statistics for the strengthening pairs (review response, admissibility bound M).
+"""k* statistics for the strengthening pairs (admissibility bound M; supplement, Part IV).
 
 k* is the largest number of occurrences of one relation in the FROM clause of one
 SELECT block (Lemma adm-small). Reported per pair as the max over both queries.

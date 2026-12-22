@@ -1,0 +1,15 @@
+# leetcode: 176 pairs without an admissible answer at M = 2
+  M = 3: {'no_admissible_answer': 173, 'timeout': 2, 'pool_insufficient': 1}
+  M = 4: {'no_admissible_answer': 173, 'timeout': 3}
+  whole pool: {'sufficient': 174, 'insufficient': 2}
+  strengthened pairs with a blocked set: 1161; solved at M = 3: 1148; cost of Algorithm 2 changed: 0; enumeration complete in both: 1048, answer sets changed: 0
+# bird_declared: 197 pairs without an admissible answer at M = 2
+  M = 3: {'no_admissible_answer': 175, 'timeout': 21, 'pool_insufficient': 1}
+  M = 4: {'no_admissible_answer': 156, 'timeout': 40, 'pool_insufficient': 1}
+  whole pool: {'sufficient': 194, 'insufficient': 3}
+  strengthened pairs with a blocked set: 327; solved at M = 3: 289; cost of Algorithm 2 changed: 0; enumeration complete in both: 204, answer sets changed: 0
+# bird_spotit: 208 pairs without an admissible answer at M = 2
+  M = 3: {'no_admissible_answer': 173, 'timeout': 34, 'pool_insufficient': 1}
+  M = 4: {'no_admissible_answer': 153, 'timeout': 53, 'pool_insufficient': 2}
+  whole pool: {'sufficient': 201, 'insufficient': 7}
+  strengthened pairs with a blocked set: 436; solved at M = 3: 404; cost of Algorithm 2 changed: 0; enumeration complete in both: 284, answer sets changed: 0

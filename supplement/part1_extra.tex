@@ -10,8 +10,8 @@ result (RQ5).
 
 \subsection{Implication between answers}
 
-For sets of atoms $P$ and $C$ over a schema $S$, write $P\models C$ if every instance of
-$S$ that satisfies $P$ satisfies $C$, and $P\models_k C$ if this holds for every instance
+For sets of atoms $P$ and $C$ over the schema $\Sch$, write $P\models C$ if every instance of
+$\Sch$ that satisfies $P$ satisfies $C$, and $P\models_k C$ if this holds for every instance
 with at most $k$ rows per relation. An atom is \emph{hereditary} if every sub-instance
 (a subset of the rows of every relation) of an instance that satisfies it satisfies it
 too.
@@ -96,13 +96,19 @@ Each of the following preserves the result of a query block on every instance.
   \[o\sql{ IS NOT NULL AND }o\sql{ IN (SELECT }i\sql{ FROM }F\sql{ WHERE }p\sql{ AND }i\sql{ IS NOT NULL)},\]
   \sql{NOT EXISTS} by $o\sql{ IS NULL OR }o\sql{ NOT IN (\dots)}$ with the same subquery, and an
   uncorrelated \sql{EXISTS (SELECT}\dots\sql{ FROM }$F$\sql{ WHERE }$p$\sql{)} by
-  \sql{1 IN (SELECT 1 FROM }$F$\sql{ WHERE }$p$\sql{)}.
+  \sql{1 IN (SELECT 1 FROM }$F$\sql{ WHERE }$p$\sql{)}. The subquery has only \sql{SELECT},
+  \sql{FROM} and \sql{WHERE} clauses, its select list contains only columns, constants or \sql{*},
+  and $p$ contains no subquery.
+\item (\texttt{nullsafe\_eq}) Spell MySQL's \sql{a <=> b} as \sql{a IS NOT DISTINCT FROM b}, and
+  \sql{a IS NOT DISTINCT FROM NULL} and \sql{a IS DISTINCT FROM NULL} as \sql{a IS NULL} and
+  \sql{a IS NOT NULL} (\sql{NULL} as the left operand is reported unsupported).
 \end{enumerate}
 \end{lemma}
 
 \begin{proof}
-(1) An aggregate without \sql{GROUP BY} returns exactly one row; ordering one row and
-keeping at least one row of it changes nothing.
+(1) An aggregating block without \sql{GROUP BY} returns at most one row (exactly one, unless a
+\sql{HAVING} clause rejects it); ordering at most one row and keeping the first $n\ge1$ of them
+changes nothing.
 (2) In an aggregating block, an \sql{ORDER BY} key and a \sql{SELECT} item with the same
 aggregate expression have the same value on every group, and an output alias in
 \sql{ORDER BY} denotes the value of its item.
@@ -111,12 +117,16 @@ which in a block without aggregation is the item's expression evaluated on the r
 expression has the same value on the same row, so the sort keys, and hence every legal
 order, coincide. Under \sql{DISTINCT}, SQL requires an \sql{ORDER BY} expression to occur
 in the select list, which it does.
-(4) The subquery of the \sql{IN} form contains no \sql{NULL}, so for a non-null $o$ the
+(4) The select list has no aggregate, so the \sql{EXISTS} subquery returns a row iff some row of
+$F$ satisfies its \sql{WHERE} condition. The subquery of the \sql{IN} form contains no \sql{NULL}, so for a non-null $o$ the
 \sql{IN} test is TRUE or FALSE, and it is TRUE iff some row of $F$ satisfies $p$ and
 $i=o$, which is the \sql{EXISTS} condition. For a \sql{NULL} $o$, $i=o$ is never TRUE, so
 \sql{EXISTS} is FALSE, as is the rewritten conjunction; \sql{NOT EXISTS} is TRUE, as is
 the rewritten disjunction. Both sides are two-valued, so the equivalence holds in every
 context, including under \sql{NOT}. The uncorrelated case is immediate.
+(5) \sql{<=>} and \sql{IS NOT DISTINCT FROM} both return TRUE if the operands are equal or both
+\sql{NULL}, and FALSE otherwise. If one operand is the constant \sql{NULL}, the result is TRUE iff
+the other operand is \sql{NULL}, which is \sql{IS NULL}; \sql{IS DISTINCT FROM} is the negation.
 \end{proof}
 
 Queries outside these fragments are not rewritten; constructs whose encoding we found to

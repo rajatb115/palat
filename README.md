@@ -28,7 +28,7 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |
-| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, and `noretry/`: the RQ1/RQ2 files of the run without the fresh-solver fallback (first version; RQ3--RQ8 use their answers) |
+| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, `admbound/` (reruns at larger admissibility bounds), and `noretry/`: the RQ1/RQ2 files of the run without the fresh-solver fallback (RQ3--RQ8 use their answers) |
 | `supplement/` | supplemental material: full proofs, detailed results, experiment settings |
 
 ## Setup
@@ -99,13 +99,13 @@ up to 10 s, then resumed); the N = 3 run and RQ3--RQ8 do not, except that RQ3 (`
 | RQ6 constraints and rewrites | `python scripts/summarize_e9.py BENCH RELAX`; TPC-H: `tools/tpch/` then `run_relax_benchmark.py data/tpch/tpch_calcite.jsonlines ... --dbms postgres` | `results/tpch_calcite_relax.jsonl.gz` |
 | RQ7 cost versus strength, repair | `python scripts/run_e6.py BENCH STRENGTHEN out.jsonl`; `python scripts/run_refine.py BENCH STRENGTHEN out.jsonl` | `results/*_e6.jsonl.gz`, `*_refine.jsonl.gz` |
 | RQ8 candidate pools | `python scripts/run_e4.py BENCH RELAX out.jsonl --sample 600 --seed 0` | `results/*_e4.jsonl.gz` |
-| Revision re-runs | the first version ran without `--fresh-retry`; the pairs it can change were re-run and merged by `python scripts/merge_reruns.py` (rules in its docstring; it reads the first-version files and the re-run records, which are kept outside the artifact) | `results/*.jsonl.gz`, `results/noretry/` |
-| Admissibility bound (supplement) | `python scripts/kstar_stats.py BENCH STRENGTHEN`; `python scripts/pool_check.py BENCH out.jsonl --only @LINES`; `run_strengthen_benchmark.py ... --adm-bound 3` (and 4) on the pairs without an admissible answer | supplement, Part IV |
+| Fresh-solver fallback re-runs | the plain-solver run (`results/noretry/`) had no `--fresh-retry`; the pairs it can change were re-run and merged by `python scripts/merge_reruns.py` (rules in its docstring; it reads the plain-solver files and the re-run records, which are kept outside the artifact) | `results/*.jsonl.gz`, `results/noretry/` |
+| Admissibility bound (supplement) | `python scripts/kstar_stats.py BENCH STRENGTHEN`; `python scripts/pool_check.py BENCH out.jsonl --only @LINES`; `run_strengthen_benchmark.py ... --adm-bound 3` (and 4) on the pairs without an admissible answer; `python scripts/summarize_admbound.py` | `results/admbound/*.jsonl.gz` |
 | Paper numbers (RQ1, RQ2) | `python scripts/paper_numbers.py RESULTS_DIR [N3_RELAX]` | — |
 | RQ2/RQ8 LLM baselines | `python scripts/run_llm.py BENCH STRENGTHEN out.jsonl --url URL --model NAME --only @results/llm_lines_leetcode.txt` | `results/*_llm.jsonl.gz` |
 
 `scripts/summarize_all.sh` regenerates `results/summaries/` from the result files
-(`LEETCODE_BENCH=... ` adds the E9 summary).
+(`VERIEQL_DIR=... BIRD_DIR=...` adds the E9 summary).
 
 ## Result records
 

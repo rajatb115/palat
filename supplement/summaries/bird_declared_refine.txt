@@ -1,13 +1,13 @@
-# results/bird_declared_refine.jsonl: 1819 strengthened pairs; status {'ok': 1819}
-  pairs with two or more answers of the minimum weight: 1412 (77.6%); all of them enumerated: 1328 (94.1%)
-  tie-break by strength replaced Algorithm 2's answer: 644 (35.4%) (of the pairs with several: 644 (45.6%))
-  refined answers with a CHECK threshold: 254; a threshold moved: 11 (4.3%)
-    distance moved: {'1': 9, '2-9': 1, '>=10': 1}
-  refined answer differs from Algorithm 2's: 652 (35.8%)
-  cost: seconds median 0.13, 90th percentile 0.747; implication checks median 12 (pairs with several answers)
-    e.g. 17x  ['UQ=(ATOM.MOLECULE_ID)'] -> ['UQ(ATOM.MOLECULE_ID)']
-    e.g. 13x  ['UQ=(RACES.NAME)'] -> ['UQ(RACES.NAME)']
-    e.g. 12x  ['UQ=(HERO_POWER.HERO_ID)'] -> ['UQ(HERO_POWER.HERO_ID)']
-    e.g. 8x  ['UQ=(SET_TRANSLATIONS.SETCODE)'] -> ['UQ(SET_TRANSLATIONS.SETCODE)']
-    e.g. 8x  ['UQ=(POSTS.OWNERUSERID)'] -> ['UQ(POSTS.OWNERUSERID)']
-  E6 "needlessly strong" pairs: 620; tie-break replaced the answer in 620 (100.0%)
+# results/bird_declared_refine.jsonl: 1861 strengthened pairs; status {'ok': 1861}
+  pairs with two or more answers of the minimum weight: 1452 (78.0%); all of them enumerated: 1366 (94.1%)
+  tie-break by strength replaced Algorithm 2's answer: 672 (36.1%) (of the pairs with several: 672 (46.3%))
+  refined answers with a CHECK threshold: 261; a threshold moved: 14 (5.4%)
+    distance moved: {'1': 8, '2-9': 6}
+  refined answer differs from Algorithm 2's: 683 (36.7%)
+  cost: seconds median 0.093, 90th percentile 0.478; implication checks median 12 (pairs with several answers)
+    e.g. 11x  ['UQ=(RACES.NAME)'] -> ['UQ(RACES.NAME)']
+    e.g. 10x  ['UQ=(CARDS.NAME)'] -> ['UQ(CARDS.NAME)']
+    e.g. 10x  ['UQ=(POSTS.OWNERUSERID)'] -> ['UQ(POSTS.OWNERUSERID)']
+    e.g. 10x  ['UQ=(RESULTS.DRIVERID)'] -> ['UQ(RESULTS.DRIVERID)']
+    e.g. 10x  ['UQ=(PLAYER.PLAYER_API_ID)'] -> ['UQ(PLAYER.PLAYER_API_ID)']
+  E6 "needlessly strong" pairs: 649; tie-break replaced the answer in 649 (100.0%)

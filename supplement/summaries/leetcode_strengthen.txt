@@ -1,12 +1,12 @@
 # results/leetcode_strengthen.jsonl: 5614 pairs
-  strengthened               3972
-  pool_insufficient          1218
-  timeout                     251
-  no_admissible_answer        173
-  strengthened pairs: 3972; answers per pair: median 1.0, max 20; hit limit: 315
-  answer sizes: {1: 3115, 2: 3745, 3: 1212, 4: 2274, 5: 2712, 6: 130, 7: 24}; Algorithm 2 answer sizes: {1: 2408, 2: 1179, 3: 78, 4: 262, 5: 36, 6: 9}
-  answers containing kind: {'NN': 10542, 'IND': 5436, 'CHK': 3213, 'UQ=': 2135, 'UQ': 2019}
-  kind combinations (all answers): {'NN': 3620, 'IND+NN': 2343, 'CHK': 1909, 'IND+NN+UQ=': 1442, 'IND+NN+UQ': 1388, 'CHK+NN': 1093, 'UQ=': 295, 'NN+UQ': 270, 'UQ': 206, 'NN+UQ=': 193}
-  kind combinations (cheapest answer): {'NN': 3145, 'IND+NN': 321, 'UQ=': 164, 'CHK': 82, 'NN+UQ=': 70, 'UQ': 62, 'NN+UQ': 49, 'CHK+NN': 40, 'IND': 32, 'UQ+UQ=': 4}
-  pool size: median 11.0; kill sets: median 3.0; blocked (inadmissible): total 5127
-  time per pair (s): median 1.69, max 593.6
+  strengthened               3968
+  pool_insufficient          1216
+  timeout                     256
+  no_admissible_answer        174
+  strengthened pairs: 3968; answers per pair: median 1.0, max 20; hit limit: 315
+  answer sizes: {1: 3115, 2: 3742, 3: 1212, 4: 2276, 5: 2712, 6: 130, 7: 24}; Algorithm 2 answer sizes: {1: 2408, 2: 1175, 3: 78, 4: 262, 5: 36, 6: 9}
+  answers containing kind: {'NN': 10531, 'IND': 5440, 'CHK': 3211, 'UQ=': 2201, 'UQ': 1963}
+  kind combinations (all answers): {'NN': 3616, 'IND+NN': 2343, 'CHK': 1917, 'IND+NN+UQ=': 1499, 'IND+NN+UQ': 1332, 'CHK+NN': 1081, 'UQ=': 295, 'NN+UQ': 268, 'UQ': 206, 'NN+UQ=': 196}
+  kind combinations (cheapest answer): {'NN': 3165, 'IND+NN': 298, 'UQ=': 159, 'CHK': 82, 'UQ': 67, 'NN+UQ=': 63, 'NN+UQ': 55, 'CHK+NN': 40, 'IND': 32, 'UQ+UQ=': 4}
+  pool size: median 11.0; kill sets: median 3.0; blocked (inadmissible): total 5190
+  time per pair (s): median 5.24, max 597.6

@@ -8,4 +8,4 @@
   kind combinations (all answers): {'UQ=': 2, 'UQ': 2}
   kind combinations (cheapest answer): {'UQ=': 1}
   pool size: median 8; kill sets: median 1; blocked (inadmissible): total 0
-  time per pair (s): median 1.88, max 2.1
+  time per pair (s): median 1.68, max 2.4

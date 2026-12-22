@@ -1,4 +1,4 @@
-"""Bounded exhaustive checks for the results added in revision 3 (standard library only).
+"""Bounded exhaustive checks of Part I's examples and algorithms (standard library only).
 
 Queries and CHECK predicates run in SQLite; NN, UQ, UQ= and IND are evaluated in Python
 with the semantics of Definition 1. Evidence within the stated bounds, not proof.

@@ -54,7 +54,7 @@ w = out.append
 # ---------------------------------------------------------------- relaxation
 w('\\section{Relaxation (RQ1)}\\label{sec:res-relax}\n')
 w('Status of every pair under its declared constraints $\\Sigma$, per benchmark and bound. '
-  '``Relaxed'' means equivalent under $\\Sigma$ but not without it. Witness validation is '
+  '``Relaxed\'\' means equivalent under $\\Sigma$ but not without it. Witness validation is '
   'counted per witness (non-equivalence witnesses of \\textsf{neq} pairs; one witness per '
   'minimal relaxation of relaxed pairs).\n')
 cols = [('Calcite', 'calcite_relax', b) for b in (1, 2, 3)] + \
@@ -223,12 +223,19 @@ for lab, b in [('Calcite', 'calcite_prover'), ('LeetCode', 'leetcode_prover'), (
           f'{n(len(xs) - main)}\\\\')
     w('\\midrule' if b != 'bird_spotit_prover' else '')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
-w('\\paragraph{Bound sensitivity.} Bounded ``equivalent\'\' answers rechecked at larger bounds: '
-  'a refutation needs a DBMS-confirmed witness.\n')
+nc = {b: sum(sum(r['kind'] in ('neg_sigma', 'neg_mcs') for r in load(f'{b}_prover')) for b in bs)
+      for b, bs in (('LeetCode', ('leetcode',)), ('BIRD', ('bird_declared', 'bird_spotit')))}
+w('\\noindent Three \\texttt{neg\\_sigma} cases (one LeetCode pair and two BIRD pairs with the declared keys) had '
+  'witnesses that a later revalidation classified as nondeterministic; QED reports all three as unsupported '
+  '(\\sql{COUNT} over a possibly \\sql{NULL} column). They are the difference between the '
+  f'{n(nc["LeetCode"])} LeetCode and {n(nc["BIRD"])} BIRD calibration cases and the 10{{,}}577 and 8{{,}}406 '
+  'confirmed witnesses of RQ5.\n')
+w('\\paragraph{Bound sensitivity.} Bounded ``equivalent\'\' answers rechecked at the bounds $N=3$ and $N=4$ '
+  '(two checks per answer; Calcite pair 144 is left out here too): a refutation needs a DBMS-confirmed witness.\n')
 w('\\begin{center}\\small\\begin{tabular}{@{}lrrrr@{}}\\toprule Benchmark & Answer$\\times$bound checks & Refuted (confirmed) & Timeout & Other neq\\\\\\midrule')
 for lab, b in [('Calcite (all)', 'calcite_bounds'), ('LeetCode (sample of 300)', 'leetcode_bounds_sample'),
                ('BIRD decl. (sample)', 'bird_declared_bounds_sample'), ('BIRD SpotIt+ (sample)', 'bird_spotit_bounds_sample')]:
-    rs = load(b) or []
+    rs = [r for r in (load(b) or []) if not (b == 'calcite_bounds' and r['line'] == 144)]
     ref = sum(r.get('result') == 'neq' and r.get('validation') == 'confirmed' for r in rs)
     oth = sum(r.get('result') == 'neq' and r.get('validation') != 'confirmed' for r in rs)
     w(f'{lab} & {n(len(rs))} & {n(ref)} & {n(sum(r.get("result") == "timeout" for r in rs))} & {n(oth)}\\\\')
@@ -282,6 +289,9 @@ row('\\quad threshold moved afterwards', lambda l: f"{n(sum(any(m[2] != 0 for m 
                                                     f"{n(sum(bool(r['moves']) for r in rf[l]))}")
 row('\\quad seconds per pair (median)', lambda l: fmt(med([r['secs'] for r in rf[l]]), 3))
 w('\\bottomrule\\end{tabular}\\end{center}\n')
+w('\\noindent The comparison of the enumerated answers crashed on '
+  + ' / '.join(str(sum(r.get('status') != 'ok' for r in load(f'{b}_e6'))) for b in ('bird_declared', 'bird_spotit'))
+  + ' strengthened BIRD pairs, which the upper part leaves out.\n')
 w('\\noindent Most frequent replacements by the tie-break (all benchmarks):')
 c = collections.Counter((tuple(sorted(set(r['alg2']) - set(r['refined']))), tuple(sorted(set(r['refined']) - set(r['alg2']))))
                         for l, _ in E for r in rf[l] if r['tie_break_changed'])
@@ -344,10 +354,13 @@ tot = collections.Counter(r['status'] for r in rs)
 w(f'\\midrule total & {len(rs)} & {tot["eq_without_constraints"]} & {tot["relaxed"]} & '
   f'{tot["neq_under_sigma"] + tot["nondeterministic"]} & {tot["unsupported_query"]} & {tot["timeout"]}\\\\')
 w('\\bottomrule\\end{longtable}\n')
-w('The four relaxed pairs are \\sql{AGGREGATE\\_REDUCE\\_FUNCTIONS} on Q15 and Q19 (both base plans): '
-  '\\sql{AVG} rewritten as \\sql{SUM}/\\sql{COUNT} needs \\sql{L\\_EXTENDEDPRICE} or \\sql{L\\_DISCOUNT} '
-  'to be non-null, with PostgreSQL-confirmed witnesses. The ``not equivalent\'\' pairs are '
-  'nondeterministic (ties under \\sql{ORDER BY} in Q11).\n')
+w('The four relaxed pairs are \\sql{AGGREGATE\\_REDUCE\\_FUNCTIONS} on Q15 and Q19 (raw and normalized plans). '
+  'The rule rewrites \\sql{SUM(e)} with $e=\\sql{L\\_EXTENDEDPRICE * (1 - L\\_DISCOUNT)}$ as '
+  '\\sql{COALESCE(SUM(e), 0)} (Q15, grouped) or \\sql{CASE WHEN COUNT(*) = 0 THEN NULL ELSE COALESCE(SUM(e), 0) END} '
+  '(Q19), which returns 0 instead of \\sql{NULL} when every $e$ of a non-empty input is \\sql{NULL}. It is therefore '
+  'correct only while both \\sql{L\\_EXTENDEDPRICE} and \\sql{L\\_DISCOUNT} are non-null: each pair has the two minimal '
+  'relaxations $\\{\\NN(\\sql{L\\_EXTENDEDPRICE})\\}$ and $\\{\\NN(\\sql{L\\_DISCOUNT})\\}$, with PostgreSQL-confirmed '
+  'witnesses. The ``not equivalent\'\' pairs are nondeterministic (ties under \\sql{ORDER BY} in Q11).\n')
 
 # ---------------------------------------------------------------- LLM
 w('\\section{LLM baselines and LLM pool (RQ2, RQ8)}\\label{sec:res-llm}\n')

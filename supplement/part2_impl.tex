@@ -84,7 +84,7 @@ run the loop without this check.
 
 Validating every witness exposed defects in the query encoding we inherit from VeriEQL.
 Table~\ref{tab:fixes} lists how \tool{} handles each; reproductions against the
-unmodified upstream tools are in Part~V and in \fpath{paper\_a/supplement/reproductions/} of the artifact.
+unmodified upstream tools are in Part~V and in \fpath{supplement/reproductions/} of the artifact.
 ``Fixed'' means a corrected encoding or a result-preserving rewrite
 (Lemma~\ref{lem:rewrites}); ``guarded'' means the construct is reported as unsupported.
 After each fix, the affected pairs were re-run in full and every other record was
@@ -104,8 +104,8 @@ ID & Defect & Handling\\
 ID & Defect & Handling\\
 \midrule
 \endhead
-X4a & \sql{a <=> b} encoded as its negation & fixed (parser mapping)\\
-X4b & \sql{x IS NOT DISTINCT FROM NULL} read as \sql{x IS NOT NULL} & fixed (rewritten to \sql{IS [NOT] NULL}); \sql{NULL} as the left operand guarded\\
+X4a & \sql{a <=> b} encoded as its negation & fixed (rewrite 5 of Lemma~\ref{lem:rewrites})\\
+X4b & \sql{x IS NOT DISTINCT FROM NULL} read as \sql{x IS NOT NULL} & fixed (rewrite 5); \sql{NULL} as the left operand guarded\\
 X4c & row-value \sql{[NOT] IN} two-valued with \sql{NULL}s & fixed (three-valued encoding)\\
 X4d & \sql{COALESCE} over Booleans ignores the argument & guarded\\
 X4e & \sql{ORDER BY} name that is an alias and a column resolved to the column & guarded\\

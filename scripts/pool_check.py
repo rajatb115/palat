@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Whole-pool sufficiency check (review response, admissibility bound M).
+"""Whole-pool sufficiency check (admissibility bound M; supplement, Part IV).
 
 For each listed pair, one check at bound N: does Sigma plus the whole candidate pool make
 the two queries equivalent? If not, no subset of the pool is sufficient (the pair is

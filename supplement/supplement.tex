@@ -84,13 +84,32 @@ of the paper to the command and result file that produce it.
 The sections of this part are the formal development on which the paper is based
 (problem definition, admissibility, realizable edits, the reduction to MUS/MCS
 reasoning, the complexity results, the worked examples and the algorithms), with
-complete proofs. Statements that appear in the paper keep their names:
-Proposition ``Bounded reduction'' (paper: \texttt{prop:mus}), Proposition ``Relaxation as a
-fewest-violations counterexample'' (\texttt{prop:viol}), Theorems ``Minimum
-strengthening'' (\texttt{thm:setcover}) and ``Minimum relaxation''
-(\texttt{thm:relax-hard}), both hardness results,, and Theorem ``Correctness of Algorithm~\ref{alg:strengthen}''
-(\texttt{thm:strengthen}). Section~\ref{sec:extra} adds the results used only in the
-evaluation.
+complete proofs. Statements that appear in the paper keep their names, but the numbers differ:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+Paper & Name & Here\\
+\midrule
+Proposition 3.1 & Bounded reduction & Proposition~\ref{prop:mus}\\
+Proposition 3.2 & Relaxation as a fewest-violations counterexample &
+  Propositions~\ref{prop:viol} and~\ref{prop:realizable-relax}\\
+Theorem 3.3 & Minimum strengthening & Theorem~\ref{thm:setcover}\\
+Theorem 3.4 & Minimum relaxation & Theorem~\ref{thm:relax-hard}, Corollary~\ref{cor:relax-approx}\\
+Theorem 4.1 & Correctness of Algorithm~\ref{alg:strengthen} &
+  Theorem~\ref{thm:strengthen}, Corollary~\ref{cor:exact}\\
+Section 2 & admissible minimal solutions; small and large witnesses &
+  Proposition~\ref{prop:adm}, Lemma~\ref{lem:adm-small}, Example~\ref{ex:adm-gap}\\
+Section 4.1 & Algorithm~\ref{alg:relax}; enumeration of minimal relaxations &
+  Propositions~\ref{prop:mcs-alg} and~\ref{prop:mcs-enum}\\
+Section 4.2 & enumeration of minimal strengthenings &
+  Theorem~\ref{thm:enum}, Corollary~\ref{cor:enum-unbounded}\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent Algorithms~\ref{alg:relax} and~\ref{alg:strengthen} have the same numbers in both.
+Section~\ref{sec:extra} adds the results used only in the evaluation.
 
 \input{part1_formal}
 \input{part1_extra}

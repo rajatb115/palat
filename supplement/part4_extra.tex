@@ -3,9 +3,9 @@
 % =====================================================================
 
 The paper reports RQ1 ($N\le2$) and RQ2 with the fresh-solver fallback of
-Section~\ref{sec:setup-retry}. Table~\ref{tab:noretry} gives the main counts of the run
-without it (the version before the revision; \fpath{results/reval/}) next to the reported
-ones (\fpath{results/final/}). On every pair and method that both runs solve, the verdicts,
+Section~\ref{sec:setup-retry}. Table~\ref{tab:noretry} gives the main counts of the plain-solver
+run (\fpath{results/noretry/}) next to the reported
+ones (\fpath{results/}). On every pair and method that both runs solve, the verdicts,
 the answer sizes, the minimal relaxations and, where the enumeration completes, the sets of
 strengthening answers are identical; the differences are in which pairs finish in time and,
 for RQ1 relaxation, in the minimum computation (Section~\ref{sec:setup-retry}). The RQ1
@@ -63,16 +63,18 @@ $k^\star=3$ for one; on BIRD $k^\star>2$ for 8 of 3{,}444 (declared keys) and 7 
 (SpotIt+) pairs, and for none of the pairs without an admissible answer
 (\fpath{scripts/kstar\_stats.py}). Because the pools contain inclusion atoms and many queries
 are not SPJ, this is not a proof that $M=2$ suffices, so we reran the affected pairs at larger
-$M$ (without the fresh-solver fallback, 600\,s per pair; \fpath{results/review\_M/}).
+$M$ (without the fresh-solver fallback, 600\,s per pair; \fpath{results/admbound/},
+\fpath{scripts/summarize\_admbound.py}). The pairs are those of the plain-solver run
+(Table~\ref{tab:noretry}).
 
-\begin{center}\small
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}
 \toprule
  & LeetCode & BIRD, declared & BIRD, SpotIt+\\
 \midrule
 Pairs without an admissible answer at $M=2$ & 176 & 197 & 208\\
-\quad at $M=3$: answer found / still none / timeout & 0 / 173 / 2 & 0 / 175 / 21 & 0 / 173 / 34\\
-\quad at $M=4$: answer found / still none / timeout & 0 / 173 / 3 & 0 / 156 / 40 & 0 / 153 / 53\\
+\quad at $M=3$: answer found / still none / pool insufficient / timeout & 0 / 173 / 1 / 2 & 0 / 175 / 1 / 21 & 0 / 173 / 1 / 34\\
+\quad at $M=4$: answer found / still none / pool insufficient / timeout & 0 / 173 / 0 / 3 & 0 / 156 / 1 / 40 & 0 / 153 / 2 / 53\\
 \quad whole pool not sufficient (pool check) & 2 & 3 & 7\\
 Strengthened pairs with a blocked set at $M=2$ & 1{,}161 & 327 & 436\\
 \quad solved at $M=3$ & 1{,}148 & 289 & 404\\
@@ -86,8 +88,8 @@ No pair gains an answer at $M=3$ or $M=4$, and no optimum or complete answer set
 larger $M$ only enlarges the admissibility checks and adds timeouts. Where Algorithm~2's
 answer or a truncated enumeration differs textually, it is another answer of the same
 weight. The pool check (one solver call with $\Sigma$ and the whole pool,
-\fpath{scripts/pool\_check.py}) shows that 12 pairs reported without an admissible answer
-in the first version are pool-insufficient: the label depended on which separating instance
+\fpath{scripts/pool\_check.py}) shows that 12 pairs that the plain-solver run reported without
+an admissible answer are pool-insufficient: the label depended on which separating instance
 the search met first. \fpath{run\_strengthen\_benchmark.py} now performs this check for every
 pair without an answer, and the reported counts use it.
 
@@ -120,8 +122,8 @@ than a replacement for the search.
 answers. We compared the query-driven template pool $P_1$ used so far
 (median 11 atoms on LeetCode) with two others on a random sample of 600
 LeetCode pairs that are not equivalent under $\Sigma$. $P_4$ is a large
-reference pool that adds to $P_1$ \sql{NOT NULL} and keys on every
-referenced column and pair of columns, inclusions between same-typed
+reference pool that adds to $P_1$ keys on every pair of referenced
+columns of a table, inclusions between same-typed referenced
 columns, and \sql{CHECK}s against every query constant $k$ and $k\pm1$
 (median 65 atoms). $P_2$ is grown from counterexamples: starting empty,
 each separating instance proposes the atoms it violates, and
@@ -208,12 +210,12 @@ comparison, Algorithm~2 needs a median of 0.15\,s per LeetCode pair (Table~6 of 
 \section{Largest synthetic instances}\label{sec:res-e3-largest}
 % =====================================================================
 
-To make room for the revision, the paper no longer shows this summary of
-Section~\ref{sec:res-e3}; its text cites the same numbers.
+Table~\ref{tab:e3-largest} summarizes the largest instances of
+Section~\ref{sec:res-e3}, which the paper discusses in RQ2.
 
 \begin{table}[h]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
-\caption{Largest instances of the synthetic families (Table~7 of the first version of the paper; 300\,s per run; medians over solved runs; size relative to the optimum).}\label{tab:e3-largest}
+\caption{Largest instances of the synthetic families (300\,s per run; medians over solved runs; size relative to the optimum).}\label{tab:e3-largest}
 \begin{tabular}{@{}llrrr@{}}
 \toprule
 Instance & Method & Solved & Calls & Time (s), size\\
@@ -272,16 +274,17 @@ Strengthened pairs & 3{,}968 & 1 & 1{,}861 & 1{,}768\\
 \end{center}
 
 \paragraph{Relaxation.} No solver run is needed. By
-Proposition~\ref{prop:realizable-relax}, the minimal realizable relaxations are the
+Proposition~\ref{prop:realizable-relax}(d), the minimal realizable relaxations are the
 inclusion-minimal closures $\cl_\Sigma(\nabla)$ of the minimal relaxations $\nabla$, and the
 witness of $\nabla$ is also a witness of $\cl_\Sigma(\nabla)$, which keeps fewer atoms. We
-compared these closures with the solver's own realizable enumeration (Section~\ref{sec:realizable})
-on random samples of the pairs whose relaxations change (200 LeetCode, 8 Calcite, 200 and 192
+compared these closures with the solver's own realizable enumeration (Section~\ref{sec:alg-relax})
+on random samples of the pairs with a realizable $\Sigma$ whose relaxations change (200 LeetCode, 8 Calcite, 200 and 192
 BIRD pairs): they are equal on every pair. Relaxations become larger because a dropped key takes
 the foreign keys that reference it with it. That is one \sql{DROP CONSTRAINT \dots\ CASCADE},
 which is also how RQ6 counts, so the share of relaxations that drop one constraint is almost the
 same as over atoms. For 540 LeetCode and 116 BIRD relaxed pairs the declared $\Sigma$ itself has a
-foreign key without a key on its target; such a foreign key stays as declared.
+foreign key without a key on its target; such a foreign key stays as declared
+(Remark~\ref{rem:unkeyed}).
 
 \paragraph{Strengthening.} If every inclusion that Algorithm~\ref{alg:strengthen}'s answer adds
 has a key on its target, the answer is also a minimum realizable one. The other 474 pairs were
@@ -338,7 +341,8 @@ on 24 workers (16 for BIRD with declared keys), without \sql{nice}, on 2026-12-2
 workers that crashed were retried once; three LeetCode pairs then stop with a solver timeout
 and are counted as timeouts. The median time per pair grows from 1.7\,s to 5.2\,s on LeetCode
 (MySQL creates a database per instance) and is unchanged on BIRD (in-memory SQLite). This run
-replaces the earlier RQ1 strengthening results, which remain in the repository's history.
+replaces the earlier RQ1 strengthening results; the column ``without'' below is that earlier
+run, with the fallback but without the DBMS check.
 
 \begin{center}\small
 \begin{tabular}{@{}lrrr@{}}
