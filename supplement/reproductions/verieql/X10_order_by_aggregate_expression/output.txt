@@ -14,5 +14,22 @@ PostgreSQL 17.3: Q1 -> [(0, 2)]; Q2 -> [(0, 2)]; identical
 SQLite 3.53.4: Q1 -> [(0, 2)]; Q2 -> [(0, 2)]; identical
 => counterexample is spurious (both queries return the same result)
 why: The queries differ only when two groups tie on COUNT(*); on a database without a tie they return the same row.
+=== X10b: the defect of X10 on a pair that is equivalent
+Q1: SELECT COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*)
+Q2: SELECT COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*), Y.ID
+upstream VeriEQL (bound 3, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE Y (
+	ID INTEGER,
+	V INTEGER
+);
+  INSERT INTO Y VALUES (0, 0);
+  INSERT INTO Y VALUES (-1, 0);
+  INSERT INTO Y VALUES (0, 0);
+PostgreSQL 17.3: Q1 -> [(1,), (2,)]; Q2 -> [(1,), (2,)]; identical
+MySQL 8.0.33: Q1 -> [(1,), (2,)]; Q2 -> [(1,), (2,)]; identical
+SQLite 3.53.4: Q1 -> [(1,), (2,)]; Q2 -> [(1,), (2,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: Both queries return only the sorted counts; the extra key Y.ID can only swap equal counts.
 
-summary: {'X10': True}
+summary: {'X10': True, 'X10b': True}

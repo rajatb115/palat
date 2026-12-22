@@ -102,6 +102,13 @@ CASES = {
         q2='SELECT Y.ID, COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*) DESC, Y.ID LIMIT 1',
         why="The queries differ only when two groups tie on COUNT(*); on a database without a tie "
             "they return the same row."),
+    'X10b': dict(
+        title='the defect of X10 on a pair that is equivalent',
+        schema={'Y': {'ID': 'INT', 'V': 'INT'}}, dialect='ALL', bound=3, kind='spurious_neq',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=True,
+        q1='SELECT COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*)',
+        q2='SELECT COUNT(*) FROM Y GROUP BY Y.ID ORDER BY COUNT(*), Y.ID',
+        why="Both queries return only the sorted counts; the extra key Y.ID can only swap equal counts."),
     'X11': dict(
         title='`ORDER BY` the alias (or position) of a computed select item orders by another value',
         schema={'P': {'X': 'INT'}}, dialect='ALL', bound=3, kind='spurious_neq',

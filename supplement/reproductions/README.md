@@ -1,6 +1,6 @@
 # Reproductions of the defects found in other tools
 
-One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18) and
+One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22) and
 the inputs. Every reproduction runs the **unmodified upstream tool** (FlipSQL's fixes and
 guards are not loaded) and then shows what PostgreSQL 17.3, MySQL 8.0.33 or SQLite 3.53.4
 actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOTIT_DIR`
