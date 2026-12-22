@@ -1,7 +1,7 @@
 # Reproductions of the defects found in other tools
 
 One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22) and
-the inputs. Every reproduction runs the **unmodified upstream tool** (FlipSQL's fixes and
+the inputs. Every reproduction runs the **unmodified upstream tool** (PALAT's fixes and
 guards are not loaded) and then shows what PostgreSQL 17.3, MySQL 8.0.33 or SQLite 3.53.4
 actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOTIT_DIR`
 (atremante26/VeriEQL at fb1bdaa), `QED_PARSER_JAR` / `QED_PROVER`, `SQLSOLVER_JAR` /
@@ -29,6 +29,13 @@ actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOT
 | X10 | VeriEQL | `ORDER BY COUNT(*)` misorders groups of different sizes | spurious NEQ | `verieql/X10_order_by_aggregate_expression` |
 | X11 | VeriEQL | `ORDER BY` alias/position of a computed item orders by another value | spurious NEQ (both directions) | `verieql/X11_order_by_alias_of_expression` |
 
+
+Some cases fall under a limit the tools state themselves. VeriEQL's paper says that `LIMIT`
+is not supported (X6, X8) and that strings and dates can be treated as integers (X9a, X9c);
+its syntax does not list `<=>`, `IS NOT DISTINCT FROM` and `COALESCE` (X4a, X4b, X4d).
+SQLSolver's README says that it may answer NEQ for equivalent pairs (X3b, column level).
+They are included because the tools accept these queries and return a verdict. The VeriEQL
+cases also reproduce on its stable release (tag `v1.0`, commit 3b99928).
 
 Not included: VeriEQL's constraint semantics (F2) and exact-size bound (F4), which are
 design choices rather than bugs, and the unconfirmed observation about `HAVING` without

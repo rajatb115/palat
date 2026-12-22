@@ -2,13 +2,13 @@
 """Reproduction harness for the bug reports (unmodified upstream tools only).
 
 ``verieql`` runs upstream VeriEQL (commit 493cbb8, imported from its own source tree,
-without FlipSQL's patches) on a pair at a bound and returns its verdict and, for NEQ, the
+without PALAT's patches) on a pair at a bound and returns its verdict and, for NEQ, the
 counterexample database it generates (VeriEQL's own code generator). ``run_on`` executes a
 setup script and the two queries on SQLite, PostgreSQL or MySQL and returns their results,
 so a report can show what the DBMS actually computes.
 
 Configuration (environment variables): VERIEQL_DIR (default: external/verieql next to the repository),
-PG_DSN (default: the local test cluster of FlipSQL), MYSQL_SOCKET.
+PG_DSN (default: the local test cluster of PALAT), MYSQL_SOCKET.
 """
 from __future__ import annotations
 
@@ -30,7 +30,7 @@ def verieql(schema, q1, q2, bound, constraints=(), dialect='ALL'):
     if VERIEQL_DIR not in sys.path:
         sys.path.insert(0, VERIEQL_DIR)
     for m in [m for m in sys.modules if m.startswith('flipsql')]:
-        raise RuntimeError(f'{m} is loaded: FlipSQL patches VeriEQL, the reproduction must not import it')
+        raise RuntimeError(f'{m} is loaded: PALAT patches VeriEQL, the reproduction must not import it')
     from constants import DIALECT
     from environment import Environment
     out = io.StringIO()

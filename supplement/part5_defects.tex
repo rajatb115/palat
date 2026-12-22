@@ -1,7 +1,15 @@
 \section{Overview}
-Validating every witness on a DBMS, and running a calibration set of known non-equivalent cases through the unbounded provers, exposed the defects below in the tools we build on or compare with. Each is reproduced against the \emph{unmodified} upstream tool (none of our patches is loaded), with the DBMS results that show the error. The reproductions are in \fpath{supplement/reproductions/} of the artifact; Table~\ref{tab:fixes} gives how \tool{} handles the VeriEQL defects. The VeriEQL reproductions run against its main branch (commit \texttt{493cbb8}).
+Validating every witness on a DBMS, and running a calibration set of known non-equivalent cases through the unbounded provers, exposed the defects below in the tools we build on or compare with. Each is reproduced against the \emph{unmodified} upstream tool (none of our patches is loaded), with the DBMS results that show the error. The reproductions are in \fpath{supplement/reproductions/} of the artifact; Table~\ref{tab:fixes} gives how \tool{} handles the VeriEQL defects. The VeriEQL reproductions run against its main branch (commit \texttt{493cbb8}); all of them also reproduce on the stable release its README recommends (tag \texttt{v1.0}, commit \texttt{3b99928}).
 
 \paragraph{Upstream status (checked 2026-12-22).} Five of the defects were also reported independently by others. X1 is QED parser issue \#39 and X2b is QED parser issue \#37 (both open). X3a is SQLSolver issue \#9, closed with the note that the fix will be in a later release. X10 is VeriEQL issue \#5, closed as fixed by a later change; both pairs we give still reproduce on VeriEQL's development branch (commit \texttt{6672a7e}). X11 is VeriEQL issue \#3, fixed in July 2025, rolled back with the rest of the main branch in November 2025, and present on the development branch. X6 is fixed on the development branch (November 2025) but not on the main branch. All other VeriEQL defects reproduce on both branches.
+
+\paragraph{Documented scope.} We compared each case with the tools' READMEs and with the papers on VeriEQL~\cite{he2024verieql} and QED~\cite{wang2024qed}. Five cases fall under a limit stated there:
+\begin{itemize}
+\item X6 and X8: VeriEQL's paper states that \texttt{LIMIT} is not supported.
+\item X9a and X9c: it also states that strings and dates can be treated as integers, which keeps neither the order of strings nor the time of day.
+\item X3b, column level: SQLSolver's README states that the tool may answer NEQ for equivalent pairs. The crash on a table-level \texttt{CHECK} is not covered by this.
+\end{itemize}
+Three more use constructs that the query syntax in VeriEQL's paper does not list: \texttt{<=>} (X4a), \texttt{IS NOT DISTINCT FROM} (X4b) and \texttt{COALESCE} (X4d). We list these cases with the others because the tools accept the queries and return a verdict instead of reporting them as unsupported, so a user, or a system built on the tool, cannot tell that the verdict is unreliable. X5 uses a correlated subquery, which VeriEQL's paper also excludes and upstream VeriEQL rejects for \texttt{EXISTS}; SpotIt+'s fork added this feature, so X5 is a defect of the fork. For the remaining cases we found no stated limit.
 \begin{center}\small\begin{tabular}{@{}llL{0.62\linewidth}@{}}\toprule ID & Tool & Defect\\\midrule
 X1 & QED (parser and prover) & an unrelated key makes a non-equivalent pair provable\\
 X2a & QED (parser and prover) & a nullable \texttt{UNIQUE} column is treated as a key, so \texttt{DISTINCT} is removed\\
@@ -33,37 +41,37 @@ Q1 and Q2 differ only by DISTINCT. CUSTOMERS has no key, so Q1 can return duplic
 \section{X2a: QED (parser and prover) --- a nullable \texttt{UNIQUE} column is treated as a key, so \texttt{DISTINCT} is removed}
 \texttt{SELECT DISTINCT A.I FROM A} is proved equivalent to \texttt{SELECT A.I FROM A} with a nullable \texttt{UNIQUE (I)}. SQL allows several NULLs in a UNIQUE column, so the queries differ on a table with two NULLs.
 
-\paragraph{Analysis.} UNIQUE is modelled as a key without the NOT NULL that makes it one. This may be a deliberate modelling choice; if so, it would help to document it.
+\paragraph{Analysis.} UNIQUE is modelled as a key without the NOT NULL that makes it one. QED's paper defines the semantics of primary keys (its Section~3.3) and does not discuss nullable UNIQUE columns, so this may be a deliberate modelling choice.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X2a.txt}
 \section{X2b: QED (parser and prover) --- \texttt{COUNT(col)} counts NULLs (proved equivalent to \texttt{COUNT(*)})}
 \texttt{SELECT COUNT(A.J) FROM A} is proved equivalent to \texttt{SELECT COUNT(*) FROM A} although J is nullable; COUNT(J) skips NULLs.
 
-\paragraph{Analysis.} COUNT over a column appears to be modelled like COUNT(*). Possibly a documented restriction.
+\paragraph{Analysis.} COUNT over a column appears to be modelled like COUNT(*). This is not a restriction of QED's method: its paper (Section~3.4) models the difference between COUNT(*) and COUNT(k) by a non-NULL filter before the aggregate. The filter seems to be missing in the implementation.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X2b.txt}
 \section{X3a: SQLSolver --- pairs that differ only through NULLs are proved equivalent (two-valued logic)}
 SQLSolver returns EQ for three pairs that PostgreSQL and SQLite separate with one or two rows containing NULL: NOT IN against NOT EXISTS without NOT NULL; DISTINCT removal on a nullable UNIQUE column; and \texttt{j = 1 OR j <> 1} against TRUE.
 
-\paragraph{Analysis.} Predicates appear to be evaluated in two-valued logic, and UNIQUE as a key regardless of NULLs. This is likely a known limitation; we report it because the tool's answers are EQ rather than ``unsupported''.
+\paragraph{Analysis.} Predicates appear to be evaluated in two-valued logic, and UNIQUE as a key regardless of NULLs. This is likely a known limitation; we report it because the tool's answers are EQ rather than ``unsupported'', and SQLSolver's README warns only about NEQ and UNKNOWN answers.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X3a.txt}
 \section{X3b: SQLSolver --- \texttt{CHECK} constraints are ignored (column level) or crash the schema parser (table level)}
 With \texttt{j INTEGER NOT NULL CHECK (j > 5)}, \texttt{WHERE a.j > 5} keeps every row and \texttt{WHERE a.j < 3} keeps none, so both pairs are equivalent; SQLSolver returns NEQ for both. Written as a table-level constraint (\texttt{CHECK (j > 5)} after the columns), the schema makes SQLSolver throw a NullPointerException in \texttt{MySQLAstBuilder.visitCreateTable}.
 
-\paragraph{Analysis.} CHECK constraints are dropped when the schema is read (column level) and not handled by the MySQL AST builder (table level).
+\paragraph{Analysis.} CHECK constraints are dropped when the schema is read (column level) and not handled by the MySQL AST builder (table level). The two NEQ answers are within what SQLSolver's README allows (NEQ does not guarantee non-equivalence); the crash is not.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X3b.txt}
 \section{X4a: VeriEQL --- MySQL null-safe equality \texttt{a <=> b} is encoded as its negation}
 Q1 and Q2 are equivalent in SQL: For a non-NULL literal, \texttt{B <=> 2} is TRUE exactly when \texttt{B = 2} is TRUE (both are not TRUE when B is NULL), so the queries are equivalent. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, MySQL returns identical results.
 
-\paragraph{Analysis.} The parser maps MySQL's \texttt{<=>} and \texttt{IS DISTINCT FROM} to the same node, so \texttt{a <=> b} is encoded as \texttt{NOT (a <=> b)}.
+\paragraph{Analysis.} The parser maps MySQL's \texttt{<=>} and \texttt{IS DISTINCT FROM} to the same node, so \texttt{a <=> b} is encoded as \texttt{NOT (a <=> b)}. The operator is not in the syntax of VeriEQL's paper, but the tool accepts it.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X4a.txt}
 \section{X4b: VeriEQL --- \texttt{x IS NOT DISTINCT FROM NULL} is read as \texttt{x IS NOT NULL}}
 Q1 and Q2 are not equivalent in SQL: \texttt{B IS NOT DISTINCT FROM NULL} means \texttt{B IS NULL}, the opposite of \texttt{B IS NOT NULL}. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL.
 
-\paragraph{Analysis.} Probably the same parser mapping as X4a: \texttt{IS NOT DISTINCT FROM NULL} ends up as \texttt{IS NOT NULL}.
+\paragraph{Analysis.} Probably the same parser mapping as X4a: \texttt{IS NOT DISTINCT FROM NULL} ends up as \texttt{IS NOT NULL}. This predicate is not in the syntax of VeriEQL's paper either.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X4b.txt}
 \section{X4c: VeriEQL --- row-value \texttt{(a, b) NOT IN (subquery)} is two-valued when a compared value is NULL}
@@ -75,7 +83,7 @@ Q1 and Q2 are not equivalent in SQL: \texttt{(1, 0) NOT IN \{(1, NULL)\}} is UNK
 \section{X4d: VeriEQL --- \texttt{COALESCE} over a Boolean argument ignores the argument's value}
 Q1 and Q2 are not equivalent in SQL: For B = 2, \texttt{COALESCE(B <> 2, TRUE)} is FALSE, so Q1 drops the row. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL and MySQL.
 
-\paragraph{Analysis.} \texttt{COALESCE} with a Boolean argument does not take the argument's truth value into account.
+\paragraph{Analysis.} \texttt{COALESCE} with a Boolean argument does not take the argument's truth value into account. \texttt{COALESCE} is not in the syntax of VeriEQL's paper, but the tool accepts it.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X4d.txt}
 \section{X4e: VeriEQL --- an \texttt{ORDER BY} name that is both a select-list alias and a column is resolved to the column}
@@ -93,25 +101,25 @@ With NOT NULL on R.A and S.B, \texttt{A NOT IN (SELECT B FROM S)} and \texttt{NO
 \section{X6: VeriEQL --- a grouped query with \texttt{LIMIT} returns a row (an aggregate over no rows) when no group qualifies}
 Q1 and Q2 are equivalent in SQL: With CHECK (Y = 2) no row has Y = 1, so the grouped query has no group and returns no row; Q2 is always empty. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL and SQLite return identical results.
 
-\paragraph{Analysis.} \texttt{formulas/tables/projection\_table.py} projects a table group by group only if it is an \texttt{FGroupByTable} or an \texttt{FOrderByTable} over one. \texttt{LIMIT} wraps the table once more (\texttt{FLimitTable}), so the projection takes the branch for an aggregate without GROUP BY and adds the row an aggregate returns on empty input (\texttt{COUNT(*) = 0}), which LIMIT keeps. \texttt{Encoder.\_is\_fake\_projection} makes the same test. Needs an aggregate in the SELECT list, GROUP BY, LIMIT, and no qualifying group. It can also hide differences: against \texttt{SELECT COUNT(*) FROM R WHERE R.Y = 1} the empty grouped query is reported equivalent.
+\paragraph{Analysis.} \texttt{formulas/tables/projection\_table.py} projects a table group by group only if it is an \texttt{FGroupByTable} or an \texttt{FOrderByTable} over one. \texttt{LIMIT} wraps the table once more (\texttt{FLimitTable}), so the projection takes the branch for an aggregate without GROUP BY and adds the row an aggregate returns on empty input (\texttt{COUNT(*) = 0}), which LIMIT keeps. \texttt{Encoder.\_is\_fake\_projection} makes the same test. Needs an aggregate in the SELECT list, GROUP BY, LIMIT, and no qualifying group. It can also hide differences: against \texttt{SELECT COUNT(*) FROM R WHERE R.Y = 1} the empty grouped query is reported equivalent. VeriEQL's paper excludes \texttt{LIMIT}; the implementation accepts it.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X6.txt}
 \section{X7: VeriEQL --- \texttt{EXCEPT} is computed as \texttt{DISTINCT(L EXCEPT ALL R)} instead of \texttt{DISTINCT(L) EXCEPT ALL R}}
 Q1 and Q2 are equivalent in SQL: With non-NULL E both return the distinct values of A.E that do not occur in B.E; EXCEPT removes every copy of a value that occurs in B. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL and SQLite return identical results.
 
-\paragraph{Analysis.} \texttt{formulas/tables/except\_table.py} builds \texttt{DISTINCT(L EXCEPT ALL R)}. With L = \{e, e\} and R = \{e\} that is \{e\}, but SQL's EXCEPT gives the empty set: it is \texttt{DISTINCT(L) EXCEPT ALL R}. (\texttt{INTERSECT} as \texttt{DISTINCT(L INTERSECT ALL R)} is correct.) Wrong in both directions.
+\paragraph{Analysis.} \texttt{formulas/tables/except\_table.py} builds \texttt{DISTINCT(L EXCEPT ALL R)}. With L = \{e, e\} and R = \{e\} that is \{e\}, but SQL's EXCEPT gives the empty set: it is \texttt{DISTINCT(L) EXCEPT ALL R}. (\texttt{INTERSECT} as \texttt{DISTINCT(L INTERSECT ALL R)} is correct.) Wrong in both directions. The implementation also deviates from VeriEQL's own paper, whose semantics (Appendix~A) keeps the rows of \texttt{DISTINCT(L)} that do not occur in R, as SQL does.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X7.txt}
 \section{X8: VeriEQL --- an aggregate without \texttt{GROUP BY} applies \texttt{ORDER BY ... LIMIT} to its input rows}
 Q1 and Q2 are equivalent in SQL: An aggregate without GROUP BY returns exactly one row; ORDER BY and LIMIT 1 apply to that row and change nothing. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL and SQLite return identical results.
 
-\paragraph{Analysis.} ORDER BY and LIMIT are applied to the input rows of the aggregate, so for N >= 2 VeriEQL counts one row. Same for MIN and for \texttt{ORDER BY COUNT(*)}; without ORDER BY the encoding is correct.
+\paragraph{Analysis.} ORDER BY and LIMIT are applied to the input rows of the aggregate, so for N >= 2 VeriEQL counts one row. Same for MIN and for \texttt{ORDER BY COUNT(*)}; without ORDER BY the encoding is correct. As for X6, VeriEQL's paper excludes \texttt{LIMIT}.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X8.txt}
 \section{X9a: VeriEQL --- string comparisons (\texttt{<}, \texttt{>}, \texttt{BETWEEN}) do not follow lexicographic order}
 Q1 and Q2 are equivalent in SQL: 'A' < 'B' in every collation, so \texttt{S > 'B'} implies \texttt{S <> 'A'}. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL and SQLite return identical results.
 
-\paragraph{Analysis.} Strings are uninterpreted integers (string literals become hash values), so \texttt{<}, \texttt{>} and BETWEEN with a string literal do not follow the lexicographic order. Because the hash is Python's randomized string hash, the verdict on the same pair also changes with PYTHONHASHSEED (table at the end of the transcript; the reproduction pins PYTHONHASHSEED=1). Wrong in both directions.
+\paragraph{Analysis.} Strings are uninterpreted integers (string literals become hash values), so \texttt{<}, \texttt{>} and BETWEEN with a string literal do not follow the lexicographic order. This follows from the paper's choice to treat strings as integers; the tool does not report that such comparisons are then unreliable. Because the hash is Python's randomized string hash, the verdict on the same pair also changes with PYTHONHASHSEED (table at the end of the transcript; the reproduction pins PYTHONHASHSEED=1). Wrong in both directions.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X9a.txt}
 \section{X9b: VeriEQL --- a numeric-looking string literal is parsed as a number and never equals a text value}
@@ -123,7 +131,7 @@ Q1 and Q2 are not equivalent in SQL: The row with S = '5' satisfies Q1 but not Q
 \section{X9c: VeriEQL --- a datetime literal is truncated to its date}
 Q1 and Q2 are not equivalent in SQL: Midnight on 2010-01-01 equals '2010-01-01' but not '2010-01-01 10:00:00' (shown with a DATETIME column, the type of the BIRD columns where this occurred). Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on MySQL and PostgreSQL.
 
-\paragraph{Analysis.} A date is encoded as a day number, so a datetime literal loses its time of day.
+\paragraph{Analysis.} A date is encoded as a day number, so a datetime literal loses its time of day; treating dates as integers is the choice VeriEQL's paper describes. VeriEQL answers EQU whether the column is declared \texttt{DATE} or \texttt{DATETIME}. The answer is wrong for \texttt{DATETIME} and \texttt{TIMESTAMP} columns, and for a \texttt{DATE} column on MySQL, which compares it with the full datetime. It is right for a \texttt{DATE} column on PostgreSQL, which casts the literal to a date.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X9c.txt}
 \section{X10: VeriEQL --- ordering grouped rows by an aggregate expression (\texttt{ORDER BY COUNT(*)}) misorders groups of different sizes}
