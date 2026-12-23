@@ -30,3 +30,35 @@ SpotIt fork, bound 2: NEQ
 control: NOT EXISTS query against itself, bound 2: EQU
 contrast: the same NOT EXISTS selecting S.B instead of the constant 1, bound 2: EQU
 why: with NOT NULL on R.A and S.B, NOT IN and NOT EXISTS have the same result
+
+The same without NOT
+Q1: SELECT A FROM R WHERE A IN (SELECT B FROM S)
+Q2: SELECT A FROM R WHERE EXISTS (SELECT 1 FROM S WHERE S.B = R.A)
+SpotIt fork, bound 1: NEQ
+  counterexample:
+    CREATE TABLE R (
+	A INTEGER
+);
+    INSERT INTO R VALUES (0);
+    CREATE TABLE S (
+	B INTEGER
+);
+    INSERT INTO S VALUES (0);
+  PostgreSQL 17.3: Q1 -> [(0,)]; Q2 -> [(0,)]; identical
+  SQLite 3.53.4: Q1 -> [(0,)]; Q2 -> [(0,)]; identical
+SpotIt fork, bound 2: NEQ
+  counterexample:
+    CREATE TABLE R (
+	A INTEGER
+);
+    INSERT INTO R VALUES (0);
+    INSERT INTO R VALUES (0);
+    CREATE TABLE S (
+	B INTEGER
+);
+    INSERT INTO S VALUES (0);
+    INSERT INTO S VALUES (1);
+  PostgreSQL 17.3: Q1 -> [(0,), (0,)]; Q2 -> [(0,), (0,)]; identical
+  SQLite 3.53.4: Q1 -> [(0,), (0,)]; Q2 -> [(0,), (0,)]; identical
+contrast: SELECT S.B instead of SELECT 1, bound 2: NOT EXISTS EQU, EXISTS EQU
+contrast: SELECT * instead of SELECT 1, bound 2: NOT EXISTS EQU, EXISTS EQU

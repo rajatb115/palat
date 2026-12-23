@@ -115,7 +115,7 @@ X8 & aggregate without \sql{GROUP BY} applies \sql{ORDER BY}/\sql{LIMIT} to its 
 X9a--c & string order not lexicographic; numeric-looking strings parsed as numbers; datetimes truncated to days & guarded\\
 X10 & \sql{ORDER BY} an aggregate expression misorders groups of different sizes & fixed (rewrite 2); aggregate key not selected: guarded\\
 X11 & \sql{ORDER BY} the alias or position of a computed item orders by another value & fixed (rewrite 3)\\
-X5 & (SpotIt+'s fork, not used) correlated \sql{NOT EXISTS (SELECT 1 \dots)} & our own \sql{EXISTS} rewrite (rewrite 4)\\
+X5 & (SpotIt+'s fork, not used) correlated \sql{[NOT] EXISTS (SELECT 1 \dots)} & our own \sql{EXISTS} rewrite (rewrite 4)\\
 \bottomrule
 \end{longtable}
 

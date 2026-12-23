@@ -1,7 +1,7 @@
 \section{Overview}
 Validating every witness on a DBMS, and running a calibration set of known non-equivalent cases through the unbounded provers, exposed the defects below in the tools we build on or compare with. Each is reproduced against the \emph{unmodified} upstream tool (none of our patches is loaded), with the DBMS results that show the error. The reproductions are in \fpath{supplement/reproductions/} of the artifact; Table~\ref{tab:fixes} gives how \tool{} handles the VeriEQL defects. The VeriEQL reproductions run against its main branch (commit \texttt{493cbb8}); all of them also reproduce on the stable release its README recommends (tag \texttt{v1.0}, commit \texttt{3b99928}).
 
-\paragraph{Upstream status (checked 2026-12-22).} Five of the defects were also reported independently by others. X1 is QED parser issue \#39 and X2b is QED parser issue \#37 (both open). X3a is SQLSolver issue \#9, closed with the note that the fix will be in a later release. X10 is VeriEQL issue \#5, closed as fixed by a later change; both pairs we give still reproduce on VeriEQL's development branch (commit \texttt{6672a7e}). X11 is VeriEQL issue \#3, fixed in July 2025, rolled back with the rest of the main branch in November 2025, and present on the development branch. X6 is fixed on the development branch (November 2025) but not on the main branch. All other VeriEQL defects reproduce on both branches.
+\paragraph{Upstream status (checked 2026-12-22).} On 2026-12-23 we reported the defects by email to the authors of the four tools. Five of the defects were also reported independently by others. X1 is QED parser issue \#39 and X2b is QED parser issue \#37 (both open). X3a is SQLSolver issue \#9, closed with the note that the fix will be in a later release. X10 is VeriEQL issue \#5, closed as fixed by a later change; both pairs we give still reproduce on VeriEQL's development branch (commit \texttt{6672a7e}). X11 is VeriEQL issue \#3, fixed in July 2025, rolled back with the rest of the main branch in November 2025, and present on the development branch. X6 is fixed on the development branch (November 2025) but not on the main branch. All other VeriEQL defects reproduce on both branches.
 
 \paragraph{Documented scope.} We compared each case with the tools' READMEs and with the papers on VeriEQL~\cite{he2024verieql} and QED~\cite{wang2024qed}. Five cases fall under a limit stated there:
 \begin{itemize}
@@ -21,7 +21,7 @@ X4b & VeriEQL & \texttt{x IS NOT DISTINCT FROM NULL} is read as \texttt{x IS NOT
 X4c & VeriEQL & row-value \texttt{(a, b) NOT IN (subquery)} is two-valued when a compared value is NULL\\
 X4d & VeriEQL & \texttt{COALESCE} over a Boolean argument ignores the argument's value\\
 X4e & VeriEQL & an \texttt{ORDER BY} name that is both a select-list alias and a column is resolved to the column\\
-X5 & SpotIt+'s VeriEQL fork & correlated \texttt{NOT EXISTS (SELECT 1 FROM ...)} gives spurious counterexamples at every bound\\
+X5 & SpotIt+'s VeriEQL fork & correlated \texttt{[NOT] EXISTS (SELECT 1 FROM ...)} gives spurious counterexamples at every bound\\
 X6 & VeriEQL & a grouped query with \texttt{LIMIT} returns a row (an aggregate over no rows) when no group qualifies\\
 X7 & VeriEQL & \texttt{EXCEPT} is computed as \texttt{DISTINCT(L EXCEPT ALL R)} instead of \texttt{DISTINCT(L) EXCEPT ALL R}\\
 X8 & VeriEQL & an aggregate without \texttt{GROUP BY} applies \texttt{ORDER BY ... LIMIT} to its input rows\\
@@ -92,10 +92,10 @@ Q1 and Q2 are equivalent in SQL: In ORDER BY, an output-column name takes preced
 \paragraph{Analysis.} Name resolution in ORDER BY looks up input columns before output aliases. In ORDER BY the output name takes precedence (MySQL, PostgreSQL); in GROUP BY both DBMSs use the input column, so only ORDER BY is affected.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X4e.txt}
-\section{X5: SpotIt+'s VeriEQL fork --- correlated \texttt{NOT EXISTS (SELECT 1 FROM ...)} gives spurious counterexamples at every bound}
-With NOT NULL on R.A and S.B, \texttt{A NOT IN (SELECT B FROM S)} and \texttt{NOT EXISTS (SELECT 1 FROM S WHERE S.B = R.A)} are equivalent, but the fork reports NEQ at bounds 1 and 2; on its counterexamples PostgreSQL and SQLite return identical results.
+\section{X5: SpotIt+'s VeriEQL fork --- correlated \texttt{[NOT] EXISTS (SELECT 1 FROM ...)} gives spurious counterexamples at every bound}
+With NOT NULL on R.A and S.B, \texttt{A NOT IN (SELECT B FROM S)} and \texttt{NOT EXISTS (SELECT 1 FROM S WHERE S.B = R.A)} are equivalent, but the fork reports NEQ at bounds 1 and 2. The same happens without NOT, for \texttt{A IN (SELECT B FROM S)} against \texttt{EXISTS (SELECT 1 FROM S WHERE S.B = R.A)}. On all its counterexamples PostgreSQL and SQLite return identical results.
 
-\paragraph{Analysis.} The fault is in the encoding of a correlated EXISTS whose subquery selects a constant: the same NOT EXISTS selecting the column \texttt{S.B} instead of \texttt{1} is proved equivalent, and the NOT EXISTS query is equivalent to itself.
+\paragraph{Analysis.} The fault is in the encoding of a correlated EXISTS whose subquery selects a constant: with \texttt{SELECT S.B} or \texttt{SELECT *} instead of \texttt{SELECT 1}, both pairs are reported equivalent, and the NOT EXISTS query is reported equivalent to itself.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X5.txt}
 \section{X6: VeriEQL --- a grouped query with \texttt{LIMIT} returns a row (an aggregate over no rows) when no group qualifies}

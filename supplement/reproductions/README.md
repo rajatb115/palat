@@ -1,6 +1,6 @@
 # Reproductions of the defects found in other tools
 
-One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22) and
+One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22, X5 on 2026-12-23) and
 the inputs. Every reproduction runs the **unmodified upstream tool** (PALAT's fixes and
 guards are not loaded) and then shows what PostgreSQL 17.3, MySQL 8.0.33 or SQLite 3.53.4
 actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOTIT_DIR`
@@ -19,7 +19,7 @@ actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOT
 | X4c | VeriEQL | row-value `NOT IN` two-valued with NULLs | wrong EQU | `verieql/X4c_row_value_not_in_null` |
 | X4d | VeriEQL | `COALESCE` over Booleans ignores the argument | wrong EQU | `verieql/X4d_coalesce_boolean` |
 | X4e | VeriEQL | `ORDER BY` alias that is also a column resolved to the column | spurious NEQ | `verieql/X4e_order_by_alias_shadows_column` |
-| X5 | SpotIt+'s VeriEQL fork | `NOT EXISTS (SELECT 1 ...)` gives spurious counterexamples | spurious NEQ | `spotit_fork/X5_not_exists_constant_select` |
+| X5 | SpotIt+'s VeriEQL fork | `[NOT] EXISTS (SELECT 1 ...)` gives spurious counterexamples | spurious NEQ | `spotit_fork/X5_not_exists_constant_select` |
 | X6 | VeriEQL | grouped query with `LIMIT` returns the empty-aggregate row | spurious NEQ (also wrong EQU) | `verieql/X6_grouped_limit_empty_aggregate_row` |
 | X7 | VeriEQL | `EXCEPT` as `DISTINCT(L EXCEPT ALL R)` | spurious NEQ (both directions) | `verieql/X7_except_distinct` |
 | X8 | VeriEQL | ungrouped aggregate applies `ORDER BY`/`LIMIT` to its input | spurious NEQ | `verieql/X8_ungrouped_aggregate_order_limit` |
