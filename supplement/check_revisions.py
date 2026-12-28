@@ -2,7 +2,6 @@
 
 Queries and CHECK predicates run in SQLite; NN, UQ, UQ= and IND are evaluated in Python
 with the semantics of Definition 1. Evidence within the stated bounds, not proof.
-Rows marked with a dagger in Table 4 are produced by this script.
 """
 import itertools
 import sqlite3
@@ -14,7 +13,7 @@ def powerset(xs):
     return [frozenset(c) for r in range(len(xs) + 1) for c in combinations(xs, r)]
 
 
-# ---------------------------------------------------------------- dialect (Section 3.2)
+# ---------------------------------------------------------------- dialect dependence (Definition 2)
 def dialect():
     c = sqlite3.connect(":memory:")
 
@@ -26,7 +25,7 @@ def dialect():
 
     c.execute("CREATE TABLE s(b INT)")
     c.executemany("INSERT INTO s VALUES (?)", [(1,), (2,)])
-    print("Section 3.2, SQLite", sqlite3.sqlite_version)
+    print("Dialect dependence, SQLite", sqlite3.sqlite_version)
     print("  1/0, 1.0/0                       ->", q("SELECT 1/0, 1.0/0"))
     print("  CAST('abc'), CAST('12abc') AS INT ->", q("SELECT CAST('abc' AS INTEGER), CAST('12abc' AS INTEGER)"))
     print("  two-row scalar subquery          ->", q("SELECT (SELECT b FROM s)"))
@@ -275,6 +274,33 @@ def theorem_relax_hard():
           "| minimum relaxation:", min(map(len, relax)), "| del(F):", min_del)
 
 
+# ---------------------------------------------------------------- Theorem 3
+def theorem_not_null(m=3, n=3):
+    """Every set system with n sets over m elements that has a cover: NOT NULL constraints only."""
+    checked = agree = 0
+    elems = range(1, m + 1)
+    for sets in product(powerset(elems), repeat=n):
+        T = [[i for i in range(n) if j in sets[i]] for j in elems]
+        if not all(T):
+            continue
+        cons = {f"n{i}": ("NN", "X", i) for i in range(n)}
+        sigma = frozenset(cons)
+        covers = {frozenset(f"n{i}" for i in I) for r in range(n + 1) for I in combinations(range(n), r)
+                  if set().union(*(sets[i] for i in I)) >= set(elems)}
+        atom = [f"x{i} IS NOT NULL" for i in range(n)]
+        q = {k: "SELECT * FROM X WHERE " + a.join("(" + b.join(atom[i] for i in t) + ")" for t in T)
+             for k, a, b in (("str", " AND ", " OR "), ("rel", " OR ", " AND "))}
+        rows = {"X": list(product([None, 1], repeat=n))}
+        for bound in (1, 2):
+            S = Setting({"X": [f"x{i}" for i in range(n)]}, "SELECT * FROM X", q["str"], cons, rows, bound)
+            strong = {D for D in powerset(sigma) if S.sufficient(D, bound)}
+            S = Setting({"X": [f"x{i}" for i in range(n)]}, "SELECT * FROM X", q["rel"], cons, rows, bound)
+            relax = {D for D in powerset(sigma) if not S.sufficient(sigma - D, bound)}
+            checked += 1
+            agree += strong == covers == relax and S.sufficient(sigma, bound)
+    print(f"Theorem 3: {checked} instances ({n} sets, {m} elements, bounds 1 and 2) | sufficient sets = relaxations = covers in {agree}")
+
+
 if __name__ == "__main__":
     dialect()
     example_adm_gap()
@@ -283,3 +309,5 @@ if __name__ == "__main__":
     prop_join_realizable()
     theorem_setcover_enum()
     theorem_relax_hard()
+    theorem_not_null(2, 3)
+    theorem_not_null(3, 3)

@@ -623,7 +623,7 @@ A validated counterexample at bound $N$ is a genuine witness of
 non-equivalence. Bounded sufficiency must be confirmed by an unbounded
 prover such as QED~\cite{wang2024qed} or SQLSolver~\cite{ding2023}, or
 justified by a small-model property of the query fragment (as in
-Theorems~\ref{thm:setcover} and~\ref{thm:relax-hard}, where one-row
+Theorems~\ref{thm:setcover}, \ref{thm:relax-hard} and~\ref{thm:nn-hard}, where one-row
 instances suffice). Admissibility has its own bound
 (Section~\ref{sec:problems}).
 
@@ -934,6 +934,78 @@ unsatisfiable formulas does not change its approximability, because
 satisfiable inputs are recognized by a 2-SAT test and solved exactly.
 \end{proof}
 
+In Theorem~\ref{thm:relax-hard} the queries follow a fixed pattern and the constraints carry the
+instance. The next result is the opposite case: with the simplest constraints, the queries carry it.
+
+\begin{theorem}[\sql{NOT NULL} constraints only]\label{thm:nn-hard}
+Minimum strengthening and minimum relaxation are NP-hard even when $\Sch$ has a single relation, $Q_1$ and
+$Q_2$ are deterministic, error-free single-table selections, $\Sigma\cup\Cpool$ consists of \sql{NOT NULL}
+constraints, and $Q_1\equiv_\Gamma Q_2$ can be decided in polynomial time for every
+$\Gamma\subseteq\Sigma\cup\Cpool$. Moreover, unless $\mathrm{P}=\mathrm{NP}$, for every $\varepsilon>0$ no
+polynomial-time algorithm approximates either minimum within a factor $(1-\varepsilon)\ln m$, where $m$ is the
+number of groups in the \sql{WHERE} clause of $Q_2$.
+\end{theorem}
+
+\paragraph{Construction.}
+Let a Set Cover instance consist of $U=\{1,\dots,m\}$ with $m\ge1$ and $S_1,\dots,S_n\subseteq U$, and let
+$T_j=\{i : j\in S_i\}$ be the sets that contain element $j$. We assume that every $T_j$ is non-empty, since otherwise no cover
+exists. The relation $X(x_1,\dots,x_n)$ has one column per set (of any type). Let $Q_1$ be
+\sql{SELECT * FROM X}, and let $Q_2$ be \sql{SELECT * FROM X WHERE} $\psi$ with
+\[
+  \psi_s=\bigwedge_{j\in U}\ \bigvee_{i\in T_j}\bigl(\sql{x}_i\ \sql{IS NOT NULL}\bigr)
+  \quad\text{(strengthening)},\qquad
+  \psi_r=\bigvee_{j\in U}\ \bigwedge_{i\in T_j}\bigl(\sql{x}_i\ \sql{IS NOT NULL}\bigr)
+  \quad\text{(relaxation)}.
+\]
+For $I\subseteq\{1,\dots,n\}$ let $\Gamma_I=\{\NN(X,x_i) : i\in I\}$, and let $\Gamma_{\mathrm{all}}$ be the set of all $n$ constraints. For
+strengthening, $\Sigma=\emptyset$ and $\Cpool=\Gamma_{\mathrm{all}}$ with unit weights; for relaxation, $\Sigma=\Gamma_{\mathrm{all}}$.
+
+\begin{lemma}\label{lem:nn-covers}
+Let $I\subseteq\{1,\dots,n\}$.
+(a) With $\psi_s$, $\Gamma_I$ is sufficient iff $\{S_i : i\in I\}$ covers $U$.
+(b) With $\psi_r$, $\Gamma_{\mathrm{all}}$ is sufficient, and $\Gamma_I$ is a relaxation iff $\{S_i : i\in I\}$ covers $U$.
+Both statements also hold at every bound $N\ge1$.
+\end{lemma}
+
+\begin{proof}
+\sql{IS NOT NULL} is TRUE or FALSE, so $\psi_s$ and $\psi_r$ are never UNKNOWN. $Q_1$ returns all rows and $Q_2$ the rows on which
+$\psi$ is TRUE, with their multiplicities, so an instance is separating iff it contains a row on which $\psi$ is
+FALSE. \sql{NOT NULL} constrains each row on its own. Hence a set of constraints is not sufficient iff some single row satisfies it and
+makes $\psi$ FALSE, and a one-row instance then separates the queries at every bound $N\ge1$.
+For a row $t$ let $Z_t=\{i : t.x_i\text{ is \sql{NULL}}\}$. Every subset of $\{1,\dots,n\}$ is $Z_t$ for some row $t$, and $t$ satisfies
+$\Gamma_I$ iff $Z_t\cap I=\emptyset$.
+
+(a) $\psi_s$ is FALSE on $t$ iff $T_j\subseteq Z_t$ for some $j$. A row with $T_j\subseteq Z_t$ and
+$Z_t\cap I=\emptyset$ exists iff $T_j\cap I=\emptyset$ (take $Z_t=T_j$), i.e., iff no $S_i$ with $i\in I$ contains $j$. So
+$\Gamma_I$ is sufficient iff every $j\in U$ lies in some $S_i$ with $i\in I$.
+
+(b) $\psi_r$ is FALSE on $t$ iff $Z_t\cap T_j\ne\emptyset$ for every $j$. A row that satisfies $\Gamma_{\mathrm{all}}$ has $Z_t=\emptyset$, so
+$\psi_r$ is TRUE on it, and $\Gamma_{\mathrm{all}}$ is sufficient. A row satisfies $\Gamma_{\mathrm{all}}\setminus\Gamma_I$ iff $Z_t\subseteq I$. Such a row with
+$Z_t\cap T_j\ne\emptyset$ for every $j$ exists iff $I\cap T_j\ne\emptyset$ for every $j$ (take $Z_t=I$), i.e., iff every
+$j\in U$ lies in some $S_i$ with $i\in I$.
+\end{proof}
+
+\begin{proof}[Proof of Theorem~\ref{thm:nn-hard}]
+By Lemma~\ref{lem:nn-covers}, the sufficient subsets of $\Cpool$ and the relaxations, respectively, correspond one-to-one and with equal
+cost to the covers of $U$, and whether a given set is one can be tested in polynomial time. For strengthening, every
+$\Gamma_I$ is result-admissible within $1$, because a row without \sql{NULL}s satisfies all constraints and both queries return it. The
+construction takes polynomial time. The claims follow as in the proof of Theorem~\ref{thm:setcover}, from the NP-completeness of Set
+Cover~\cite{karp1972} and its inapproximability~\cite{dinur2014}.
+\end{proof}
+
+\begin{remark}[Scope of the hardness results]\label{rem:hard-scope}
+Theorems~\ref{thm:setcover}, \ref{thm:relax-hard} and~\ref{thm:nn-hard} are to be read as follows.
+\emph{Input:} the schema, $Q_1$, $Q_2$ and $\Sigma$, and for strengthening also $\Cpool$ and $w$. The schema of Theorem~\ref{thm:setcover} is fixed
+(one relation with one column); in the other two the number of columns grows with the instance.
+\emph{Bounds:} the results hold for Problems~\ref{prob:relax} and~\ref{prob:strengthen}, and for their bounded versions at all fixed
+$N\ge1$ and $M\ge1$, since in each reduction a set that is not sufficient has a separating instance with one row
+(in Theorem~\ref{thm:setcover}, $\{x=j\}$; Lemmas~\ref{lem:clauses}(b) and~\ref{lem:nn-covers}), and for strengthening every set is result-admissible within $1$.
+\emph{Oracle:} they are ordinary NP-hardness results and assume no oracle for equivalence; on the instances of the reductions, each
+equivalence check takes polynomial time.
+\emph{Edits:} they hold for edits of single atoms and for realizable edits alike. The reductions use only $\CHK$ and $\NN$ atoms,
+and a set without inclusion atoms is realizable (Definition~\ref{def:realizable}).
+\end{remark}
+
 \begin{remark}[The syntactic class is richer]\label{rem:relax-class}
 Theorem~\ref{thm:relax-hard} restricts the instances both by syntax and by
 requiring polynomial checks, and Corollary~\ref{cor:relax-approx} is
@@ -965,13 +1037,13 @@ the $O(\sqrt{\log n})$ algorithm for Min 2CNF Deletion does not apply.
 
 \begin{remark}[Where the two directions differ]\label{rem:dichotomy}
 Both minimum strengthening (Theorem~\ref{thm:setcover}) and minimum
-relaxation (Theorem~\ref{thm:relax-hard}) are NP-hard even when every
+relaxation (Theorems~\ref{thm:relax-hard} and~\ref{thm:nn-hard}) are NP-hard even when every
 individual equivalence check takes polynomial time. The gap in
 Corollary~\ref{cor:relax-easy} is a property of the single-column family
 of Theorem~\ref{thm:setcover}, on which minimum strengthening is Set Cover
-while minimum relaxation is a minimum over single values. Allowing
-\sql{CHECK} predicates over two columns of a row makes minimum relaxation
-NP-hard as well.
+while minimum relaxation is a minimum over single values. It disappears if
+\sql{CHECK} predicates mention two columns of a row, or if the queries test several columns for
+\sql{NULL}; on the instances of Theorem~\ref{thm:nn-hard}, both directions are Set Cover.
 \end{remark}
 
 The two directions can therefore differ sharply in complexity on a given
@@ -1214,6 +1286,9 @@ first, none is in $S$ at the end. As $S'$ is realizable, it contains such
 an atom $u\notin S$, which was rejected by the test, and the first case
 applies to $u$.
 \end{proof}
+
+The implementation makes two more calls before the loop, which check that the pair is equivalent under $\Sigma$ and
+not without it, so the calls reported in Part~IV include these two.
 
 \paragraph{All minimal relaxations.} \tool{} enumerates them with blocking
 clauses, in the style of MARCO~\cite{liffiton2016} but without its MUS
