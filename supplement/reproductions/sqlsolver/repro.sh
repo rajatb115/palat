@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT
 # Run upstream SQLSolver (SJTU-IPADS/SQLSolver dcc2a91, sqlsolver-v1.1.0.jar, JDK 17) on a
 # case folder holding sql1.sql, sql2.sql (one query per line, paired by line) and schema*.sql.
-EXT=${EXT:-$(cd "$(dirname "$0")/../../../.." && pwd)/../external}
+EXT=${EXT:-${FLIP_EXTERNAL:-$(cd "$(dirname "$0")/../../../.." && pwd)/../external}}
 JAVA=${JAVA:-java}   # JDK 17
 JAR=${SQLSOLVER_JAR:-$EXT/sqlsolver/build/libs/sqlsolver-v1.1.0.jar}
 LIB=${SQLSOLVER_LIB:-$EXT/sqlsolver/lib}   # libz3java.so, libz3.so

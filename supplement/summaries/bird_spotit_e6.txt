@@ -1,19 +1,19 @@
-# results/bird_spotit_e6.jsonl: 1768 strengthened pairs; status {'ok': 1760, 'crash': 8}
-  pairs with at least two answers: 1643; exact comparison (no inclusion atoms): 130 (7.9%)
-  a heavier answer is Pareto-optimal (strictly weaker or incomparable): 422 (25.7%)
-  a heavier answer is strictly weaker than a minimum-weight answer: 171 (10.4%); than every one: 18 (1.1%)
-  Algorithm 2 answer strictly stronger than an answer of no greater weight: 237 (14.6%) (of 1618 with it enumerated)
-  Pareto classes per pair: {1: 555, 2: 627, 3: 345, 4: 77, 5: 29, 6: 2, 7: 6, 8: 2}
-  Pareto answers per pair: {1: 107, 2: 302, 3: 152, 4: 384, 5: 53, 6: 170, 7: 51, 8: 181, 9: 19, 10: 22, 11: 14, 12: 107, 13: 12, 14: 14, 15: 1, 16: 25, 17: 6, 18: 8, 19: 1, 20: 14}
-  pairs with incomparable answers: 1136 (69.1%); comparisons that timed out: 0
-  enumeration hit the answer limit: 179
-  constant weakening, Algorithm 2 answers with a threshold: 313; thresholds 439, moved 124 (28.2%); answers with a move 120 (38.3%)
-    distance moved: {'2-9': 32, '1': 81, '>=10': 11}
-    e.g. CHK(SATSCORES: AVGSCRMATH < 399) -> CHK(SATSCORES: AVGSCRMATH < 401)
-    e.g. CHK(SATSCORES: AVGSCRMATH >= 401) -> CHK(SATSCORES: AVGSCRMATH >= 400)
+# results/bird_spotit_e6.jsonl: 1709 strengthened pairs; status {'ok': 1702, 'timeout': 7}
+  pairs with at least two answers: 1588; exact comparison (no inclusion atoms): 129 (8.1%)
+  a heavier answer is Pareto-optimal (strictly weaker or incomparable): 415 (26.1%)
+  a heavier answer is strictly weaker than a minimum-weight answer: 161 (10.1%); than every one: 18 (1.1%)
+  Algorithm 2 answer strictly stronger than an answer of no greater weight: 212 (13.5%) (of 1568 with it enumerated)
+  Pareto classes per pair: {1: 533, 2: 603, 3: 338, 4: 78, 5: 28, 6: 1, 7: 6, 8: 1}
+  Pareto answers per pair: {1: 104, 2: 301, 3: 153, 4: 358, 5: 53, 6: 165, 7: 49, 8: 172, 9: 22, 10: 22, 11: 16, 12: 104, 13: 6, 14: 12, 16: 24, 17: 5, 18: 7, 19: 1, 20: 14}
+  pairs with incomparable answers: 1103 (69.5%); comparisons that timed out: 0
+  enumeration hit the answer limit: 168
+  constant weakening, Algorithm 2 answers with a threshold: 293; thresholds 411, moved 118 (28.7%); answers with a move 116 (39.6%)
+    distance moved: {'1': 77, '2-9': 31, '>=10': 10}
     e.g. CHK(SATSCORES: AVGSCRMATH < 400) -> CHK(SATSCORES: AVGSCRMATH < 401)
+    e.g. CHK(SATSCORES: AVGSCRMATH <= 399) -> CHK(SATSCORES: AVGSCRMATH <= 400)
+    e.g. CHK(SATSCORES: AVGSCRMATH <= 399) -> CHK(SATSCORES: AVGSCRMATH <= 400)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 560) -> CHK(SATSCORES: AVGSCRMATH < 561)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 560) -> CHK(SATSCORES: AVGSCRMATH < 561)
     e.g. CHK(SATSCORES: AVGSCRMATH < 400) -> CHK(SATSCORES: AVGSCRMATH < 401)
-    e.g. CHK(SATSCORES: NUMGE1500 > 1) -> CHK(SATSCORES: NUMGE1500 > 0)
+    e.g. CHK(SATSCORES: AVGSCRMATH < 401) -> CHK(SATSCORES: AVGSCRMATH < 402)
     e.g. CHK(SATSCORES: AVGSCRMATH < 559) -> CHK(SATSCORES: AVGSCRMATH < 561)
-    e.g. CHK(SATSCORES: NUMTSTTAKR > 101) -> CHK(SATSCORES: NUMTSTTAKR > 99)
-    e.g. CHK(SATSCORES: NUMTSTTAKR > 101) -> CHK(SATSCORES: NUMTSTTAKR > 99)

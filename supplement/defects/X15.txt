@@ -1,0 +1,16 @@
+=== X15: `x IS NOT TRUE` is inverted for a number
+Q1: SELECT ID FROM E WHERE X IS NOT TRUE AND X IS NOT NULL
+Q2: SELECT ID FROM E WHERE X <> 0
+upstream VeriEQL (bound 1, dialect ALL): EQU
+database (mysql):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0);
+MySQL 8.0.33: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0);
+SQLite 3.53.4: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: visitor.py (FIsNotTruePredicate) replaces the value by x = 0 and then negates it, so the predicate holds for the non-zero numbers.
+
+summary: {'X15': True}

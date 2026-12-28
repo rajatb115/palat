@@ -80,7 +80,30 @@ def witness_check(schema, sql1, sql2, sigma, ordered, dbms):
     return check
 
 
-def run_one(pair, bound, limit_mcs, timeout_ms, dbms='postgres', retry_ms=None):
+def run_one(pair, *args, **kwargs):
+    """relax_pair, with a second attempt for a refuted witness: exact rounding if the queries use
+    ROUND, then decimal values that a floating-point number holds exactly. The second attempt
+    searches fewer databases, so it may only replace witnesses, not change the answer."""
+    from flipsql import runner
+
+    def refuted(r):
+        return any(x.get('validation') == 'refuted' for x in [r, *r.get('mcs', [])])
+
+    def answer(r):
+        return r['status'], sorted(e['removed'] for e in r.get('mcs', []))
+    out = runner.exact_round_if(refuted, lambda: relax_pair(pair, *args, **kwargs), pair['pair'])
+    if refuted(out):
+        os.environ['FLIP_DYADIC'] = '1'
+        try:
+            again = relax_pair(pair, *args, **kwargs)
+        finally:
+            del os.environ['FLIP_DYADIC']
+        if answer(again) == answer(out) and not refuted(again):
+            return {**again, 'dyadic': True}
+    return out
+
+
+def relax_pair(pair, bound, limit_mcs, timeout_ms, dbms='postgres', retry_ms=None):
     from flipsql import FlipChecker, UnsupportedPair
     from flipsql.convert import convert, restrict
     from flipsql.relax import enumerate_minimal_relaxations, minimum_relax
@@ -94,7 +117,7 @@ def run_one(pair, bound, limit_mcs, timeout_ms, dbms='postgres', retry_ms=None):
         out['error'] = reason
         return out
     import re
-    out['order_limit'] = any(re.search(r'\bLIMIT\b', q.upper()) for q in (sql1, sql2))
+    out['order_limit'] = any(re.search(r'\b(LIMIT|FETCH|OFFSET)\b', q.upper()) for q in (sql1, sql2))
     conv = convert(pair.get('constraint'))
     out['n_unsupported'] = len(conv.unsupported)
     if conv.unsupported:
@@ -167,6 +190,8 @@ def main():
     ap.add_argument('--fresh-retry', type=int, default=None, metavar='S')
     runner.add_arguments(ap, workers=48, timeout=600)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
 
     pairs = [json.loads(line) for line in open(args.bench)]
     labels = {}

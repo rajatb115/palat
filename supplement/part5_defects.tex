@@ -1,15 +1,15 @@
 \section{Overview}
-Validating every witness on a DBMS, and running a calibration set of known non-equivalent cases through the unbounded provers, exposed the defects below in the tools we build on or compare with. Each is reproduced against the \emph{unmodified} upstream tool (none of our patches is loaded), with the DBMS results that show the error. The reproductions are in \fpath{supplement/reproductions/} of the artifact; Table~\ref{tab:fixes} gives how \tool{} handles the VeriEQL defects. The VeriEQL reproductions run against its main branch (commit \texttt{493cbb8}); all of them also reproduce on the stable release its README recommends (tag \texttt{v1.0}, commit \texttt{3b99928}).
+Executing every witness on a DBMS, running pairs reported as equivalent on random databases, comparing the rows of the formula with those of the DBMS, and running a calibration set of known non-equivalent cases through the unbounded provers exposed the defects below in the tools we build on or compare with. Each is reproduced against the \emph{unmodified} upstream tool (none of our patches is loaded), with the DBMS results that show the error. The reproductions are in \fpath{supplement/reproductions/} of the artifact; Table~\ref{tab:fixes} gives how \tool{} handles the VeriEQL defects. The VeriEQL reproductions run against its main branch (commit \texttt{493cbb8}); all of them also reproduce on the stable release its README recommends (tag \texttt{v1.0}, commit \texttt{3b99928}).
 
-\paragraph{Upstream status (checked 2026-12-22).} On 2026-12-23 we reported the defects by email to the authors of the four tools. Five of the defects were also reported independently by others. X1 is QED parser issue \#39 and X2b is QED parser issue \#37 (both open). X3a is SQLSolver issue \#9, closed with the note that the fix will be in a later release. X10 is VeriEQL issue \#5, closed as fixed by a later change; both pairs we give still reproduce on VeriEQL's development branch (commit \texttt{6672a7e}). X11 is VeriEQL issue \#3, fixed in July 2025, rolled back with the rest of the main branch in November 2025, and present on the development branch. X6 is fixed on the development branch (November 2025) but not on the main branch. All other VeriEQL defects reproduce on both branches.
+\paragraph{Upstream status (checked 2026-12-22).} On 2026-12-23 we reported X1--X11 (without X9d) by email to the authors of the four tools; X9d and X12--X23 were found or isolated later and are not part of that report. Five of the defects were also reported independently by others. X1 is QED parser issue \#39 and X2b is QED parser issue \#37 (both open). X3a is SQLSolver issue \#9, closed with the note that the fix will be in a later release. X10 is VeriEQL issue \#5 and X11 is VeriEQL issue \#3; both are closed, but both defects are still present on the main branch. VeriEQL's development branch has fixes for X6 and X11. We do not evaluate that branch, because it is work in progress; all our statements about VeriEQL refer to the main branch.
 
-\paragraph{Documented scope.} We compared each case with the tools' READMEs and with the papers on VeriEQL~\cite{he2024verieql} and QED~\cite{wang2024qed}. Five cases fall under a limit stated there:
+\paragraph{Documented scope.} We compared each case with the tools' READMEs and with the papers on VeriEQL~\cite{he2024verieql} and QED~\cite{wang2024qed}. The following cases fall under a limit stated there:
 \begin{itemize}
-\item X6 and X8: VeriEQL's paper states that \texttt{LIMIT} is not supported.
-\item X9a and X9c: it also states that strings and dates can be treated as integers, which keeps neither the order of strings nor the time of day.
+\item X6, X8, X22 and X23: VeriEQL's paper states that \texttt{LIMIT} is not supported.
+\item X9a, X9c and X9d: it also states that strings and dates can be treated as integers, which keeps neither the order of strings nor the time of day.
 \item X3b, column level: SQLSolver's README states that the tool may answer NEQ for equivalent pairs. The crash on a table-level \texttt{CHECK} is not covered by this.
 \end{itemize}
-Three more use constructs that the query syntax in VeriEQL's paper does not list: \texttt{<=>} (X4a), \texttt{IS NOT DISTINCT FROM} (X4b) and \texttt{COALESCE} (X4d). We list these cases with the others because the tools accept the queries and return a verdict instead of reporting them as unsupported, so a user, or a system built on the tool, cannot tell that the verdict is unreliable. X5 uses a correlated subquery, which VeriEQL's paper also excludes and upstream VeriEQL rejects for \texttt{EXISTS}; SpotIt+'s fork added this feature, so X5 is a defect of the fork. For the remaining cases we found no stated limit.
+Five more use constructs that the query syntax in VeriEQL's paper does not list: \texttt{<=>} (X4a), \texttt{IS NOT DISTINCT FROM} (X4b), \texttt{COALESCE} (X4d), \texttt{IS NOT TRUE} (X15) and scalar subqueries (X16). The paper's values are integers and Booleans, which explains X14, but the tool accepts \texttt{AVG} and division. We list these cases with the others because the tools accept the queries and return a verdict instead of reporting them as unsupported, so a user, or a system built on the tool, cannot tell that the verdict is unreliable. X5 uses a correlated subquery, which VeriEQL's paper also excludes and upstream VeriEQL rejects for \texttt{EXISTS}; SpotIt+'s fork added this feature, so X5 is a defect of the fork. For the remaining cases we found no stated limit.
 \begin{center}\small\begin{tabular}{@{}llL{0.62\linewidth}@{}}\toprule ID & Tool & Defect\\\midrule
 X1 & QED (parser and prover) & an unrelated key makes a non-equivalent pair provable\\
 X2a & QED (parser and prover) & a nullable \texttt{UNIQUE} column is treated as a key, so \texttt{DISTINCT} is removed\\
@@ -28,10 +28,24 @@ X8 & VeriEQL & an aggregate without \texttt{GROUP BY} applies \texttt{ORDER BY .
 X9a & VeriEQL & string comparisons (\texttt{<}, \texttt{>}, \texttt{BETWEEN}) do not follow lexicographic order\\
 X9b & VeriEQL & a numeric-looking string literal is parsed as a number and never equals a text value\\
 X9c & VeriEQL & a datetime literal is truncated to its date\\
+X9d & VeriEQL & two text constants are ordered by their hash values, which change from run to run\\
 X10 & VeriEQL & ordering grouped rows by an aggregate expression (\texttt{ORDER BY COUNT(*)}) misorders groups of different sizes\\
 X11 & VeriEQL & \texttt{ORDER BY} the alias (or position) of a computed select item orders by another value\\
+X12 & VeriEQL & a constant select item next to an outer join makes the formula contradictory; next to an aggregate, it excludes empty inputs\\
+X13 & VeriEQL & two columns with the same name on both sides of a join are one symbol\\
+X14 & VeriEQL & a computed column cannot hold a non-integer value (\texttt{AVG}, division)\\
+X15 & VeriEQL & \texttt{x IS NOT TRUE} is inverted for a number\\
+X16 & VeriEQL & a scalar subquery without a row excludes the database instead of being NULL\\
+X18 & VeriEQL & \texttt{GROUP BY} the alias of an expression groups by an unconstrained value\\
+X19 & VeriEQL & \texttt{MOD} of a negative number has the wrong sign; \texttt{MOD(x, 0)} is not NULL\\
+X20 & VeriEQL & a constant select item hides the column of the same name inside \texttt{HAVING}\\
+X21 & VeriEQL & \texttt{GROUP BY} a \texttt{CASE} or \texttt{IFNULL} reads a constant branch as a column position\\
+X22 & VeriEQL & \texttt{SELECT DISTINCT ...\ LIMIT k} takes $k$ rows before it removes duplicates\\
+X23 & VeriEQL & \texttt{LIMIT offset, count} skips the offset twice\\
+\midrule
+X17 & VeriEQL & (limitation) dates before 1970-01-01 are excluded without a message\\
 \bottomrule\end{tabular}\end{center}
-\noindent The paper speaks of twelve defects of the two bounded checkers: the rows X4a--X11 above, with X9a--c counted as one because they share a cause (literal typing).
+\noindent The paper speaks of 23 encoding defects of the two bounded checkers: the rows X4a--X16 and X18--X23 above, with X9a--d counted as one because they share a cause (literals are turned into integers). X17 is a limit of the value domain and is not counted. For 13 of the 23, the original tool labels a non-equivalent pair equivalent in the reproduction or on a benchmark pair: X4b, X4c, X4d, X9, X12--X16, X19, X20, X22 and X23.
 \section{X1: QED (parser and prover) --- an unrelated key makes a non-equivalent pair provable}
 Q1 and Q2 differ only by DISTINCT. CUSTOMERS has no key, so Q1 can return duplicates and the queries are not equivalent (PostgreSQL and SQLite show it below). QED proves them equivalent when ORDERS declares \texttt{UNIQUE (ORDER\_ID)}, a key that neither result depends on, and does not prove them without it.
 
@@ -134,6 +148,12 @@ Q1 and Q2 are not equivalent in SQL: Midnight on 2010-01-01 equals '2010-01-01' 
 \paragraph{Analysis.} A date is encoded as a day number, so a datetime literal loses its time of day; treating dates as integers is the choice VeriEQL's paper describes. VeriEQL answers EQU whether the column is declared \texttt{DATE} or \texttt{DATETIME}. The answer is wrong for \texttt{DATETIME} and \texttt{TIMESTAMP} columns, and for a \texttt{DATE} column on MySQL, which compares it with the full datetime. It is right for a \texttt{DATE} column on PostgreSQL, which casts the literal to a date.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X9c.txt}
+\section{X9d: VeriEQL --- two text constants are ordered by their hash values, which change from run to run}
+Q1 and Q2 are not equivalent in SQL: 'APPLE' sorts before 'PEAR', so Q1 returns a row when both texts occur, and Q2 never does. Upstream VeriEQL reports EQU at bound 1; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} \fpath{environment.py} (\texttt{\_declare\_value}) fixes a text constant to Python's hash of its characters. The order of two constants is therefore arbitrary, and it differs between runs unless PYTHONHASHSEED is set (the reproduction pins PYTHONHASHSEED=1, which gives the wrong order). It affects \texttt{<}, \texttt{MIN}, \texttt{MAX} and \texttt{ORDER BY} on text columns. X9a is the same cause with a constant in the comparison.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X9d.txt}
 \section{X10: VeriEQL --- ordering grouped rows by an aggregate expression (\texttt{ORDER BY COUNT(*)}) misorders groups of different sizes}
 The transcript shows two pairs. In the first, found by rechecking BIRD answers at bounds 3 and 4, Q1 and Q2 can differ in SQL only when two groups tie on \texttt{COUNT(*)}; VeriEQL's counterexample has no such tie. The second pair, \texttt{ORDER BY COUNT(*)} against \texttt{ORDER BY COUNT(*), Y.ID} with only \texttt{COUNT(*)} selected, is equivalent: both queries return the sorted counts, and the extra key can only swap equal counts. Upstream VeriEQL reports NEQ at bound 3 for both pairs; on its own counterexamples, the DBMSs return identical results.
 
@@ -146,3 +166,101 @@ Q1 and Q2 are equivalent in SQL: \texttt{ORDER BY S} sorts by the output column 
 \paragraph{Analysis.} In a block without GROUP BY, an ORDER BY key that names a computed select item by alias or position is resolved to a value other than the item's, so VeriEQL claims a different order on databases where both orders are the same. Ordering by the expression itself, or by a plain column (also through an alias), is correct, and so is the same alias under GROUP BY, under DISTINCT without LIMIT, and for aggregate aliases. It also occurs under DISTINCT with LIMIT/OFFSET/FETCH. Wrong in both directions.
 \paragraph{Reproduction transcript.}
 \VerbatimInput[fontsize=\scriptsize]{defects/X11.txt}
+\section{X12: VeriEQL --- a constant select item next to an outer join makes the formula contradictory; next to an aggregate, it excludes empty inputs}
+Q1 and Q2 are not equivalent in SQL: Q1 returns the values of ID and Q2 returns 7 for every row. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite. Any second query gives the same verdict.
+
+\paragraph{Analysis.} \fpath{encoder.py} (\texttt{\_find\_select\_expressions}) makes the NULL flag of a constant column the literal FALSE for every tuple, but the NULL-extended row of the outer join sets it to TRUE. The premise is contradictory, so every pair is EQU. Next to an aggregate, only the databases with an empty input are excluded: \texttt{SELECT COUNT(*) AS C, 1 AS F FROM E WHERE X = 1} is EQU to the same query with \texttt{GROUP BY X}. No witness can expose this defect, because there is none; random databases did.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X12.txt}
+\section{X13: VeriEQL --- two columns with the same name on both sides of a join are one symbol}
+Q1 and Q2 are not equivalent in SQL: Q1 returns the values of ID and Q2 returns 7 for every row. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} The derived table's \texttt{MIN(D) AS D} and the base column D become the same function of the joined row, because \texttt{alias\_check} compares attribute objects and not symbols. The NULL-extended row would need D to be NULL and \texttt{MIN(D)} at once, so the premise is contradictory on every full database. With an inner join, the two columns are silently forced to be equal.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X13.txt}
+\section{X14: VeriEQL --- a computed column cannot hold a non-integer value (\texttt{AVG}, division)}
+Q1 and Q2 are not equivalent in SQL: with X = 1 and X = 2 in one group the average is 1.5, so Q1 returns the group and Q2 returns nothing. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} Columns are functions into the integers (\fpath{environment.py}, \texttt{VarSort}), so \texttt{AVG(X) = 1.5} contradicts the column's sort and the database is excluded. The same holds for \texttt{X / 2} and for decimal constants.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X14.txt}
+\section{X15: VeriEQL --- \texttt{x IS NOT TRUE} is inverted for a number}
+Q1 and Q2 are not equivalent in SQL: a number is TRUE when it is not 0, so Q1 keeps the rows with X = 0 and Q2 keeps the others. Upstream VeriEQL reports EQU at bound 1; the database in the transcript separates them on MySQL and SQLite. (PostgreSQL does not accept a number as a truth value.)
+
+\paragraph{Analysis.} \fpath{visitor.py} (\texttt{FIsNotTruePredicate}) replaces the value by \texttt{x = 0} and then negates it, so the predicate holds exactly for the non-zero numbers.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X15.txt}
+\section{X16: VeriEQL --- a scalar subquery without a row excludes the database instead of being NULL}
+Q1 and Q2 are not equivalent in SQL: on a database where F has no row with Y = 5, the scalar subquery is NULL and Q1 returns nothing, while Q2 returns the rows with X at least 5. (Y is the primary key of F, so the subquery never returns two rows.) Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} \fpath{visitor.py} (\texttt{\_table\_to\_value}) adds the constraint that the subquery has exactly one row, so the databases on which it has none are never considered.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X16.txt}
+\section{X17: VeriEQL --- (limitation) dates before 1970-01-01 are excluded without a message}
+Q1 and Q2 are not equivalent in SQL: Q1 returns the rows with a date before 1970 and Q2 returns nothing. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} \fpath{constants.py} sets \texttt{DATE\_LOWER\_BOUND} to day 1, which is 1970-01-01, and \fpath{environment.py} requires every date to be at least that. We do not count this case as a defect, because it is a limit of the value domain, but neither the README nor the paper mentions it, and a query may name an earlier date.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X17.txt}
+\section{X18: VeriEQL --- \texttt{GROUP BY} the alias of an expression groups by an unconstrained value}
+Q1 and Q2 are equivalent in SQL: both group by \texttt{X + 1}. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL, MySQL and SQLite return identical results.
+
+\paragraph{Analysis.} \fpath{encoder.py} (\texttt{\_replace\_clause}) resolves the alias to the output column, which has no value on the input rows. The same problem for \texttt{ORDER BY} was VeriEQL issue \#3 (X11). A plain column with an alias (\texttt{X AS K ...\ GROUP BY K}) is handled correctly.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X18.txt}
+\section{X19: VeriEQL --- \texttt{MOD} of a negative number has the wrong sign; \texttt{MOD(x, 0)} is not NULL}
+Q1 and Q2 are not equivalent in SQL: \texttt{MOD(-3, 2)} is $-1$, so Q2 keeps the row and Q1 does not. Upstream VeriEQL reports EQU at bound 1; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} \fpath{visitor.py} (\texttt{FModPredicate}) uses Z3's integer remainder, which is never negative. \texttt{MOD(x, 0)} is also wrong: it is NULL in MySQL and SQLite and an arbitrary integer in the encoding. We found this defect by reading the code.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X19.txt}
+\section{X20: VeriEQL --- a constant select item hides the column of the same name inside \texttt{HAVING}}
+Q1 and Q2 are not equivalent in SQL: \texttt{COUNT(DISTINCT X)} counts the values of the input column, so Q1 returns a group with two of them, and Q2 is always empty. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} \fpath{encoder.py} looks up the name in the \texttt{SELECT} list first, for \texttt{COUNT} and for expressions inside an aggregate, also when it is written \texttt{E.X}. The constant 1 has one distinct value, so the condition never holds.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X20.txt}
+\section{X21: VeriEQL --- \texttt{GROUP BY} a \texttt{CASE} or \texttt{IFNULL} reads a constant branch as a column position}
+Q1 and Q2 are equivalent in SQL: grouping by the \texttt{CASE} value and selecting it removes duplicates. Upstream VeriEQL reports NEQ at bound 2; on its own counterexample, PostgreSQL, MySQL and SQLite return identical results.
+
+\paragraph{Analysis.} \fpath{encoder.py} (\texttt{\_linear\_case\_groupby}) splits the rows by branch and replaces a constant branch $k$ by the $k$-th \texttt{SELECT} item, as in \texttt{GROUP BY 1} (0 gives the last item, a large constant an error). The key is then unconstrained.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X21.txt}
+\section{X22: VeriEQL --- \texttt{SELECT DISTINCT ...\ LIMIT k} takes $k$ rows before it removes duplicates}
+Q1 and Q2 are not equivalent in SQL: SQL removes duplicates first, so on the values 0, 0, 5 Q1 returns 0 and 5, and Q2 returns only 0. Upstream VeriEQL reports EQU at bound 3; the database in the transcript separates them on PostgreSQL, MySQL and SQLite.
+
+\paragraph{Analysis.} VeriEQL limits the ordered input rows and then applies \texttt{DISTINCT}, which is Q2. With \texttt{LIMIT 1} both give the same row. As for X6 and X8, VeriEQL's paper excludes \texttt{LIMIT}, but the implementation accepts it.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X22.txt}
+\section{X23: VeriEQL --- \texttt{LIMIT offset, count} skips the offset twice}
+Q1 and Q2 are not equivalent in SQL: Q1 returns the second-smallest value of X, and Q2 returns no row on any database. Upstream VeriEQL reports EQU at bound 2; the database in the transcript separates them on MySQL and SQLite (PostgreSQL does not have this syntax).
+
+\paragraph{Analysis.} The encoder applies the limit after sorting and again at the end of the query block. The second step skips the offset once more, so \texttt{LIMIT 1, 1} never returns a row. \texttt{LIMIT 1 OFFSET 1} is encoded correctly; \texttt{OFFSET 1} without \texttt{LIMIT} has the same problem. As for X6, X8 and X22, VeriEQL's paper excludes \texttt{LIMIT}, but the implementation accepts it.
+\paragraph{Reproduction transcript.}
+\VerbatimInput[fontsize=\scriptsize]{defects/X23.txt}
+
+\section{C1--C6: Six further corner cases of VeriEQL}\label{sec:corner-cases}
+After the three tests of the paper we also ran 591 hand-written pairs on corner cases of SQL (\fpath{scripts/edge\_cases.py}: empty tables, \texttt{NULL} everywhere, \texttt{LIMIT 0}, rounding at .5, first and last dates, letter case, operator precedence) on the three DBMSs. They exposed six more cases in which upstream VeriEQL is wrong. They are not among the 23 defects that the paper counts. All six reproduce on the main branch and on \texttt{v1.0}; they are not reported to the authors yet.
+
+\begin{center}\small\begin{tabular}{@{}lL{0.40\linewidth}lL{0.32\linewidth}@{}}\toprule ID & Corner case & VeriEQL & Handling in \tool{}\\\midrule
+C1 & \texttt{NULLIF(a, b)} can be \texttt{NULL} although \texttt{b} is \texttt{NULL} & wrong NEQ & corrected\\
+C2 & \texttt{INTERSECT} does not bind tighter than \texttt{UNION} (PostgreSQL, MySQL) & wrong EQU & refused without parentheses\\
+C3 & text constants that differ only in letter case are one value (PostgreSQL, SQLite) & wrong EQU & refused if the pair contains both\\
+C4 & text constants that the collation treats as equal, such as \texttt{'\'e'} and \texttt{'e'}, are different values (MySQL) & wrong EQU & refused if the pair contains both\\
+C5 & \texttt{ROUND} below another operation (\texttt{DISTINCT}, a comparison, \texttt{IFNULL}) is ignored & wrong EQU & corrected\\
+C6 & \texttt{CAST(x AS DECIMAL(p, s))} ignores the limit that $p$ sets (MySQL) & wrong EQU & corrected\\
+\bottomrule\end{tabular}\end{center}
+
+\paragraph{Analysis.} C1: \fpath{visitor.py} (\texttt{FNullIfPredicate}) compares the two values without the \texttt{NULL} flag of the second one. C2: the parser evaluates set operations from left to right; the SQL standard, PostgreSQL and MySQL evaluate \texttt{INTERSECT} first (SQLite does not, so the answer is right there). C3: \fpath{environment.py} (\texttt{analyze}) turns the query text, including its constants, into upper case when the tool also generates the counterexample's SQL code, as its own command-line programs do. C4: a text constant is the hash of its characters, but MySQL's default collation ignores accents. C5: \fpath{encoder.py} attaches \texttt{ROUND} to an expression as a label, and only the labels of the two outputs are compared. C6: \fpath{encoder.py} encodes the cast as \texttt{ROUND(x, s)}, but MySQL replaces a value that is too large by the largest one that fits.
+\paragraph{Reproduction transcript, C1.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C1.txt}
+\paragraph{Reproduction transcript, C2.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C2.txt}
+\paragraph{Reproduction transcript, C3.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C3.txt}
+\paragraph{Reproduction transcript, C4.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C4.txt}
+\paragraph{Reproduction transcript, C5.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C5.txt}
+\paragraph{Reproduction transcript, C6.}
+\VerbatimInput[fontsize=\scriptsize]{defects/C6.txt}

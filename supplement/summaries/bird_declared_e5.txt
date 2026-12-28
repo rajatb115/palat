@@ -1,27 +1,27 @@
 == QED (results/bird_declared_prover.jsonl)
 kind        total      proved  not_proved parse_error unsupported       other  proved/checked  proved/total
-eq0          2467        1720         169          80         461          37           91.1%         69.7%
-eq_sigma      639         266         261          20          85           7           50.5%         41.6%
-eq_str       1861         211        1241         107         291          11           14.5%         11.3%
-neg_sigma    3200           0        2366         265         542          27            0.0%          0.0%
-neg_mcs       972           0         505          28         434           5            0.0%          0.0%
+eq0          2313        1701         102          63         428          19           94.3%         73.5%
+eq_sigma      627         271         256          15          85           0           51.4%         43.2%
+eq_str       1819         213        1256          58         281          11           14.5%         11.7%
+neg_sigma    3100           0        2404         180         509           7            0.0%          0.0%
+neg_mcs       954           0         510          20         424           0            0.0%          0.0%
 calibration: 0 known non-equivalent cases proved (must be 0)
 unsupported reasons (targets):
-     831  COUNT over a possibly NULL column
-       6  COUNT over an expression
+     789  COUNT over a possibly NULL column
+       5  COUNT over an expression
 constraints dropped before QED (targets; dropping only weakens the assumptions, so proofs stay sound):
-    7888  UQ    keys disabled
-    6937  IND   foreign keys not supported
-     969  UQ=   keys disabled
-  eq_sigma: 527/527 checked cases lost a constraint; proved among those 266, among the rest 0/0
-  eq_str: 1452/1452 checked cases lost a constraint; proved among those 211, among the rest 0/0
+    7630  UQ    keys disabled
+    6682  IND   foreign keys not supported
+     907  UQ=   keys disabled
+  eq_sigma: 527/527 checked cases lost a constraint; proved among those 271, among the rest 0/0
+  eq_str: 1469/1469 checked cases lost a constraint; proved among those 213, among the rest 0/0
 
 == bound recheck (results/bird_declared_bounds_sample.jsonl)
 kind        N  results
-eq0         3  {'eq': 51, 'neq_nondeterministic': 2, 'timeout': 11}
-eq0         4  {'timeout': 19, 'neq_nondeterministic': 2, 'eq': 43}
-eq_sigma    3  {'eq': 17, 'timeout': 1}
-eq_sigma    4  {'eq': 15, 'timeout': 3}
+eq0         3  {'eq': 57, 'neq_nondeterministic': 2, 'timeout': 4}
+eq0         4  {'eq': 45, 'neq_nondeterministic': 2, 'timeout': 16}
+eq_sigma    3  {'eq': 18}
+eq_sigma    4  {'eq': 16, 'timeout': 2}
 not refuted, but a larger bound gave an unconfirmed separating instance: 2 {'nondeterministic': 2}
-targets 82; refuted at a larger bound (DBMS-confirmed witness) 0 (0.0%); first refuting bound {}; unrefuted with a timeout 22
+targets 81; refuted at a larger bound (DBMS-confirmed witness) 0 (0.0%); first refuting bound {}; unrefuted with a timeout 18
 refuted targets that QED proved (must be 0): 0

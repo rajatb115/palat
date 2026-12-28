@@ -137,6 +137,8 @@ def main():
     ap.add_argument('--imp-bound', type=int, default=3)
     runner.add_arguments(ap, workers=12, timeout=900)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
     pairs = [json.loads(line) for line in open(args.bench)]
     recs = {r['line']: r for r in map(json.loads, open(args.strengthen)) if r['status'] == 'strengthened'}
     lines = sorted(recs)

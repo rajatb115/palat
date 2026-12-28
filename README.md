@@ -22,13 +22,13 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 
 | Path | Contents |
 |---|---|
-| `flipsql/` | the tool: constraint atoms (`atoms.py`), their encoding (`encoding.py`), the bounded checker with one selector literal per constraint (`checker.py`), relaxation (`relax.py`), strengthening (`strengthen.py`: Algorithms 2 and 3, the counterexample-driven pool, the strength-aware `refine`), cost versus strength (`strength.py`), candidate pools (`candidates.py`), baselines (`baselines.py`), DBMS validation (`validate.py`), corrections to VeriEQL's encoding (`_patches.py`, `rewrite.py`), QED translation (`prover.py`), LLM proposals (`llm.py`), multi-process runner (`runner.py`) |
+| `flipsql/` | the tool: constraint atoms (`atoms.py`), their encoding (`encoding.py`), the bounded checker with one selector literal per constraint (`checker.py`), relaxation (`relax.py`), strengthening (`strengthen.py`: Algorithms 2 and 3, the counterexample-driven pool, the strength-aware `refine`), cost versus strength (`strength.py`), candidate pools (`candidates.py`), baselines (`baselines.py`), DBMS validation (`validate.py`), corrections to VeriEQL's encoding (`_patches.py`, `rewrite.py`, `textorder.py`), QED translation (`prover.py`), LLM proposals (`llm.py`), multi-process runner (`runner.py`) |
 | `scripts/` | experiment drivers (`run_*.py`), summaries (`summarize_*.py`, `summarize_all.sh`), sharded runs (`shards.py`), targeted re-runs after encoding fixes (`revalidate_relax.py`, `targeted.py`), BIRD construction (`build_bird.py`) |
-| `tests/` | 154 tests (worked examples, realizable flips, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
+| `tests/` | 370 tests (worked examples, realizable flips, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |
-| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, `admbound/` (reruns at larger admissibility bounds), and `noretry/`: the RQ1/RQ2 files of the run without the fresh-solver fallback (RQ3--RQ8 use their answers) |
+| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, and `admbound/` (reruns at larger admissibility bounds) |
 | `supplement/` | supplemental material: full proofs, detailed results, experiment settings |
 
 ## Setup
@@ -79,10 +79,10 @@ Every driver runs one forked process per pair with a wall-clock limit and accept
 `--workers`, `--timeout`, `--only 1,2,3 | --only @LINES.txt`, `--shard K/N` and `--resume`.
 `scripts/shards.py run N OUT -- <command with {out}>` runs N shards in parallel and merges
 them. Settings used in the paper: bound N = 2 (relaxation also N = 1 and 3), admissibility
-bound M = 2, 600 s per pair (1,200 s at N = 3), 300 s per method in E2. RQ1 (N ≤ 2) and RQ2 use the
-fresh-solver fallback (`--fresh-retry 10`: a query still running after 10 s is tried on a fresh solver for
-up to 10 s, then resumed); the N = 3 run and RQ3--RQ8 do not, except that RQ3 (`eq_str`) and RQ7 use the RQ1 strengthening answers
-(`scripts/merge_validated.py` rebuilds those records on them).
+bound M = 2, 600 s per pair (1,200 s at N = 3), 300 s per method in RQ2. All experiments except the
+synthetic families of RQ2 use the fresh-solver fallback: a query still running after 10 s is asked again on a fresh
+solver for up to 10 s, then on another one for the rest of the limit (`--fresh-retry 10`, or the environment variable
+`FLIP_FRESH_RETRY=10` for the scripts without this option).
 
 | Paper | Command (LeetCode shown; other benchmarks analogous) | Result file |
 |---|---|---|
@@ -92,16 +92,17 @@ up to 10 s, then resumed); the N = 3 run and RQ3--RQ8 do not, except that RQ3 (`
 | RQ2 algorithms vs baselines | `python scripts/run_baselines.py {relax,strengthen} BENCH RELAX out.jsonl --fresh-retry 10` | `results/*_e2_*.jsonl.gz` |
 | RQ2 scalability and ablations | `python scripts/run_e3.py out.jsonl` | `results/e3.jsonl.gz` |
 | Figure 1 (RQ2) | `python scripts/make_figures.py results/ OUT_DIR` | `scaling.pdf` |
-| RQ3 unbounded confirmation | `python scripts/run_prover.py BENCH RELAX out.jsonl --strengthen STRENGTHEN` (`--keys` passes keys to QED, which is unsound) | `results/*_prover.jsonl.gz`, `results/leetcode_prover_keys.jsonl.gz` (first run, with keys) |
+| RQ3 unbounded confirmation | `python scripts/run_prover.py BENCH RELAX out.jsonl --strengthen STRENGTHEN` (`--keys` passes keys to QED, which is unsound) | `results/*_prover.jsonl.gz`, `results/leetcode_prover_keys.jsonl.gz` (with keys) |
 | RQ3 bound sensitivity | `python scripts/recheck_bounds.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --only @results/leetcode_sample300.txt --dbms mysql` | `results/*_bounds*.jsonl.gz` |
 | RQ4 re-labeling | `python scripts/explain_relabels.py BENCH RELAX 2 WORKERS out.jsonl` | `results/leetcode_relabels_n2.jsonl.gz`, `_n3` |
-| RQ5 encoding defects | regression tests `tests/test_encoding_fixes.py`, `tests/test_rewrite.py`; re-runs with `scripts/revalidate_relax.py` and `scripts/targeted.py` | — |
+| RQ5 random databases | `python scripts/random_check.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --dbms mysql --small 400 --large 200` | — |
+| RQ5 rows of the formula against the DBMS | `python scripts/output_check.py BENCH all out.jsonl --dbms mysql --count 30` | — |
+| RQ5 defects and corrections | `python scripts/audit_defects.py` (original VeriEQL and ours), `scripts/check_every_fix.py`, `scripts/edge_cases.py`, `scripts/collation_check.py`, `scripts/constraint_check.py`, `scripts/rename_check.py`; reproductions in `supplement/reproductions/` | — |
 | RQ6 constraints and rewrites | `python scripts/summarize_e9.py BENCH RELAX`; TPC-H: `tools/tpch/` then `run_relax_benchmark.py data/tpch/tpch_calcite.jsonlines ... --dbms postgres` | `results/tpch_calcite_relax.jsonl.gz` |
 | RQ7 cost versus strength, repair | `python scripts/run_e6.py BENCH STRENGTHEN out.jsonl`; `python scripts/run_refine.py BENCH STRENGTHEN out.jsonl` | `results/*_e6.jsonl.gz`, `*_refine.jsonl.gz` |
 | RQ8 candidate pools | `python scripts/run_e4.py BENCH RELAX out.jsonl --sample 600 --seed 0` | `results/*_e4.jsonl.gz` |
-| Fresh-solver fallback re-runs | the plain-solver run (`results/noretry/`) had no `--fresh-retry`; the pairs it can change were re-run and merged by `python scripts/merge_reruns.py` (rules in its docstring; it reads the plain-solver files and the re-run records, which are kept outside the artifact) | `results/*.jsonl.gz`, `results/noretry/` |
 | Admissibility bound (supplement) | `python scripts/kstar_stats.py BENCH STRENGTHEN`; `python scripts/pool_check.py BENCH out.jsonl --only @LINES`; `run_strengthen_benchmark.py ... --adm-bound 3` (and 4) on the pairs without an admissible answer; `python scripts/summarize_admbound.py` | `results/admbound/*.jsonl.gz` |
-| Paper numbers (RQ1, RQ2) | `python scripts/paper_numbers.py RESULTS_DIR [N3_RELAX]` | — |
+| Paper numbers | `python scripts/paper_numbers.py RESULTS_DIR [N3_RELAX]` (RQ1, RQ2); `python scripts/result_tables.py RESULTS_DIR PAPER_DIR` (the paper's result tables; needs the paper's sources) | — |
 | RQ2/RQ8 LLM baselines | `python scripts/run_llm.py BENCH STRENGTHEN out.jsonl --url URL --model NAME --only @results/llm_lines_leetcode.txt` | `results/*_llm.jsonl.gz` |
 
 `scripts/summarize_all.sh` regenerates `results/summaries/` from the result files
@@ -120,7 +121,7 @@ pairs `mcs` (every minimal relaxation with its witness and validation). Atoms pr
 
 ## Defects found in other tools
 
-Validating every witness exposed defects in VeriEQL's query encoding, in a VeriEQL fork, and in
+Testing the encoding (RQ5) exposed defects in VeriEQL's query encoding, in a VeriEQL fork, and in
 the provers QED and SQLSolver. PALAT fixes or guards each of them (`flipsql/_patches.py`,
 `flipsql/rewrite.py`, `flipsql/prover.py`); `supplement/` lists them with reproductions.
 

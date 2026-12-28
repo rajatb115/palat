@@ -59,6 +59,8 @@ def main():
     ap.add_argument('--dbms', default='postgres')
     runner.add_arguments(ap, workers=40, timeout=1800)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
 
     pairs = [json.loads(line) for line in open(args.bench)]
     only = runner.parse_only('@' + args.only_file if args.only_file else args.only)

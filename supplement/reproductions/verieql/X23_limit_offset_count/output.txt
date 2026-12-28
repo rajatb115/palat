@@ -1,0 +1,16 @@
+=== X23: LIMIT offset, count skips the offset twice
+Q1: SELECT X FROM E ORDER BY X LIMIT 1, 1
+Q2: SELECT X FROM E WHERE 1 = 0
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (mysql):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 5);
+MySQL 8.0.33: Q1 -> [(5,)]; Q2 -> []; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 5);
+SQLite 3.53.4: Q1 -> [(5,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: encoder.py applies the limit after sorting (parse_orderby_clause) and again at the end of the block (parse_slice_clause). The second step skips the offset once more, so LIMIT 1, 1 never returns a row. LIMIT 1 OFFSET 1 is encoded correctly; OFFSET 1 without LIMIT has the same problem. As for X6, VeriEQL's paper excludes LIMIT.
+
+summary: {'X23': True}

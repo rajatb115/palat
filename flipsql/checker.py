@@ -12,13 +12,63 @@ from __future__ import annotations
 
 import contextlib
 import io
+import itertools
+import os
 import time
 from dataclasses import dataclass, field
 
-from z3 import Bool, Solver, is_true, sat, unknown, unsat
+import z3
+from z3 import Bool, BoolVal, Function, Int, IntVal, RealSort, RealVal, ToReal, is_true, sat, unknown, unsat
 
-from ._verieql import DIALECT, Environment, FOrderByTable, Implies, Not, Scope, Z3_CONTEXT
+from ._verieql import DIALECT, And, Environment, FOrderByTable, Implies, Not, Or, Scope, Z3_CONTEXT, vq_utils
+from .atoms import atom_columns
 from .encoding import ConstraintEncoder
+from .textorder import order_literals
+
+
+def _real_function(env, attribute):
+    function = Function(f'{attribute}__Real', env.TupleSort, RealSort(ctx=Z3_CONTEXT))
+    env.register_function(vq_utils.__pos_hash__(attribute), function)
+    attribute.VALUE = function
+    return function
+
+
+def create_tables(env, schema, numeric, bound):
+    """Symbolic tables with ``bound`` rows each; the columns in ``numeric`` {(table, column)}
+    hold reals, all others integers."""
+    declare_function, declare_value = env._declare_function, env._declare_value
+    for table, cols in schema.items():
+        if any((table, c) in numeric for c in cols):
+            sorts = itertools.cycle(RealSort(ctx=Z3_CONTEXT) if (table, c) in numeric else None for c in cols)
+            env._declare_function = lambda a, input_sorts=None, table=table: \
+                _real_function(env, a) if (table, a.name) in numeric else declare_function(a, input_sorts)
+            # create_database declares one value per column, row by row
+            env._declare_value = lambda a, sort=None, register=False, sorts=sorts: declare_value(
+                a, next(sorts) if sort is None and isinstance(a, str) else sort, register)
+        env.create_database(attributes=cols, bound_size=bound, name=table)
+        env._declare_function, env._declare_value = declare_function, declare_value
+
+
+class Solver(z3.Solver):
+    """A Z3 solver that remembers the formulas it was given (``given``). After a check, ``assertions()`` can return
+    Z3's internal version of them, with auxiliary constants (k!0, ...) that no model contains (LeetCode 1084,
+    line 8176), so a copy of a solver and the test of a model must use the original formulas."""
+
+    def __init__(self, *args, **kwargs):
+        self.given, self.levels = [], []
+        super().__init__(*args, **kwargs)
+
+    def add(self, *formulas):
+        super().add(*formulas)
+        self.given.extend(formulas)
+
+    def push(self):
+        super().push()
+        self.levels.append(len(self.given))
+
+    def pop(self):
+        super().pop()
+        del self.given[self.levels.pop():]
 
 
 class UnsupportedPair(Exception):
@@ -47,7 +97,8 @@ class Stats:
     build_time: float = 0.0
     fresh_retries: int = 0
     fresh_hits: int = 0
-    invalid_models: int = 0  # fallback sat answers whose model violates the assertions (see _valid)
+    interrupted: int = 0  # checks that ran into a time limit (see _usable)
+    invalid_models: int = 0  # sat answers whose model violates the assertions
     log: list = field(default_factory=list)
 
 
@@ -64,6 +115,10 @@ class FlipChecker:
         the shared one (Z3 can stall on a query after earlier assumption-based calls that a
         fresh solver answers at once; other slow queries are just slow, see _check).
         fresh_cap_ms: the fresh solver's time limit (default: fresh_retry_ms).
+        FLIP_FRESH_RETRY (seconds) gives fresh_retry_ms a default, for the scripts without the option.
+        The environment variable FLIP_DBMS (mysql, postgres, sqlite; runner.set_dialect) names
+        the target DBMS: queries that mean something else there are rejected (integer division,
+        the order of NULL). Without it, MySQL's meaning is assumed.
         """
         t0 = time.time()
         self.schema = {t.upper(): {c.upper(): ty for c, ty in cols.items()} for t, cols in schema.items()}
@@ -75,14 +130,15 @@ class FlipChecker:
         with self._quiet:
             self.env = Environment(generate_code=False, timer=False, show_counterexample=False,
                                    dialect=dialect)
-            for table, cols in self.schema.items():
-                self.env.create_database(attributes=cols, bound_size=bound, name=table)
+            self._create_tables(sql1, sql2, bound)
             if not exact_size:
                 self._allow_absent_rows()
             encoder = ConstraintEncoder(self.env)
             encoded = [encoder.encode(a) for a in self.atoms]  # may register literals
             hard = self._query_formula(sql1, sql2)
         self.timeout_ms = timeout_ms
+        if fresh_retry_ms is None and os.environ.get('FLIP_FRESH_RETRY'):
+            fresh_retry_ms = 1000 * int(os.environ['FLIP_FRESH_RETRY'])
         self.fresh_retry_ms = fresh_retry_ms
         self.fresh_cap_ms = fresh_cap_ms or fresh_retry_ms
         self.solver = Solver(ctx=Z3_CONTEXT)
@@ -96,10 +152,32 @@ class FlipChecker:
             self.selector[atom] = s
             self.encoded[atom] = formula
             self.hard.append(Implies(s, formula))
+        if os.environ.get('FLIP_DYADIC'):
+            self.hard = self.hard + self._dyadic()
         self.solver.add(*self.hard)
         self.stats.build_time = time.time() - t0
 
     # ------------------------------------------------------------ construction
+    def _create_tables(self, sql1, sql2, bound):
+        """Create the symbolic tables. VeriEQL's columns are functions from tuples to
+        integers, so a row with a non-integer value (0.5 AS R, AVG(X) AS A, a price of 0.5)
+        makes the premise contradictory and is never considered (bug X14). Non-integer base
+        columns get real values, and if a query can compute a non-integer, so do all
+        computed and renamed columns; other pairs keep the integer encoding."""
+        from .rewrite import fractional, is_decimal, limited_cast, nullsafe_eq, numeric_columns
+        env = self.env
+        try:
+            asts = [env.parse_sql_query(nullsafe_eq(q)) for q in (sql1, sql2)]
+        except Exception:  # noqa: BLE001  (reported by _query_formula)
+            asts = []
+        numeric = numeric_columns(asts, self.schema)
+        self.real_columns = bool(numeric) or any(fractional(a) or limited_cast(a, os.environ.get('FLIP_DBMS')) for a in asts)
+        # a constraint can force a non-integer into a column the queries do not read (0 < P < 1)
+        numeric |= {(t, c) for a in self.atoms for t, c in atom_columns(a) if is_decimal(self.schema.get(t, {}).get(c))}
+        create_tables(env, self.schema, numeric, bound)
+        if self.real_columns:
+            env._declare_function = lambda a, input_sorts=None: _real_function(env, a)
+
     def _allow_absent_rows(self):
         base = {self.env.DELETED_FUNCTION(t.SORT).get_id()
                 for table in self.env.base_databases.values() for t in table.tuples}
@@ -110,22 +188,45 @@ class FlipChecker:
             kept.append(fact)
         self.env.DBMS_facts[:] = kept
 
+    def _dyadic(self):
+        """Restrict decimal columns to values that a double holds exactly (multiples of 1/1024).
+        Only for finding another witness (FLIP_DYADIC, set by run_relax_benchmark.py when the DBMS
+        refutes one because of floating-point rounding); "no witness" means nothing then."""
+        out = []
+        for table in self.env.base_databases.values():
+            for t in table.tuples:
+                for a in table.attributes:
+                    v = a.VALUE(t.SORT)
+                    if v.is_real():
+                        n = Int(f'dyadic_{a}_{t.SORT}', ctx=Z3_CONTEXT)
+                        out += [v * RealVal('1024', ctx=Z3_CONTEXT) == ToReal(n), n <= IntVal(str(2 ** 45), ctx=Z3_CONTEXT), n >= IntVal(str(-2 ** 45), ctx=Z3_CONTEXT)]
+        return out
+
     def _query_formula(self, sql1, sql2):
         """Mirror of Environment.analyze/compare without solving; returns H."""
         env = self.env
-        from .rewrite import (_Bail, bare_columns, drop_single_row_order, nullsafe_eq, order_by_aliases,
-                              order_by_expressions, reject_misencoded, rewrite_exists)
+        from .rewrite import (_Bail, bare_columns, clashing_texts, drop_single_row_order, intersect_after_union,
+                              limit_after_distinct, limit_with_offset, nullsafe_eq, order_by_aliases, order_by_expressions,
+                              reject_dialect, reject_misencoded, rewrite_exists, round_outside, rounded_distinct, rounding_inside)
+        dbms = os.environ.get('FLIP_DBMS')
         try:
             asts = [env.parse_sql_query(nullsafe_eq(q)) for q in (sql1, sql2)]
         except Exception as e:  # noqa: BLE001
             raise UnsupportedPair(f'parse: {e}') from e
+        if dbms != 'sqlite' and any(intersect_after_union(q) for q in (sql1, sql2)):
+            raise UnsupportedPair('INTERSECT after UNION or EXCEPT without parentheses')
+        clash = clashing_texts(self._constants(), dbms)
+        if clash:
+            raise UnsupportedPair(f'the texts {clash[0]!r} and {clash[1]!r} differ only in case or accents')
+        asts = [limit_with_offset(ast)[0] for ast in asts]
         for k, ast in enumerate(asts, start=1):
-            reason = reject_misencoded(ast, self.schema)
+            reason = reject_misencoded(ast, self.schema) or reject_dialect(ast, self.schema, dbms)
             if reason:
                 raise UnsupportedPair(f'encode query {k}: NotSupportedError: {reason}')
         self.exists_rewritten = 0
         asts = [drop_single_row_order(ast)[0] for ast in asts]
         try:
+            asts = [limit_after_distinct(ast)[0] for ast in asts]
             asts = [order_by_aliases(ast)[0] for ast in asts]
             asts = [order_by_expressions(ast)[0] for ast in asts]
         except _Bail as e:
@@ -135,6 +236,9 @@ class FlipChecker:
         for k, ast in enumerate(asts):
             asts[k], done, _ = rewrite_exists(ast, self.schema)
             self.exists_rewritten += done
+        asts = [round_outside(ast, self.schema) for ast in asts]
+        distinct = [rounded_distinct(ast) for ast in asts]
+        env.exact_rounding = any(map(rounding_inside, asts)) or (any(distinct) and 'FLIP_EXACT_ROUND' in os.environ)
         tables, formulas = [], []
         for idx, ast in enumerate(asts, start=1):
             try:
@@ -161,6 +265,7 @@ class FlipChecker:
         if lhs.name != 'DELETED_TUPLE' and rhs.name != 'DELETED_TUPLE' and \
                 len(lhs.attributes) != len(rhs.attributes):
             raise UnsupportedPair('different number of output columns')
+        self._texts = order_literals(env, self._literals, dbms)
         try:
             equivalent = env.verifier.run(
                 *tables, *formulas, lhs.attributes, rhs.attributes,
@@ -178,13 +283,31 @@ class FlipChecker:
             premise.extend(env.bound_constraints)
         self._premise = premise
         self._result_tuples = [list(tables[0].values()), list(tables[1].values())]
-        return Not(equivalent)
+        difference = Not(equivalent)
+        if distinct[0] != distinct[1] and not env.exact_rounding:
+            # the verifier's formula contains the premise, so the other case must repeat it
+            difference = And(*premise, Or(difference, self._rounded_together(self._result_tuples[distinct.index(True)])))
+        return difference
+
+    def _rounded_together(self, tuples):
+        """Two rows of SELECT DISTINCT that differ only in rounded columns, so they may be one row in SQL."""
+        from formulas.expressions.uniter_functions.round import FRound
+        gone, pairs = self.env.DELETED_FUNCTION, []
+        for s, t in itertools.combinations(tuples, 2):
+            same = [Not(gone(s.SORT)), Not(gone(t.SORT))]
+            for a, b in zip(s.attributes, t.attributes):
+                if not isinstance(getattr(a, 'uninterpreted_func', None), FRound):
+                    x, y = a.NULL(s.SORT), b.NULL(t.SORT)
+                    same.append(Or(And(x, y), And(Not(x), Not(y), a.VALUE(s.SORT) == b.VALUE(t.SORT))))
+            pairs.append(And(*same))
+        return Or(*pairs) if pairs else BoolVal(False, ctx=Z3_CONTEXT)
 
     # ------------------------------------------------------------ oracle
     def separating(self, active) -> Witness | None:
         """A separating instance satisfying ``active`` (within the bound), or None."""
         active = list(active)
         t0 = time.time()
+        self.solver = self._usable(self.solver)
         res, solver = self._check(self.solver, [self.selector[a] for a in active])
         dt = time.time() - t0
         self.stats.calls += 1
@@ -197,57 +320,61 @@ class FlipChecker:
         assert res == sat
         return Witness(self._decode(solver.model()), self.bound)
 
+    def _usable(self, solver):
+        """``solver``, or a new one with the same assertions if a check on it ran into the time limit. After
+        such an interruption Z3 4.12.1 can answer sat with a model that violates the assertions (LeetCode
+        1364, research log R37; tests/test_edge_constraints.py), so no solver is asked again."""
+        if not getattr(solver, 'interrupted', False):
+            return solver
+        new = Solver(ctx=Z3_CONTEXT)
+        if self.timeout_ms:
+            new.set('timeout', self.timeout_ms)
+        new.add(*solver.given)
+        return new
+
+    def _ask(self, solver, assumptions, limit=None):
+        """One check, with a time limit of its own (ms) if given."""
+        if limit is not None:
+            solver.set('timeout', limit)
+        res = solver.check(*assumptions)
+        if limit is not None:
+            solver.set('timeout', self.timeout_ms or 4294967295)
+        if res == unknown:
+            solver.interrupted = True
+        elif res == sat and self.stats.interrupted and not self._model_is_valid(solver, assumptions):
+            self.stats.invalid_models += 1  # not expected with clean solvers
+            return unknown
+        self.stats.interrupted += res == unknown
+        return res
+
     def _check(self, solver, assumptions):
-        """Check ``assumptions`` on the shared ``solver``. On a stall past
-        ``fresh_retry_ms``, try a fresh solver with the same assertions for at most
-        ``fresh_cap_ms``; if that also stalls, go back to the shared solver for the rest
-        of ``timeout_ms`` (Z3 restarts the search, so a slow query loses its first
-        ``fresh_retry_ms`` plus the fresh attempt).
+        """Check ``assumptions`` on the shared ``solver``. On a stall past ``fresh_retry_ms``, try a new
+        solver with the same assertions for at most ``fresh_cap_ms``; if that also stalls, another one for
+        the rest of ``timeout_ms`` (a slow query loses its first ``fresh_retry_ms`` plus the second attempt).
         Returns (result, the solver that produced it)."""
-        if not self.fresh_retry_ms:
-            return solver.check(*assumptions), solver
         full = self.timeout_ms or 4294967295
-        short = min(self.fresh_retry_ms, full)
-        if short == full:
-            return solver.check(*assumptions), solver
+        if not self.fresh_retry_ms or self.fresh_retry_ms >= full:
+            return self._ask(solver, assumptions), solver
         t0 = time.time()
-        solver.set('timeout', short)
-        try:
-            res = solver.check(*assumptions)
-        finally:
-            solver.set('timeout', full)
+        res = self._ask(solver, assumptions, self.fresh_retry_ms)
         if res != unknown:
             return res, solver
         self.stats.fresh_retries += 1
-        fresh = Solver(ctx=Z3_CONTEXT)
-        fresh.set('timeout', min(self.fresh_cap_ms, full))
-        fresh.add(*solver.assertions())
-        res = fresh.check(*assumptions)
+        fresh = self._usable(solver)
+        res = self._ask(fresh, assumptions, min(self.fresh_cap_ms, full))
         if res != unknown:
             self.stats.fresh_hits += 1
-            return self._valid(res, fresh, solver, assumptions), fresh
+            return res, fresh
         left = full - int((time.time() - t0) * 1000)
         if left <= 0:
             return res, fresh
-        solver.set('timeout', left)
-        try:
-            res = solver.check(*assumptions)
-        finally:
-            solver.set('timeout', full)
-        return self._valid(res, solver, solver, assumptions), solver
+        last = self._usable(solver)
+        return self._ask(last, assumptions, left), last
 
-    def _valid(self, res, answered, shared, assumptions):
-        """A sat answer from the fallback path, kept only if its model satisfies every assertion
-        of ``shared`` and every assumption. Z3 4.12.1 can return sat with a model that violates
-        the assertions after a check interrupted by a timeout and resumed (LeetCode 1364,
-        research log R37); such an answer is turned into unknown, i.e. a timeout."""
-        if res != sat:
-            return res
-        m = answered.model()
-        if all(is_true(m.eval(f, model_completion=True)) for f in [*shared.assertions(), *assumptions]):
-            return res
-        self.stats.invalid_models += 1
-        return unknown
+    @staticmethod
+    def _model_is_valid(solver, assumptions):
+        m = solver.model()
+        return all(is_true(m.eval(f, model_completion=True)) for f in [*solver.given, *assumptions])
 
     def equivalent(self, active) -> bool:
         return self.separating(active) is None
@@ -260,6 +387,7 @@ class FlipChecker:
     def solve(self, active, extra=()):
         """Like ``separating`` but under additional hard formulas; returns the model."""
         t0 = time.time()
+        self.solver = self._usable(self.solver)
         self.solver.push()
         try:
             for f in extra:
@@ -279,11 +407,10 @@ class FlipChecker:
         an instance satisfying ``active`` in which every relation in ``tables`` (default:
         those the queries reference) is non-empty and, if ``result``, Q1 or Q2 returns a
         non-empty result. Returns a witness instance or None."""
-        from z3 import Solver as _Solver
         from ._verieql import And as _And, Or as _Or
         from .convert import referenced_tables
         if not hasattr(self, '_adm_solver'):
-            s = _Solver(ctx=Z3_CONTEXT)
+            s = Solver(ctx=Z3_CONTEXT)
             if self.timeout_ms:
                 s.set('timeout', self.timeout_ms)
             s.add(*self._premise)
@@ -291,6 +418,7 @@ class FlipChecker:
             self._adm_solver = s
             self._adm_flags = {}
         names = sorted(tables if tables is not None else referenced_tables(self.schema, *self.sql))
+        self._adm_solver = self._usable(self._adm_solver)
         key = (tuple(names), result)
         if key not in self._adm_flags:  # one guarded formula per variant, enabled by a flag
             flag = Bool(f'adm_{len(self._adm_flags)}', ctx=Z3_CONTEXT)
@@ -362,14 +490,13 @@ class FlipChecker:
 
         VeriEQL upper-cases string literals ('foo' and 'FOO' are the same symbol), so the
         spelling is taken from the queries when a literal matches case-insensitively."""
-        var = self.env.variables.get(v) if isinstance(v, int) else None
-        if var is not None:
-            s = str(var)
-            if s.startswith('String_'):
-                s = s[7:]
-            s = s.split('__')[0]
-            return self._literals.get(s.upper(), s)
-        return f's{v}'
+        return self._texts.get(v, f's{v}')
+
+    def _constants(self):
+        """The text constants of the queries (without column names in quotes) and of the constraints."""
+        import re
+        texts = [re.sub(r"\bAS\s+'[^']*'", ' ', q, flags=re.I) for q in self.sql] + [str(a) for a in self.atoms]
+        return {t.replace("''", "'") for text in texts for t in re.findall(r"'((?:[^']|'')*)'", text)}
 
     @property
     def _literals(self):

@@ -82,7 +82,7 @@ def test_b1_relax_matches_enumeration(case):
 
 @pytest.mark.parametrize('case', W.ENUM_CASES[:2] + W.ENUM_CASES[3:], ids=range(5))
 def test_fresh_retry_gives_the_same_relaxations(case):
-    """A shared solver that always stalls sends every query to a fresh solver; answers must not change."""
+    """A shared solver that stalls is replaced; answers must not change."""
     from z3 import unknown
     schema, q1, q2, sigma, _ = case
     plain = {frozenset(m) for m, _ in enumerate_minimal_relaxations(FlipChecker(schema, q1, q2, sigma, bound=N), sigma)}
@@ -93,65 +93,68 @@ def test_fresh_retry_gives_the_same_relaxations(case):
         return ch
     ch = stalling()
     assert {frozenset(m) for m, _ in enumerate_minimal_relaxations(ch, sigma)} == plain
-    assert ch.stats.fresh_retries == ch.stats.calls > 0
+    assert ch.stats.fresh_retries == ch.stats.fresh_hits == 1 <= ch.stats.calls
     ch = stalling()
     assert {frozenset(a) for a in B.b1_exhaustive_relax(ch, sigma)['all']} == {frozenset(map(str, m)) for m in plain}
-    assert ch.stats.fresh_retries == ch.stats.calls > 0
+    assert ch.stats.fresh_retries == ch.stats.fresh_hits == 1 <= ch.stats.calls
 
 
-@pytest.mark.parametrize('case', W.ENUM_CASES[:2] + W.ENUM_CASES[3:], ids=range(5))
-def test_fresh_retry_falls_back_to_the_shared_solver(case, monkeypatch):
-    """The shared solver stalls once per query and the fresh one always stalls: every
-    query is resumed on the shared solver, and the answers must not change."""
+@pytest.mark.parametrize('case', CASES[:3], ids=range(3))
+def test_both_attempts_after_a_stall_use_new_solvers(case, monkeypatch):
+    """The shared solver and the first new one stall on every query: a second new one answers, with the
+    same relaxations."""
     from z3 import unknown
     import flipsql.checker as C
-    schema, q1, q2, sigma, _ = case
+    schema, q1, q2, sigma = case[:4]
     plain = {frozenset(m) for m, _ in enumerate_minimal_relaxations(FlipChecker(schema, q1, q2, sigma, bound=N), sigma)}
-    ch = FlipChecker(schema, q1, q2, sigma, bound=N, fresh_retry_ms=1000)
-    real, stalled = ch.solver.check, []
+    made = []
 
-    def once(*a):
-        stalled.append(not (stalled and stalled[-1]))
-        return unknown if stalled[-1] else real(*a)
-    ch.solver.check = once
+    class Stalling(C.Solver):  # every new solver but each third one stalls: shared, first new, second new
+        def __init__(self, *a, **kw):
+            super().__init__(*a, **kw)
+            made.append(self)
+            self.stalls = len(made) % 3 != 0
 
-    class Stalling(C.Solver):
         def check(self, *a):
-            return unknown
+            return unknown if self.stalls else super().check(*a)
     monkeypatch.setattr(C, 'Solver', Stalling)
+    ch = FlipChecker(schema, q1, q2, sigma, bound=N, fresh_retry_ms=1000)
     assert {frozenset(m) for m, _ in enumerate_minimal_relaxations(ch, sigma)} == plain
     assert ch.stats.fresh_retries == ch.stats.calls > 0 and ch.stats.fresh_hits == 0
+    assert ch.stats.interrupted == 2 * ch.stats.calls and ch.stats.invalid_models == 0
 
 
-def test_fallback_rejects_an_invalid_model(monkeypatch):
-    """A resumed query that returns sat with a model violating the assertions (Z3 4.12.1 after an
-    interrupted check, LeetCode 1364) is a timeout, not a witness; a valid one is kept."""
-    from z3 import Bool, Solver as Z3Solver, sat, unknown
-    import flipsql.checker as C
+def test_an_interrupted_solver_is_not_asked_again():
+    """Z3 4.12.1 can answer sat with an invalid model after an interrupted check (LeetCode 1364)."""
+    from z3 import unknown
+    schema, q1, q2, sigma, _ = W.ENUM_CASES[0]
+    for retry in (None, 1000):
+        ch = FlipChecker(schema, q1, q2, sigma, bound=N, timeout_ms=20000, fresh_retry_ms=retry)
+        first = ch.solver
+        first.check = lambda *a: unknown
+        if retry is None:
+            with pytest.raises(TimeoutError):
+                ch.separating([])
+        else:
+            assert ch.separating([]) is not None and ch.stats.fresh_hits == 1
+        first.check = None  # another call would fail
+        assert ch.separating([]) is not None and ch.solver is not first
+
+
+def test_an_invalid_model_is_a_timeout():
+    """The second safeguard: once a check was interrupted, every later model is checked."""
+    from z3 import Bool, Solver as Z3Solver, sat
     from flipsql._verieql import Z3_CONTEXT
     schema, q1, q2, sigma, _ = W.ENUM_CASES[0]
-    ch = FlipChecker(schema, q1, q2, sigma, bound=N, fresh_retry_ms=1000)
-    real, real_model, calls = ch.solver.check, ch.solver.model, []
+    ch = FlipChecker(schema, q1, q2, sigma, bound=N, timeout_ms=20000)
+    ch.stats.interrupted = 1
     bogus = Z3Solver(ctx=Z3_CONTEXT)
     bogus.add(Bool('unrelated', ctx=Z3_CONTEXT))
     bogus.check()
-
-    def stall_then_sat(*a):  # stall, then report sat without solving
-        calls.append(a)
-        return unknown if len(calls) % 2 else sat
-    ch.solver.check, ch.solver.model = stall_then_sat, bogus.model
-
-    class Stalling(C.Solver):
-        def check(self, *a):
-            return unknown
-    monkeypatch.setattr(C, 'Solver', Stalling)
+    ch.solver.check, ch.solver.model = (lambda *a: sat), bogus.model
     with pytest.raises(TimeoutError):
         ch.separating([])
     assert ch.stats.invalid_models == 1
-    # the same path with Z3's real answer and model: the witness is kept
-    ch.solver.check = lambda *a: (calls.append(a), unknown if len(calls) % 2 else real(*a))[1]
-    ch.solver.model = real_model
-    assert ch.separating([]) is not None and ch.stats.invalid_models == 1
 
 
 @pytest.mark.parametrize('case', CASES[:3], ids=range(3))

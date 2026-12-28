@@ -114,6 +114,8 @@ def convert(constraints) -> Converted:
                 for _, col in cols:
                     add(A.NotNull(table, col), src)
             elif op == 'foreign':
+                if len(args) != 2:
+                    raise Unsupported('foreign key over several columns')
                 (rt, rc), (st, sc) = _split(args[0]['value']), _split(args[1]['value'])
                 add(A.Inclusion(rt, (rc,), st, (sc,)), src)
             elif op == 'not_null':
@@ -133,9 +135,12 @@ def tables_of(atom):
 
 
 def referenced_tables(schema, *queries):
-    """Tables whose names occur as identifiers in the queries (heuristic, upper case)."""
-    text = ' '.join(q.upper() for q in queries)
-    tokens = set(re.findall(r'[A-Z_][A-Z0-9_$]*', text))
+    """Tables whose names occur as identifiers in the queries (heuristic, upper case). The words of
+    ORDER BY and GROUP BY (BIRD has a table ORDER), string literals and qualified names (T.SCHOOLS)
+    are no tables."""
+    text = ' '.join(re.sub(r"'(?:[^']|'')*'", "''", q.upper()) for q in queries)
+    text = re.sub(r'\b(?:ORDER|GROUP)\s+BY\b', ' ', text)
+    tokens = set(re.findall(r'(?<![\w.$])[A-Z_][A-Z0-9_$]*', text))
     return {t for t in schema if t.upper() in tokens}
 
 

@@ -1,0 +1,14 @@
+=== C6: CAST to DECIMAL(p, s) ignores p
+Q1: SELECT CAST(X AS DECIMAL(4, 2)) AS R FROM E
+Q2: SELECT ROUND(X, 2) AS R FROM E
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (mysql):
+  CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2));
+  CREATE TABLE F (ID INT);
+  CREATE TABLE G (ID INT);
+  INSERT INTO E VALUES (1, 100, 'a', 1);
+MySQL 8.0.33: Q1 -> [(Decimal('99.99'),)]; Q2 -> [(100,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: encoder.py encodes the cast as ROUND(x, s). MySQL limits the value to the largest DECIMAL(p, s), here 99.99, with a warning; PostgreSQL raises an error.
+
+summary: {'C6': True}

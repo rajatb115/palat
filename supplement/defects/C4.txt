@@ -1,0 +1,14 @@
+=== C4: text constants that the collation treats as equal are different values
+Q1: SELECT ID FROM E WHERE N = 'é' AND N = 'e'
+Q2: SELECT ID FROM E WHERE 1 = 0
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (mysql):
+  CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2));
+  CREATE TABLE F (ID INT);
+  CREATE TABLE G (ID INT);
+  INSERT INTO E VALUES (1, 1, 'e', 1);
+MySQL 8.0.33: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: A text constant is the hash of its characters, so e and e-acute are different values. MySQL's default collation (utf8mb4_0900_ai_ci) ignores accents and letter case.
+
+summary: {'C4': True}

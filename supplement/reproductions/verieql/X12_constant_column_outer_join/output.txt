@@ -1,0 +1,20 @@
+=== X12: a constant select item makes any query with an outer join "equivalent" to any other
+Q1: SELECT A.ID FROM E AS A LEFT JOIN (SELECT ID, 1 AS F FROM E) AS B ON A.ID = B.ID
+Q2: SELECT 7 AS ID FROM E
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0);
+PostgreSQL 17.3: Q1 -> [(1,), (2,)]; Q2 -> [(7,), (7,)]; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0);
+MySQL 8.0.33: Q1 -> [(1,), (2,)]; Q2 -> [(7,), (7,)]; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0);
+SQLite 3.53.4: Q1 -> [(1,), (2,)]; Q2 -> [(7,), (7,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: The NULL flag of a constant column is the literal FALSE (encoder.py, _find_select_expressions), but the NULL-extended row of the outer join sets it to TRUE. The premise is contradictory, so every pair is EQU. Next to an aggregate, only the instances with an empty input are excluded: SELECT COUNT(*) AS C, 1 AS F FROM E WHERE X = 1 is EQU to the same query with GROUP BY X.
+
+summary: {'X12': True}

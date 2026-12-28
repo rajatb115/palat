@@ -1,0 +1,30 @@
+=== C1: NULLIF(a, b) can be NULL when b is NULL
+Q1: SELECT NULLIF(X, ID) AS R FROM E
+Q2: SELECT CASE WHEN X = ID THEN NULL ELSE X END AS R FROM E
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE E (
+	ID INTEGER,
+	X INTEGER,
+	N VARCHAR(20),
+	P INTEGER
+);
+  INSERT INTO E VALUES (NULL, 0, '2147483648', 0);
+  INSERT INTO E VALUES (0, 1, '2147483648', 0);
+  CREATE TABLE F (
+	ID INTEGER
+);
+  INSERT INTO F VALUES (0);
+  INSERT INTO F VALUES (0);
+  CREATE TABLE G (
+	ID INTEGER
+);
+  INSERT INTO G VALUES (0);
+  INSERT INTO G VALUES (0);
+PostgreSQL 17.3: Q1 -> [(0,), (1,)]; Q2 -> [(0,), (1,)]; identical
+MySQL 8.0.33: Q1 -> [(0,), (1,)]; Q2 -> [(0,), (1,)]; identical
+SQLite 3.53.4: Q1 -> [(0,), (1,)]; Q2 -> [(0,), (1,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: visitors/visitor.py (FNullIfPredicate) compares the two values without looking at the NULL flag of the second argument, whose value is arbitrary when it is NULL.
+
+summary: {'C1': True}

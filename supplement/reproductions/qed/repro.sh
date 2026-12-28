@@ -3,7 +3,7 @@
 # Run upstream QED (qed-solver/parser 684daf2 + qed-solver/prover 9e9c262) on each pair file.
 # Each .sql file has CREATE TABLE statements, then the two queries. Set QED_PARSER_JAR and
 # QED_PROVER to your builds (default: ../external next to the repository).
-EXT=${EXT:-$(cd "$(dirname "$0")/../../../.." && pwd)/../external}
+EXT=${EXT:-${FLIP_EXTERNAL:-$(cd "$(dirname "$0")/../../../.." && pwd)/../external}}
 JAVA=${JAVA:-java}   # Java 21
 PARSER=${QED_PARSER_JAR:-$EXT/qed-parser/target/qed-parser-1.0-SNAPSHOT-jar-with-dependencies.jar}
 PROVER=${QED_PROVER:-$EXT/qed-prover/target/release/qed-prover}

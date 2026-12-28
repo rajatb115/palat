@@ -3,6 +3,7 @@
 
 Usage: python run_verieql_case.py X11 [X4a ...]   (or `all`)
 """
+import os
 import sys
 
 from harness import run_on, same, split_counterexample, verieql, version
@@ -52,5 +53,7 @@ def run(cid):
 
 if __name__ == '__main__':
     ids = list(CASES) if sys.argv[1:] == ['all'] else sys.argv[1:]
+    if 'PYTHONHASHSEED' not in os.environ and any(CASES[c].get('seed') for c in ids):  # X9d depends on Python's hash
+        os.execve(sys.executable, [sys.executable, *sys.argv], dict(os.environ, PYTHONHASHSEED='1'))
     res = {cid: run(cid) for cid in ids}
     print('\nsummary:', res)

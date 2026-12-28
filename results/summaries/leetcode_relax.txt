@@ -1,53 +1,54 @@
 # results/leetcode_relax.jsonl: 47988 (pair, bound) results, bounds [1, 2]
 
 ## bound 1  (23994 pairs)
-  eq_without_constraints    12306
-  neq_under_sigma            4405
-  unsupported_query          3733
+  eq_without_constraints    11548
+  neq_under_sigma            4662
+  unsupported_query          4478
   unsupported_constraint     2039
-  relaxed                    1502
+  relaxed                    1252
   nondeterministic              9
-  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 11579, ('EQU', 'neq_under_sigma'): 1738, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 1469, ('EQU', 'unsupported_query'): 115, ('ERR', 'eq_without_constraints'): 15, ('ERR', 'neq_under_sigma'): 46, ('ERR', 'nondeterministic'): 5, ('ERR', 'relaxed'): 21, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3377, ('NEQ', 'eq_without_constraints'): 712, ('NEQ', 'neq_under_sigma'): 2621, ('NEQ', 'relaxed'): 12, ('NEQ', 'unsupported_query'): 241}
-  neq_under_sigma validation: {'confirmed': 4322, 'inconclusive': 83}
-  relaxed pairs: 1502; minimal relaxations per pair: median 1.0, max 6; incomplete (hit limit): 0
-  size of minimal relaxations: {1: 2397, 2: 22}; minimum size: {1: 1486, 2: 16}
-  minimal relaxations containing kind: {'NN': 1743, 'IND': 614, 'CHK': 83}
-  kind combinations: {'NN': 1722, 'IND': 609, 'CHK': 67, 'CHK+NN': 16, 'IND+NN': 5}
-  witness validation: {'confirmed': 2276, 'invalid_after_relaxation': 116, 'inconclusive': 27}
-  relaxed pairs by witness validation: {'all confirmed': 1363, 'some invalid_after_relaxation': 116, 'other': 23}
-  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 197, 'ERROR 1140': 28, 'ERROR 1525': 1}
-  time per pair (s): median 0.46, p90 2.34, max 14.8
+  timeout                       6
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 10735, ('EQU', 'neq_under_sigma'): 1984, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 1213, ('EQU', 'unsupported_query'): 937, ('ERR', 'eq_without_constraints'): 15, ('ERR', 'neq_under_sigma'): 49, ('ERR', 'nondeterministic'): 4, ('ERR', 'relaxed'): 21, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3368, ('NEQ', 'eq_without_constraints'): 707, ('NEQ', 'neq_under_sigma'): 2597, ('NEQ', 'relaxed'): 5, ('NEQ', 'unsupported_query'): 167, (None, 'eq_without_constraints'): 91, (None, 'neq_under_sigma'): 32, (None, 'nondeterministic'): 1, (None, 'relaxed'): 13, (None, 'timeout'): 6, (None, 'unsupported_query'): 6}
+  neq_under_sigma validation: {'confirmed': 4551, 'inconclusive': 111}
+  relaxed pairs: 1252; minimal relaxations per pair: median 1.0, max 6; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 2144, 2: 22}; minimum size: {1: 1236, 2: 16}
+  minimal relaxations containing kind: {'NN': 1440, 'IND': 625, 'CHK': 122}
+  kind combinations: {'NN': 1419, 'IND': 620, 'CHK': 106, 'CHK+NN': 16, 'IND+NN': 5}
+  witness validation: {'confirmed': 2045, 'invalid_after_relaxation': 111, 'inconclusive': 10}
+  relaxed pairs by witness validation: {'all confirmed': 1133, 'some invalid_after_relaxation': 111, 'other': 8}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 199, 'ERROR 1140': 29, 'ERROR 1064': 3, 'ERROR 1525': 1}
+  time per pair (s): median 0.28, p90 2.91, max 27.8
   top unsupported/crash reasons:
-     1341  encode query 2: NotSupportedError: Not supported feature: OVER
-      300  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
-      240  encode query 2: NotSupportedError: Not supported feature: Query must h
-      225  verifier: NotEquivalenceError: Symbolic reasoning: NOT EQUIVALENT.
-      187  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
-      172  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+     1172  encode query 1: NotSupportedError: arithmetic on a DATE without INTERV
+      951  encode query 2: NotSupportedError: Not supported feature: OVER
+      294  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
+      223  encode query 2: NotSupportedError: Not supported feature: Query must h
+      171  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+      131  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
 
 ## bound 2  (23994 pairs)
-  eq_without_constraints     8487
-  neq_under_sigma            5614
-  relaxed                    4067
-  unsupported_query          3733
+  eq_without_constraints     7583
+  neq_under_sigma            5862
+  unsupported_query          4478
+  relaxed                    3902
   unsupported_constraint     2039
-  timeout                      45
+  timeout                     121
   nondeterministic              9
-  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 8359, ('EQU', 'neq_under_sigma'): 2369, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 4039, ('EQU', 'timeout'): 19, ('EQU', 'unsupported_query'): 115, ('ERR', 'eq_without_constraints'): 10, ('ERR', 'neq_under_sigma'): 60, ('ERR', 'nondeterministic'): 5, ('ERR', 'relaxed'): 12, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3377, ('NEQ', 'eq_without_constraints'): 118, ('NEQ', 'neq_under_sigma'): 3185, ('NEQ', 'relaxed'): 16, ('NEQ', 'timeout'): 26, ('NEQ', 'unsupported_query'): 241}
-  neq_under_sigma validation: {'confirmed': 5487, 'inconclusive': 123, 'nondeterministic': 1, 'violates': 3}
-  relaxed pairs: 4067; minimal relaxations per pair: median 2, max 8; incomplete (hit limit): 0
-  size of minimal relaxations: {1: 6815, 2: 452}; minimum size: {1: 4052, 2: 15}
-  minimal relaxations containing kind: {'NN': 3435, 'UQ': 3258, 'IND': 531, 'CHK': 424}
-  kind combinations: {'NN': 3397, 'UQ': 2878, 'IND': 528, 'CHK+UQ': 340, 'CHK': 83, 'NN+UQ': 37, 'IND+UQ': 3, 'CHK+NN': 1}
-  witness validation: {'confirmed': 5206, 'invalid_after_relaxation': 1752, 'nondeterministic': 250, 'inconclusive': 59}
-  relaxed pairs by witness validation: {'all confirmed': 2532, 'some invalid_after_relaxation': 1444, 'other': 91}
-  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 1902, 'ERROR 1140': 30, 'ERROR 1525': 1, 'ERROR 3065': 1}
-  time per pair (s): median 0.99, p90 4.43, max 586.5
+  VeriEQL label x our status: {('EQU', 'eq_without_constraints'): 7456, ('EQU', 'neq_under_sigma'): 2615, ('EQU', 'nondeterministic'): 4, ('EQU', 'relaxed'): 3861, ('EQU', 'unsupported_query'): 937, ('ERR', 'eq_without_constraints'): 10, ('ERR', 'neq_under_sigma'): 63, ('ERR', 'nondeterministic'): 4, ('ERR', 'relaxed'): 12, ('ERR', 'unsupported_constraint'): 2039, ('ERR', 'unsupported_query'): 3368, ('NEQ', 'eq_without_constraints'): 116, ('NEQ', 'neq_under_sigma'): 3168, ('NEQ', 'relaxed'): 25, ('NEQ', 'unsupported_query'): 167, (None, 'eq_without_constraints'): 1, (None, 'neq_under_sigma'): 16, (None, 'nondeterministic'): 1, (None, 'relaxed'): 4, (None, 'timeout'): 121, (None, 'unsupported_query'): 6}
+  neq_under_sigma validation: {'confirmed': 5708, 'inconclusive': 152, 'nondeterministic': 2}
+  relaxed pairs: 3902; minimal relaxations per pair: median 2.0, max 8; incomplete (hit limit): 0
+  size of minimal relaxations: {1: 6729, 2: 451}; minimum size: {1: 3888, 2: 14}
+  minimal relaxations containing kind: {'UQ': 3341, 'NN': 3229, 'IND': 532, 'CHK': 458}
+  kind combinations: {'NN': 3192, 'UQ': 2961, 'IND': 529, 'CHK+UQ': 340, 'CHK': 118, 'NN+UQ': 37, 'IND+UQ': 3}
+  witness validation: {'confirmed': 5126, 'invalid_after_relaxation': 1764, 'nondeterministic': 250, 'inconclusive': 40}
+  relaxed pairs by witness validation: {'all confirmed': 2368, 'some invalid_after_relaxation': 1459, 'other': 75}
+  DBMS errors of inconclusive / invalid witnesses: {'ERROR 1055': 1920, 'ERROR 1140': 31, 'ERROR 1064': 3, 'ERROR 1525': 1, 'ERROR 3065': 1}
+  time per pair (s): median 1.18, p90 6.92, max 526.9
   top unsupported/crash reasons:
-     1341  encode query 2: NotSupportedError: Not supported feature: OVER
-      300  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
-      240  encode query 2: NotSupportedError: Not supported feature: Query must h
-      225  verifier: NotEquivalenceError: Symbolic reasoning: NOT EQUIVALENT.
-      187  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
-      172  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+     1172  encode query 1: NotSupportedError: arithmetic on a DATE without INTERV
+      951  encode query 2: NotSupportedError: Not supported feature: OVER
+      294  encode query 2: UnknownColumnError: UnknownColumnError: UnknownColumnE
+      223  encode query 2: NotSupportedError: Not supported feature: Query must h
+      171  encode query 2: UnknownDatabaseError: UnknownDatabaseError: UnknownDat
+      131  encode query 2: CorrelatedQueryError: Not supported feature: Correlate
 

@@ -1,0 +1,20 @@
+=== X22: SELECT DISTINCT ... LIMIT k takes k rows before it removes duplicates
+Q1: SELECT DISTINCT X FROM E ORDER BY X LIMIT 2
+Q2: SELECT DISTINCT X FROM (SELECT X FROM E ORDER BY X LIMIT 2) AS T
+upstream VeriEQL (bound 3, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0), (3, 5);
+PostgreSQL 17.3: Q1 -> [(0,), (5,)]; Q2 -> [(0,)]; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0), (3, 5);
+MySQL 8.0.33: Q1 -> [(0,), (5,)]; Q2 -> [(0,)]; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT);
+  INSERT INTO E VALUES (1, 0), (2, 0), (3, 5);
+SQLite 3.53.4: Q1 -> [(0,), (5,)]; Q2 -> [(0,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: SQL removes duplicates first, so Q1 returns 0 and 5. VeriEQL limits the ordered input rows and then applies DISTINCT, which is Q2. With LIMIT 1 both give the same row. As for X6, VeriEQL's paper excludes LIMIT.
+
+summary: {'X22': True}

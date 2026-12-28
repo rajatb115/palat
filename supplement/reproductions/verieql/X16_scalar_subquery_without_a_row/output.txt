@@ -1,0 +1,24 @@
+=== X16: a scalar subquery without a row excludes the instance
+Q1: SELECT ID FROM E WHERE X >= (SELECT Y FROM F WHERE Y = 5)
+Q2: SELECT ID FROM E WHERE X >= 5
+constraints (VeriEQL format): [{'primary': [{'value': 'F__Y'}]}]
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, X INT);
+  CREATE TABLE F (Y INT PRIMARY KEY);
+  INSERT INTO E VALUES (1, 6);
+PostgreSQL 17.3: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, X INT);
+  CREATE TABLE F (Y INT PRIMARY KEY);
+  INSERT INTO E VALUES (1, 6);
+MySQL 8.0.33: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT);
+  CREATE TABLE F (Y INT PRIMARY KEY);
+  INSERT INTO E VALUES (1, 6);
+SQLite 3.53.4: Q1 -> []; Q2 -> [(1,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: A scalar subquery without a row is NULL. visitor.py (_table_to_value) instead adds the constraint that it has exactly one row, so every database with an empty F, or without the row Y = 5, is excluded. (Y is the primary key, so the subquery never returns two rows.)
+
+summary: {'X16': True}

@@ -24,6 +24,7 @@ import json
 import multiprocessing as mp
 import multiprocessing.connection
 import os
+import re
 import time
 import traceback
 import types
@@ -36,6 +37,29 @@ def add_arguments(ap, workers=12, timeout=600, only=True):
     ap.add_argument('--resume', action='store_true', help='append to OUT and skip tasks it already has')
     if only:
         ap.add_argument('--only', default=None, help='comma-separated line numbers, or @FILE with them')
+
+
+def set_dialect(bench, dbms=None):
+    """Tell the checker the target DBMS (FLIP_DBMS): ``dbms``, else the one of the benchmark."""
+    names = {'leetcode': 'mysql', 'calcite': 'postgres', 'tpch': 'postgres', 'bird': 'sqlite'}
+    if dbms in (None, 'none'):
+        dbms = next((d for n, d in names.items() if n in os.path.basename(bench).lower()), None)
+    if dbms:
+        os.environ['FLIP_DBMS'] = dbms
+
+
+def exact_round_if(refuted, run, sqls):
+    """Run ``run()``; if ``refuted(record)`` and the queries round, run it again with exact
+    rounding (FLIP_EXACT_ROUND, see _patches item 12): the first run's witness may differ
+    only before rounding. The repeated record is marked ``exact_round``."""
+    out = run()
+    if not refuted(out) or not all(re.search(r'\bROUND\s*\(|\bAS\s+DECIMAL', q, re.I) for q in sqls):
+        return out
+    os.environ['FLIP_EXACT_ROUND'] = '1'
+    try:
+        return {**run(), 'exact_round': True}
+    finally:
+        del os.environ['FLIP_EXACT_ROUND']
 
 
 def parse_only(spec):
@@ -74,16 +98,39 @@ def existing_keys(path, record_key):
     return keys
 
 
+def drop_half_line(path):
+    """A run that was killed while it wrote a record leaves a last line without a newline: finish the line if
+    the record is complete, else remove it, so that --resume runs the task again."""
+    if not os.path.exists(path):
+        return
+    with open(path, 'rb+') as f:
+        text = f.read()
+        if not text or text.endswith(b'\n'):
+            return
+        start = text.rfind(b'\n') + 1
+        try:
+            json.loads(text[start:])
+            f.write(b'\n')
+        except ValueError:
+            f.truncate(start)
+
+
 def _child(fn, task, conn):
+    def send(part):
+        if not isinstance(part, dict):
+            raise TypeError(f'the result is {type(part).__name__}, not a dict')
+        conn.send(('part', part))
     try:
         res = fn(task)
         if isinstance(res, types.GeneratorType):
             for part in res:
-                conn.send(('part', part))
+                send(part)
         else:
-            conn.send(('part', res))
+            send(res)
     except Exception as e:  # noqa: BLE001
-        conn.send(('part', {'status': 'crash', 'error': f'{type(e).__name__}: {e}'[:300],
+        # the checker raises TimeoutError when the solver stops without an answer
+        conn.send(('part', {'status': 'timeout' if isinstance(e, TimeoutError) else 'crash',
+                            'error': f'{type(e).__name__}: {e}'[:300],
                             'trace': traceback.format_exc()[-1500:]}))
     conn.send(('done', None))
     conn.close()
@@ -114,6 +161,7 @@ def run(tasks, fn, out, *, workers, timeout, key, record_key=None, decorate=None
     if resume:
         if record_key is None:
             raise ValueError('resume needs record_key')
+        drop_half_line(out)
         have = existing_keys(out, record_key)
         before = len(tasks)
         tasks = [t for t in tasks if key(t) not in have]

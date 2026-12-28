@@ -1,31 +1,31 @@
 == QED (results/leetcode_prover.jsonl)
 kind        total      proved  not_proved parse_error unsupported       other  proved/checked  proved/total
-eq0          8486        3366        1294        1529        2265          32           72.2%         39.7%
-eq_sigma     3983         105        1047        1806        1024           1            9.1%          2.6%
-eq_str       3968         371        1217        1311        1058          11           23.4%          9.3%
-neg_sigma    5482           0        2132        1301        2036          13            0.0%          0.0%
-neg_mcs      5096           0        2296        1078        1721           1            0.0%          0.0%
+eq0          7583        3363        1145        1459        1592          24           74.6%         44.3%
+eq_sigma     3902         110        1168        1812         811           1            8.6%          2.8%
+eq_str       4042         371        1224        1318        1120           9           23.3%          9.2%
+neg_sigma    5708           0        2260        1332        2108           8            0.0%          0.0%
+neg_mcs      5126           0        2522        1097        1506           1            0.0%          0.0%
 calibration: 0 known non-equivalent cases proved (must be 0)
 unsupported reasons (targets):
-    4172  COUNT over a possibly NULL column
-     175  COUNT over an expression
+    3332  COUNT over a possibly NULL column
+     191  COUNT over an expression
 constraints dropped before QED (targets; dropping only weakens the assumptions, so proofs stay sound):
-    9431  UQ    keys disabled
-    6167  IND   foreign keys not supported
-     163  UQ=   keys disabled
-  eq_sigma: 1150/1152 checked cases lost a constraint; proved among those 105, among the rest 0/2
-  eq_str: 1359/1588 checked cases lost a constraint; proved among those 346, among the rest 25/229
+    9604  UQ    keys disabled
+    6347  IND   foreign keys not supported
+     193  UQ=   keys disabled
+  eq_sigma: 1275/1278 checked cases lost a constraint; proved among those 110, among the rest 0/3
+  eq_str: 1380/1595 checked cases lost a constraint; proved among those 346, among the rest 25/215
 
 == bound recheck (results/leetcode_bounds_sample.jsonl)
 kind        N  results
-eq0         3  {'eq': 102, 'neq_confirmed': 3, 'timeout': 13}
-eq0         4  {'timeout': 39, 'eq': 76, 'neq_confirmed': 3}
-eq_sigma    3  {'eq': 44, 'neq_confirmed': 4}
-eq_sigma    4  {'eq': 38, 'neq_confirmed': 4, 'timeout': 6}
-eq_str      3  {'eq': 37, 'timeout': 3}
-eq_str      4  {'eq': 34, 'timeout': 6}
+eq0         3  {'eq': 83, 'neq_confirmed': 3, 'timeout': 18}
+eq0         4  {'eq': 57, 'neq_confirmed': 3, 'timeout': 44}
+eq_sigma    3  {'eq': 47, 'neq_confirmed': 4}
+eq_sigma    4  {'eq': 41, 'neq_confirmed': 4, 'timeout': 6}
+eq_str      3  {'eq': 40, 'timeout': 4}
+eq_str      4  {'eq': 35, 'timeout': 9}
 not refuted, but a larger bound gave an unconfirmed separating instance: 0 {}
-targets 206; refuted at a larger bound (DBMS-confirmed witness) 7 (3.4%); first refuting bound {3: 7}; unrefuted with a timeout 51
+targets 199; refuted at a larger bound (DBMS-confirmed witness) 7 (3.5%); first refuting bound {3: 7}; unrefuted with a timeout 59
 refuted targets that QED proved (must be 0): 0
   line   6177 eq0       first N=3  QED: unsupported: COUNT over a possibly NULL 
   line  14996 eq0       first N=3  QED: not_proved

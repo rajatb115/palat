@@ -1,6 +1,6 @@
 # Reproductions of the defects found in other tools
 
-One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22, X5 on 2026-12-23) and
+One folder per defect with `output.txt` (the proof transcript, captured on 2026-10-18; X10 on 2026-12-22, X5 and X12--X19 on 2026-12-23, X20 and X21 on 2026-12-24, X9d, X22, X23 and C1-C6 on 2026-12-26) and
 the inputs. Every reproduction runs the **unmodified upstream tool** (PALAT's fixes and
 guards are not loaded) and then shows what PostgreSQL 17.3, MySQL 8.0.33 or SQLite 3.53.4
 actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOTIT_DIR`
@@ -26,16 +26,40 @@ actually return. Configuration: `VERIEQL_DIR` (VeriEQL at commit 493cbb8), `SPOT
 | X9a | VeriEQL | string order not lexicographic; verdict depends on `PYTHONHASHSEED` | spurious NEQ (both directions) | `verieql/X9a_string_order` |
 | X9b | VeriEQL | numeric-looking string literal parsed as a number | wrong EQU | `verieql/X9b_numeric_string_literal` |
 | X9c | VeriEQL | datetime literal truncated to its date | wrong EQU | `verieql/X9c_datetime_literal_truncated` |
+| X9d | VeriEQL | two text constants ordered by their hash values, which change from run to run (same cause as X9a) | wrong EQU (both directions) | `verieql/X9d_order_of_text_constants` |
 | X10 | VeriEQL | `ORDER BY COUNT(*)` misorders groups of different sizes | spurious NEQ | `verieql/X10_order_by_aggregate_expression` |
 | X11 | VeriEQL | `ORDER BY` alias/position of a computed item orders by another value | spurious NEQ (both directions) | `verieql/X11_order_by_alias_of_expression` |
+| X12 | VeriEQL | constant select item with an outer join: contradictory formula; with an aggregate: empty inputs excluded | wrong EQU | `verieql/X12_constant_column_outer_join` |
+| X13 | VeriEQL | same-named columns on both sides of a join share one symbol | wrong EQU | `verieql/X13_same_name_join_columns` |
+| X14 | VeriEQL | computed columns cannot hold a non-integer value (`AVG`, `/`) | wrong EQU | `verieql/X14_non_integer_column` |
+| X15 | VeriEQL | `x IS NOT TRUE` inverted for a number | wrong EQU | `verieql/X15_is_not_true_number` |
+| X16 | VeriEQL | scalar subquery without a row excludes the instance instead of being NULL | wrong EQU | `verieql/X16_scalar_subquery_without_a_row` |
+| X17 | VeriEQL | dates before 1970-01-01 excluded without a message (a limit of the value domain) | wrong EQU | `verieql/X17_dates_before_1970` |
+| X18 | VeriEQL | `GROUP BY` the alias of an expression groups by an unconstrained value | spurious NEQ | `verieql/X18_group_by_alias_of_expression` |
+| X19 | VeriEQL | `MOD` of a negative number is positive; `MOD(x, 0)` is not NULL | wrong EQU | `verieql/X19_mod_of_negative` |
+| X20 | VeriEQL | a constant select item hides the column of the same name inside `HAVING` | wrong EQU | `verieql/X20_constant_hides_column_in_having` |
+| X21 | VeriEQL | `GROUP BY` a `CASE` or `IFNULL` reads a constant branch as a column position | spurious NEQ | `verieql/X21_group_by_case_constant` |
+| X22 | VeriEQL | `SELECT DISTINCT ... LIMIT k` takes k rows before it removes duplicates | wrong EQU | `verieql/X22_distinct_limit_order` |
+| X23 | VeriEQL | `LIMIT offset, count` skips the offset twice | wrong EQU | `verieql/X23_limit_offset_count` |
+| C1 | VeriEQL (corner case) | `NULLIF(a, b)` can be NULL although `b` is NULL | spurious NEQ | `verieql/C1_nullif_null_argument` |
+| C2 | VeriEQL (corner case) | `INTERSECT` does not bind tighter than `UNION` | wrong EQU | `verieql/C2_intersect_precedence` |
+| C3 | VeriEQL (corner case) | text constants that differ only in letter case are one value | wrong EQU | `verieql/C3_letter_case_of_text_constants` |
+| C4 | VeriEQL (corner case) | text constants that the collation treats as equal are different values | wrong EQU | `verieql/C4_accents_of_text_constants` |
+| C5 | VeriEQL (corner case) | `ROUND` below another operation is ignored | wrong EQU | `verieql/C5_round_inside_query` |
+| C6 | VeriEQL (corner case) | `CAST(x AS DECIMAL(p, s))` ignores the limit that `p` sets | wrong EQU | `verieql/C6_cast_to_small_decimal` |
 
 
 Some cases fall under a limit the tools state themselves. VeriEQL's paper says that `LIMIT`
-is not supported (X6, X8) and that strings and dates can be treated as integers (X9a, X9c);
-its syntax does not list `<=>`, `IS NOT DISTINCT FROM` and `COALESCE` (X4a, X4b, X4d).
+is not supported (X6, X8, X22, X23) and that strings and dates can be treated as integers (X9a, X9c, X9d);
+its syntax does not list `<=>`, `IS NOT DISTINCT FROM`, `COALESCE`, `IS NOT TRUE` and scalar
+subqueries (X4a, X4b, X4d, X15, X16). It has only integers and Booleans (X14, X17), but does not say
+that dates start in 1970. X12, X13, X18, X19, X20 and X21 use only constructs that it lists.
 SQLSolver's README says that it may answer NEQ for equivalent pairs (X3b, column level).
+C1-C6 come from hand-written corner cases (`scripts/edge_cases.py`) and are not among the 23 encoding defects that
+the paper counts.
 They are included because the tools accept these queries and return a verdict. The VeriEQL
 cases also reproduce on its stable release (tag `v1.0`, commit 3b99928).
+VeriEQL's development branch is work in progress and is not evaluated here; it has fixes for X6 and X11.
 
 Not included: VeriEQL's constraint semantics (F2) and exact-size bound (F4), which are
 design choices rather than bugs, and the unconfirmed observation about `HAVING` without
@@ -44,8 +68,9 @@ design choices rather than bugs, and the unconfirmed observation about `HAVING` 
 ## Re-running
 
 ```
-# VeriEQL cases (needs z3 and VeriEQL's requirements; DBMS access via PG_DSN / MYSQL_SOCKET)
-python _harness/run_verieql_case.py all          # X9a: PYTHONHASHSEED=1
+# VeriEQL cases (needs z3 and VeriEQL's requirements; DBMS access via
+# FLIP_PG_DSN / FLIP_MYSQL_SOCKET, or PG_DSN / MYSQL_SOCKET)
+python _harness/run_verieql_case.py all          # X9a, X9d: PYTHONHASHSEED=1
 python _harness/run_spotit_case.py               # X5 (SPOTIT_DIR selects the fork)
 qed/repro.sh qed/X1_unrelated_key/*.sql          # QED (QED_PARSER_JAR, QED_PROVER)
 sqlsolver/repro.sh sqlsolver/X3a_two_valued_logic # SQLSolver (SQLSOLVER_JAR, SQLSOLVER_LIB)

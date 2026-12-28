@@ -1,0 +1,18 @@
+=== X21: GROUP BY a CASE or IFNULL reads a constant branch as a column position
+Q1: SELECT CASE WHEN X > 1 THEN 1 ELSE 0 END AS K FROM E GROUP BY CASE WHEN X > 1 THEN 1 ELSE 0 END
+Q2: SELECT DISTINCT CASE WHEN X > 1 THEN 1 ELSE 0 END AS K FROM E
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE E (
+	ID INTEGER,
+	X INTEGER
+);
+  INSERT INTO E VALUES (0, 1);
+  INSERT INTO E VALUES (0, 1);
+PostgreSQL 17.3: Q1 -> [(0,)]; Q2 -> [(0,)]; identical
+MySQL 8.0.33: Q1 -> [(0,)]; Q2 -> [(0,)]; identical
+SQLite 3.53.4: Q1 -> [(0,)]; Q2 -> [(0,)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: encoder.py (_linear_case_groupby) splits the rows by branch and replaces a constant branch k by the k-th SELECT item, as in GROUP BY 1 (0 gives the last item, a large constant an error). The key is then unconstrained.
+
+summary: {'X21': True}

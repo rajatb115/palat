@@ -1,13 +1,13 @@
-# results/bird_spotit_strengthen.jsonl: 3338 pairs
-  strengthened               1768
-  pool_insufficient          1171
-  no_admissible_answer        207
-  timeout                     188
-  witness_refuted               4
-  strengthened pairs: 1768; answers per pair: median 6.0, max 20; hit limit: 184
-  answer sizes: {1: 4143, 2: 5555, 3: 1341, 4: 606, 5: 737, 6: 337, 7: 255, 8: 140}; Algorithm 2 answer sizes: {1: 1137, 2: 450, 3: 85, 4: 30, 5: 39, 6: 11, 7: 9, 8: 7}
-  answers containing kind: {'UQ=': 6387, 'UQ': 6325, 'CHK': 4949, 'IND': 2006, 'NN': 1994}
-  kind combinations (all answers): {'CHK': 2838, 'UQ=': 2307, 'UQ': 2098, 'UQ+UQ=': 1965, 'NN+UQ': 405, 'NN+UQ+UQ=': 265, 'NN+UQ=': 215, 'IND+UQ+UQ=': 215, 'IND+UQ=': 214, 'CHK+IND+UQ+UQ=': 208}
-  kind combinations (cheapest answer): {'UQ': 512, 'UQ=': 417, 'CHK': 262, 'UQ+UQ=': 111, 'NN': 84, 'NN+UQ': 66, 'NN+UQ=': 57, 'IND+UQ=': 52, 'IND+UQ': 42, 'IND': 38}
-  pool size: median 12.0; kill sets: median 4.0; blocked (inadmissible): total 10523
-  time per pair (s): median 5.10, max 587.9
+# results/bird_spotit_strengthen.jsonl: 3245 pairs
+  strengthened               1709
+  pool_insufficient          1112
+  timeout                     217
+  no_admissible_answer        201
+  witness_refuted               6
+  strengthened pairs: 1709; answers per pair: median 6, max 20; hit limit: 174
+  answer sizes: {1: 4056, 2: 5352, 3: 1200, 4: 538, 5: 672, 6: 337, 7: 255, 8: 120}; Algorithm 2 answer sizes: {1: 1114, 2: 434, 3: 70, 4: 30, 5: 35, 6: 11, 7: 9, 8: 6}
+  answers containing kind: {'UQ=': 6020, 'UQ': 5967, 'CHK': 4681, 'IND': 1919, 'NN': 1776}
+  kind combinations (all answers): {'CHK': 2805, 'UQ=': 2242, 'UQ': 2026, 'UQ+UQ=': 1862, 'NN+UQ': 402, 'NN+UQ+UQ=': 254, 'CHK+IND+UQ+UQ=': 215, 'NN+UQ=': 210, 'IND+UQ=': 200, 'IND+UQ': 196}
+  kind combinations (cheapest answer): {'UQ': 524, 'UQ=': 389, 'CHK': 246, 'UQ+UQ=': 112, 'NN': 84, 'NN+UQ': 66, 'IND+UQ': 47, 'NN+UQ=': 45, 'IND+UQ=': 41, 'IND': 34}
+  pool size: median 12; kill sets: median 4; blocked (inadmissible): total 9356
+  time per pair (s): median 3.84, max 599.7

@@ -8,7 +8,8 @@ setup script and the two queries on SQLite, PostgreSQL or MySQL and returns thei
 so a report can show what the DBMS actually computes.
 
 Configuration (environment variables): VERIEQL_DIR (default: external/verieql next to the repository),
-PG_DSN (default: the local test cluster of PALAT), MYSQL_SOCKET.
+PG_DSN or FLIP_PG_DSN (default: a local test cluster in flip/ next to the repository), MYSQL_SOCKET or
+FLIP_MYSQL_SOCKET.
 """
 from __future__ import annotations
 
@@ -19,10 +20,13 @@ import sqlite3
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-ROOT = os.path.abspath(os.path.join(HERE, *['..'] * 5))  # the directory holding the repository
+_UP = [os.path.abspath(os.path.join(HERE, *['..'] * n)) for n in (4, 5)]  # supplement/ or paper_a/supplement/
+ROOT = next((d for d in _UP if os.path.isdir(os.path.join(d, 'external'))), _UP[0])  # the directory holding the repository
 VERIEQL_DIR = os.environ.get('VERIEQL_DIR', os.path.join(ROOT, 'external', 'verieql'))
-PG_DSN = os.environ.get('PG_DSN', f"host={os.path.join(ROOT, 'flip', '.pgdata')} port=55432 user=flip dbname=flip")
-MYSQL_SOCKET = os.environ.get('MYSQL_SOCKET', os.path.join(ROOT, 'flip', '.mysqldata', 'mysql.sock'))
+PG_DSN = os.environ.get('PG_DSN') or os.environ.get('FLIP_PG_DSN') or (
+    f"host={os.path.join(ROOT, 'flip', '.pgdata')} port=55432 user=flip dbname=flip")
+MYSQL_SOCKET = os.environ.get('MYSQL_SOCKET') or os.environ.get('FLIP_MYSQL_SOCKET') or \
+    os.path.join(ROOT, 'flip', '.mysqldata', 'mysql.sock')
 
 
 def verieql(schema, q1, q2, bound, constraints=(), dialect='ALL'):

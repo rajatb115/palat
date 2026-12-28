@@ -33,7 +33,13 @@ sys.path.insert(0, os.path.dirname(__file__))
 from run_relax_benchmark import kind, nondeterminism  # noqa: E402
 
 
-def run_one(pair, bound, adm_bound, limit, timeout_ms, retry_ms=None, dbms=None):
+def run_one(pair, *args, **kwargs):
+    from flipsql import runner
+    return runner.exact_round_if(lambda r: r['status'] == 'witness_refuted',
+                                 lambda: strengthen_pair(pair, *args, **kwargs), pair['pair'])
+
+
+def strengthen_pair(pair, bound, adm_bound, limit, timeout_ms, retry_ms=None, dbms=None):
     from flipsql import FlipChecker, UnsupportedPair
     from flipsql.candidates import template_pool
     from flipsql.convert import convert, restrict
@@ -104,6 +110,8 @@ def main():
     ap.add_argument('--dbms', required=True, choices=['postgres', 'mysql', 'sqlite', 'none'])
     runner.add_arguments(ap, workers=48, timeout=600)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
 
     pairs = [json.loads(line) for line in open(args.bench)]
     only = runner.parse_only(args.only)

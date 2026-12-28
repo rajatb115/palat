@@ -2,13 +2,12 @@
 \section{Hardware and software}\label{sec:setup-hw}
 % =====================================================================
 
-All experiments ran on one shared server: two Intel Xeon Gold 6526Y CPUs (64 cores in
-total), 1\,TB of RAM, and two NVIDIA RTX PRO 6000 GPUs (96\,GB each, used only for the LLM
-experiments). The machine was shared with other jobs (load between about 35 and 145), so
-wall-clock times are indicative; solver calls are the machine-independent measure. All
-runs used one forked process per pair and the timeouts below, and all except the two
-DBMS-validated strengthening runs (Sections~\ref{sec:res-loopval} and~\ref{sec:res-realizable})
-used \sql{nice}.
+All experiments ran on one shared server: two Intel Xeon Gold 6526Y CPUs (32 cores, 64
+hardware threads in total), 1\,TB of RAM, and two NVIDIA RTX PRO 6000 GPUs (96\,GB each, used
+only for the LLM experiments). Every run uses one forked process per pair and the timeouts below.
+The synthetic families and the LeetCode baselines of RQ2 ran alone, with at most 30 processes, so that each had
+a core; other users' programs may still have run at times. All other runs shared the machine,
+so their wall-clock times are indicative. Solver calls are the machine-independent measure.
 
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
@@ -57,8 +56,11 @@ Assumption~\ref{asm:det} is enforced in two ways, depending on whether a query i
 nondeterministic on every instance or only on some.
 
 \emph{Nondeterministic by construction.} A pair is excluded before any analysis, with status
-\emph{nondeterministic}, if a query uses \sql{LIMIT}, \sql{FETCH} or \sql{OFFSET} without
-\sql{ORDER BY}, or \sql{ANY\_VALUE}. On SQLite (BIRD) a pair is also excluded if a query has a
+\emph{nondeterministic}, if a query uses \sql{LIMIT}, \sql{FETCH} or \sql{OFFSET} but has no
+\sql{ORDER BY}, or \sql{ANY\_VALUE}. (The test looks at the whole query. Four pairs pass it although one
+of their subqueries has \sql{LIMIT} without its own \sql{ORDER BY}: LeetCode pairs 5630, 5634 and 5664, and
+BIRD pair 258. Only the result of 5634 depends on the order of the rows, and its witness is recognized as
+nondeterministic by the next step.) On SQLite (BIRD) a pair is also excluded if a query has a
 \emph{bare column}: a column of an aggregating block that is neither grouped nor aggregated
 nor determined by a key on the grouped columns. SQLite then takes its value from an arbitrary
 row of the group; MySQL and PostgreSQL reject such a query. Whether a column is bare depends
@@ -73,8 +75,8 @@ appended to the \sql{ORDER BY}, and one run for each of two other row orders). T
 \sql{ORDER BY} when both results are compared as lists. Such a witness separates the queries
 only under one tie-breaking, so it does not count as evidence. The pair keeps the status the
 bounded check gives it, and a pair that is not equivalent under $\Sigma$ is still passed to
-strengthening (192 / 195 of the strengthened BIRD pairs started from such a witness, and
-Algorithm~\ref{alg:strengthen} used at least one such witness inside its loop for 302 / 311;
+strengthening (196 / 185 of the strengthened BIRD pairs started from such a witness, and
+Algorithm~\ref{alg:strengthen} used at least one such witness inside its loop for 297 / 300;
 Section~\ref{sec:res-loopval}). The random runs test determinism on the witness; they do not
 prove it.
 
@@ -86,14 +88,14 @@ prove it.
 \multicolumn{6}{@{}l}{\emph{Pairs excluded before analysis (static check)}}\\
 \quad \sql{LIMIT}/\sql{FETCH}/\sql{OFFSET} without \sql{ORDER BY} & 1 & 6 & 100 & 100 & 0\\
 \quad \sql{ANY\_VALUE} & 2 & 3 & 0 & 0 & 0\\
-\quad SQLite bare column & -- & -- & 104 & 105 & --\\
+\quad SQLite bare column & -- & -- & 106 & 107 & --\\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Pairs analysed although nondeterministic on some instances}}\\
-\quad \sql{ORDER BY \dots\ LIMIT} in a query & 7 & 53 & 1{,}290 & 1{,}290 & 27\\
+\quad \sql{ORDER BY \dots\ LIMIT} in a query & 0 & 53 & 1{,}205 & 1{,}205 & 0\\
 \midrule
 \multicolumn{6}{@{}l}{\emph{Witnesses whose outcome depends on tie-breaking or row order (dynamic check)}}\\
-\quad non-equivalence witnesses & 0 & 1 & 246 & 232 & 3\\
-\quad relaxation witnesses & 0 & 250 & 11 & 12 & 0\\
+\quad non-equivalence witnesses & 0 & 2 & 237 & 225 & 3\\
+\quad relaxation witnesses & 0 & 250 & 12 & 13 & 0\\
 \bottomrule
 \end{tabular}
 \end{center}
@@ -115,7 +117,7 @@ Relaxation (RQ1) & bounds $N=1,2$ (LeetCode also $N=3$, Calcite $N=1,2,3$, BIRD 
   600\,s per pair and bound (1{,}200\,s at $N=3$); all minimal relaxations enumerated, at
   most 64 per pair (never reached); relaxations are over atoms, the realizable variant is in
   Section~\ref{sec:res-realizable}; a minimum relaxation is the smallest of them; every
-  witness validated; fresh-solver fallback at $N\le2$ (Section~\ref{sec:setup-retry}).\\
+  witness validated; fresh-solver fallback (Section~\ref{sec:setup-retry}).\\
 Strengthening (RQ1) & pairs not equivalent under $\Sigma$ at $N=2$; template pool $P_1$
   (Section~\ref{sec:candidates}, ``The implemented pool''); Algorithm~\ref{alg:strengthen} with bound doubling from $N=1$ to
   $N_{\max}=2$ and admissibility bound $M=2$; Algorithm~\ref{alg:enum} with at most 20
@@ -166,101 +168,103 @@ TPC-H pilot (RQ6) & Calcite's 119 \sql{CoreRules} rules, each alone (Hep planner
 \end{longtable}
 
 % =====================================================================
-\section{Fixes during the study and targeted re-runs}\label{sec:setup-reruns}
+\section{Corrections during the study and re-runs}\label{sec:setup-reruns}
 % =====================================================================
 
-The encoding defects of Table~\ref{tab:fixes} were found while the experiments ran. After
-each fix we did not re-run everything. Instead, the pairs whose encoding a fix can change
-were re-run in full (a syntactic test per fix, \fpath{revalidate\_relax.affected}), and for
-all other records the new guards were applied and every stored witness was validated again
-(\fpath{scripts/revalidate\_relax.py}); experiments downstream of relaxation
-(strengthening, E2, QED, bound recheck, relabels) were re-run for the targets whose
-relaxation record changed (\fpath{scripts/targeted.py}). The fixes only touch the constructs
-they test for, so elsewhere the SMT formulas, and hence the solver results, are unchanged.
-For LeetCode at $N=3$, whose first part had run before the fixes, the 2{,}546 old-code
-lines were re-run. All numbers in the paper and in Part~IV are after the last fix.
+The defects of Table~\ref{tab:fixes} were found while the experiments ran, and an answer computed
+before a correction may be wrong after it. After the last correction, we therefore froze the code and
+repeated all experiments of the paper with it. Two parts were not repeated from scratch:
+\begin{itemize}\itemsep0pt
+\item \emph{LeetCode at $N=3$.} We repeated the 320 pairs whose formulas or answers a later correction
+  could change, and the 2{,}127 pairs whose answer ``equivalent'' relied on an interrupted solver query
+  (Section~\ref{sec:setup-retry}). None of the 2{,}127 turned out to be non-equivalent; 233 now time out.
+\item \emph{LLM answers.} The model was not asked again; its stored answers were checked again with the
+  final version (Section~\ref{sec:res-llm-time}).
+\end{itemize}
+The machine is shared, so a timeout can depend on its load. Every pair of RQ1 that reached the time limit
+was therefore run a second time with the same limit, and so were the pairs that newly reached it at
+$N=3$; a pair counts as a timeout only if both runs time out.
+
+\paragraph{Final check.} With the final code and results, we ran the following tests.
+\begin{itemize}\itemsep0pt
+\item \emph{Defects.} Every VeriEQL case of Part~V (its 22 defects with their variants, and X17) gives a wrong answer on the original
+  tool, on its main branch and on its stable release, with a database as proof. \tool{} gives the
+  right answer or refuses the query (\fpath{scripts/audit\_defects.py}).
+\item \emph{Corrections.} 203 further pairs that exercise the corrections and guards agree with
+  PostgreSQL, MySQL and SQLite in 135{,}900 comparisons (\fpath{scripts/check\_every\_fix.py}), and the
+  order of text constants agrees in 87{,}360 (\fpath{scripts/collation\_check.py}).
+\item \emph{Constraints.} The formula of $\Sigma$, our checker for instances and the constraints that the
+  DBMS enforces accept the same random databases for all 2{,}182 pairs tested (\fpath{scripts/constraint\_check.py}).
+\item \emph{Names.} Renaming all tables and columns at random changes no answer of
+  4{,}380 sampled pairs; 17 more reach the time limit with the old or the new names
+  (\fpath{scripts/rename\_check.py}). No correction can therefore depend on a benchmark's names.
+\item \emph{Rows.} On 30 random databases per pair, the rows of the formula agree with those of the DBMS in
+  1{,}415{,}846 comparisons over 23{,}645 pairs and differ in 8, all for two LeetCode queries that MySQL evaluates wrongly (see below)
+  (\fpath{scripts/output\_check.py}).
+\item \emph{Answers.} We ran both queries of every pair that is reported as equivalent on up to 600 random
+  databases that satisfy the constraints of the answer (\fpath{scripts/random\_check.py}). There are
+  22{,}961 such answers, counting BIRD pairs that are equivalent without constraints once. The DBMS
+  rejects a query of 247 of them, mostly LeetCode queries with a non-grouped column (MySQL
+  errors 1055 and 1140). None of the other 22{,}714 is refuted by a database with at most two
+  rows per table. Databases with three to five rows separate 282 of them, 254 on LeetCode and 28 on BIRD, which a
+  guarantee for $N=2$ allows.
+\end{itemize}
+
+\paragraph{Errors of MySQL.} Four LeetCode problems contain queries that MySQL~8.0.33 evaluates wrongly
+on some databases. For the first three problems, PostgreSQL and SQLite return the rows of our formula on every database we tried.
+\begin{itemize}\itemsep0pt
+\item Problem 183 (line 487) selects the customers with \sql{ID NOT IN (SELECT CUSTOMERID FROM ORDERS GROUP
+  BY CUSTOMERID HAVING COUNT(CUSTOMERID)>0)}. The \sql{HAVING} clause removes the group of \sql{NULL}s, so the
+  subquery is empty if all \sql{CUSTOMERID}s are \sql{NULL}, and every customer qualifies. MySQL returns none.
+\item Problem 1083 (lines 6912 and 7154) combines \sql{IN} and \sql{NOT IN} on a common table expression with \sql{GROUP
+  BY}. MySQL returns an empty result, but the right one after \sql{SET optimizer\_switch='semijoin=off'}.
+\item Problem 585 (lines 2726 and 2796) uses \sql{(LAT,LON) NOT IN} with a subquery that returns the repeated
+  pairs. If two rows have the values $(0,3)$ and one row has $(0,1)$, the last row qualifies, since $(0,1)$ is not repeated.
+  MySQL drops it. This needs three rows, so the test with two rows per table does not show it.
+\item Ten pairs of problem 1264 use \sql{USER\_ID IN} with a subquery over a \sql{CASE} expression. On some databases, MySQL
+  returns rows for which no friend exists, and it may return another result when the same query is
+  repeated in a new session. On PostgreSQL and SQLite, the two queries of all ten pairs agree on all 5{,}421 databases.
+\end{itemize}
+Since the DBMS decides whether a witness is confirmed, we also executed the 5{,}862 LeetCode
+witnesses of non-equivalence at $N=2$ on PostgreSQL and SQLite. MySQL
+confirms 5{,}708 of them. At least one of the other two confirms 5{,}354 of these (94\%), and
+neither can execute both queries for 326. In the remaining 28, a query has another meaning
+in the other dialect: PostgreSQL and SQLite truncate the division of integers (problems 1211 and 1251), and
+SQLite reads \sql{CAST('2019-01-01' AS DATE)} as the number 2019 (problem 1084). No confirmed witness thus
+depends on an error of MySQL. For the changed labels of RQ4 at $N=2$, a second DBMS confirms 2{,}404 of the
+2{,}540 witnesses that MySQL confirms (95\%), and 46 of the 75 that are inconclusive on MySQL.
 
 % =====================================================================
-\section{The fresh-solver fallback and its re-runs}\label{sec:setup-retry}
+\section{The fresh-solver fallback}\label{sec:setup-retry}
 % =====================================================================
 
 \paragraph{Why.} Each method keeps one incremental Z3 solver per bound and asks queries with
-selector assumptions. In a first run without a fallback (\emph{the plain-solver run}) a few queries stalled on this solver although a
-fresh solver with the same assertions answered them at once: on LeetCode pair 20630, the
+selector assumptions. A few queries stall on this solver although a
+fresh solver with the same assertions answers them at once: on LeetCode pair 20630, the
 query $\{\UQ,\NN\}$ is unsatisfiable in 0.24\,s on a fresh solver and ran for more than 30\,s
-(300\,s in RQ2) on Algorithm~\ref{alg:relax}'s solver after its earlier queries. The stalls
+on Algorithm~\ref{alg:relax}'s solver after its earlier queries. The stalls
 are deterministic for a given pair and method, and soundness is unaffected (an unknown result
-raises a timeout and is never read as unsatisfiable), but they produced timeouts on pairs that
+raises a timeout and is never read as unsatisfiable), but they cause timeouts on pairs that
 the other methods solve in under 2\,s.
 
 \paragraph{What.} With \fpath{FlipChecker(fresh\_retry\_ms=10000)} (\fpath{--fresh-retry 10}
 in the run scripts), a query that is still running on the shared solver after 10\,s is tried
 on a fresh solver with the same assertions for at most 10\,s; if that also does not answer,
-the shared solver resumes the query for the rest of the time limit. Each record counts the
+a second fresh solver runs the query for the rest of the time limit. An interrupted solver is never
+used again: later queries go to a new solver with the same assertions. Each record counts the
 interrupted queries (\fpath{fresh\_retries}) and those the fresh solver answered
-(\fpath{fresh\_hits}). We tried two other variants on 15 pairs (7 slow LeetCode pairs and 8
-stalled BIRD pairs): restarting on a fresh solver with the whole remaining budget, which
-loses the shared solver's progress on slow but healthy queries (Algorithm~2 timed out on 5
-of 7 pairs that finish in 30--219\,s without it), and a 2\,s cap on the fresh attempt, which
-is too short for some stalls (7 timeouts against 1 for the chosen setting).
+(\fpath{fresh\_hits}). The fallback is used in every experiment except the synthetic families of
+RQ2, which use the plain solver. It matters mostly for strengthening on BIRD, where it answered
+a stalled query for 514 / 580 pairs. A slow query that was not stalled loses its first 20\,s and what the
+shared solver had learned.
 
-\paragraph{Cost and variance.} Resuming an interrupted query restarts its search, so a slow
-query that was not stalled loses 20--50\,s. Run alone, the regressions of the re-runs behave
-as expected: SpotIt+ pairs 1116 and 1118 are relaxed in 21\,s without the fallback and in
-75\,s and 116\,s with it; LeetCode pairs 14365, 14418, 14423 and 14522 are non-equivalent in
-20--120\,s without it and in 59--303\,s with it. Times near a limit also vary between runs on
-the shared machine: on LeetCode pair 14090, run alone, the plain checker timed out at 600\,s
-and the fallback finished in 516\,s, while in the full runs it was the other way round.
-On three LeetCode pairs of one problem (lines 14126--14128), the only separating instance at
-$N=2$ comes from a query that the fallback resumed (the plain solver times out even at
-1{,}500\,s), and it violates declared constraints ($\UQ$, $\NN$, the \sql{CHECK} and an
-inclusion); validation rejects the three witnesses (status \texttt{violates}). \emph{Cause:}
-Z3~4.12.1 returned \textsf{sat} with a model that falsifies its own assertions (the query
-difference and the selector implications of active constraints). It needs the whole fallback
-sequence: re-run on line 14128 with the query interrupted on the shared solver, then on a fresh
-solver in the same context, and resumed, every run returned such a model (4 of 4); interrupting
-only the shared solver or only the fresh one gave a timeout at 600\,s instead. The released
-checker therefore evaluates every model of a fresh or resumed query against all assertions and
-assumptions and turns an invalid one into a timeout (\fpath{FlipChecker.\_valid}; validation
-rejects no other witness in any result file); with it the three pairs time out at
-$N=2$. Their label is right: each has a witness at $N=1$ that satisfies $\Sigma$ and is
-confirmed on MySQL, and an instance with at most one row per relation is also one with at most
-two. They stay labelled not equivalent, none of them is strengthened, so no answer depends on
-them, and the RQ2 baselines find separating instances for them that satisfy $\Sigma$. Since a
-resumed query returned an invalid model, we checked the other direction too: on every pair and
-method solved with and without the fallback the verdicts agree, so we found no wrong
-unsatisfiability result. Four workers of the RQ1 strengthening re-run died without a result (BIRD lines 2846, 8634,
-3906 and 9756); run alone, 2846 finishes in 122\,s with normal memory use. They count as
-unsolved. The RQ1 strengthening records described here were later replaced by the
-DBMS-validated rerun of all pairs (Section~\ref{sec:res-loopval}).
+\paragraph{Why interrupted solvers are not reused.} After an interruption, Z3~4.12.1 can return
+\textsf{sat} with a model that falsifies its own assertions. We saw this in an earlier version, which
+continued on the interrupted solver, on three LeetCode pairs of one problem. As a second safeguard, the
+checker evaluates the models that a solver returns after an interruption against all assertions and
+assumptions and turns an invalid one into a timeout (\fpath{FlipChecker.\_model\_is\_valid}).
 
-\paragraph{Which runs.} The fallback is used in RQ1 at $N\le2$ and in RQ2. The $N=3$ column
-of the relaxation table, the synthetic families of RQ2 and RQ3--RQ8 use the plain solver and
-the answers of that run, so their timeouts are upper bounds; the exceptions are the
-strengthening answers in RQ3 (\textsf{eq\_str}) and RQ7, and the tie-break of
-Section~\ref{sec:res-prefer-confirmed}, which use the DBMS-validated RQ1 run
-(Section~\ref{sec:res-loopval}). Only pairs whose result the
-fallback can change were re-run: every RQ1 relaxation pair that timed out or took more than
-10\,s (LeetCode 96 at $N=1$ and 892 at $N=2$, BIRD 99 and 144, Calcite 1), every RQ1
-strengthening pair that timed out (232, 250, 259) or took more than 10\,s (560, 1{,}202,
-1{,}286), and every RQ2 pair on which some method took more than 10\,s (relaxation 368, 168,
-644; strengthening 858, 1{,}158, 1{,}166).
-
-\paragraph{Minimum relaxation in RQ1.} The 140 LeetCode relaxation timeouts at $N=2$ of the
-plain-solver run were all in a final MaxSMT call that computed a minimum relaxation after the
-enumeration (about 1\,s) had finished. That call is redundant, since the enumeration is
-complete for every relaxed pair and a minimum relaxation is a smallest minimal one (on all
-3{,}983 relaxed pairs of that run the two agree in size), so RQ1 now takes the
-smallest enumerated relaxation and calls MaxSMT only if the enumeration hits its limit of 64
-(never). The MaxSMT call is also erratic: on three of these pairs, rerun alone, it times out
-deterministically on a fresh optimizer, but finishes in 1--4\,s once the main solver's time
-limit has been set again before its queries, which the fallback does. MaxSMT remains a
-baseline in RQ2, where it runs alone.
-
-\paragraph{Merging.} A re-run record replaces the original one whatever its outcome (see
-\fpath{scripts/merge\_reruns.py}), regressions included. Pairs whose $N=2$ relaxation status
-changed enter or leave the RQ1 strengthening set and the RQ2 sets; the pairs that entered were
-run with the same settings (LeetCode: 84 newly relaxed, 17 newly non-equivalent; BIRD: 3 and
-3 newly relaxed). On every pair and method solved in both runs, the verdicts and answers
-agree (Section~\ref{sec:res-noretry}). The load average was logged every five minutes during
-the re-runs (35--145 on 64 cores).
+\paragraph{Minimum relaxation in RQ1.} The enumeration of minimal relaxations is
+complete for every relaxed pair, and a minimum relaxation is a smallest minimal one. RQ1 therefore takes the
+smallest enumerated relaxation and would call MaxSMT only if the enumeration hit its limit of 64
+(never). The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.

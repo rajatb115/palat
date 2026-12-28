@@ -177,6 +177,8 @@ def main():
     ap.add_argument('--only-file', default=None, help='same as --only @FILE')
     runner.add_arguments(ap, workers=32, timeout=None)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
 
     pairs = [json.loads(line) for line in open(args.bench)]
     want = 'neq_under_sigma' if args.mode == 'strengthen' else 'relaxed'

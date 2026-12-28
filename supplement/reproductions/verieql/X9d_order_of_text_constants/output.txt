@@ -1,0 +1,26 @@
+=== X9d: two text constants are ordered by their hash values, which change from run to run
+Q1: SELECT E.ID FROM E, F WHERE E.N = 'APPLE' AND F.N = 'PEAR' AND E.N < F.N
+Q2: SELECT E.ID FROM E, F WHERE 1 = 0
+upstream VeriEQL (bound 1, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, N VARCHAR(10));
+  CREATE TABLE F (ID INT, N VARCHAR(10));
+  INSERT INTO E VALUES (1, 'APPLE');
+  INSERT INTO F VALUES (1, 'PEAR');
+PostgreSQL 17.3: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, N VARCHAR(10));
+  CREATE TABLE F (ID INT, N VARCHAR(10));
+  INSERT INTO E VALUES (1, 'APPLE');
+  INSERT INTO F VALUES (1, 'PEAR');
+MySQL 8.0.33: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, N VARCHAR(10));
+  CREATE TABLE F (ID INT, N VARCHAR(10));
+  INSERT INTO E VALUES (1, 'APPLE');
+  INSERT INTO F VALUES (1, 'PEAR');
+SQLite 3.53.4: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: environment.py (_declare_value) fixes a text constant to Python's hash of it. The order of two constants is therefore random, and differs between runs unless PYTHONHASHSEED is set (1 gives the wrong order here). It affects <, MIN, MAX and ORDER BY on text columns; X9a is the same cause with a constant in the comparison.
+
+summary: {'X9d': True}

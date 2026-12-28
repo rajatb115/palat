@@ -117,4 +117,160 @@ CASES = {
         why="`ORDER BY S` sorts by the output column S = ABS(X), which is what `ORDER BY ABS(X)` "
             "sorts by. Also with `ORDER BY 1`, other expressions (X + 1, 0 - X), DESC, a second "
             "key, and SELECT DISTINCT ... LIMIT; not with GROUP BY or DISTINCT without LIMIT."),
+    'X12': dict(
+        title='a constant select item makes any query with an outer join "equivalent" to any other',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='wrong_equ', dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT A.ID FROM E AS A LEFT JOIN (SELECT ID, 1 AS F FROM E) AS B ON A.ID = B.ID', q2='SELECT 7 AS ID FROM E',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 0), (2, 0)'],
+        why="The NULL flag of a constant column is the literal FALSE (encoder.py, _find_select_expressions), but the "
+            "NULL-extended row of the outer join sets it to TRUE. The premise is contradictory, so every pair is EQU. "
+            "Next to an aggregate, only the instances with an empty input are excluded: SELECT COUNT(*) AS C, 1 AS F "
+            "FROM E WHERE X = 1 is EQU to the same query with GROUP BY X."),
+    'X13': dict(
+        title='two columns with the same name on both sides of a join are one symbol',
+        schema={'E': {'ID': 'INT', 'D': 'DATE'}}, dialect='ALL', bound=2, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT A.ID FROM (SELECT ID, MIN(D) AS D FROM E GROUP BY ID) AS A LEFT JOIN E ON A.ID = E.ID AND A.D = E.D',
+        q2='SELECT 7 AS ID FROM E',
+        db=['CREATE TABLE E (ID INT, D DATE)', "INSERT INTO E VALUES (1, '2024-01-01'), (2, '2024-01-01')"],
+        why="MIN(D) AS D of the derived table and the base column D are the same Z3 function E__D of the joined row "
+            "(alias_check compares attribute objects, not symbols). The NULL-extended row would need D to be NULL and "
+            "MIN(D) at once, so the premise is contradictory on every full instance and the pair is EQU."),
+    'X14': dict(
+        title='a computed column cannot hold a non-integer value',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='wrong_equ', dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT ID FROM (SELECT ID, AVG(X) AS M FROM E GROUP BY ID) AS A WHERE M > 1 AND M < 2',
+        q2='SELECT ID FROM E WHERE 1 = 0',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 1), (1, 2)'],
+        why="Columns are functions into the integers (environment.py, VarSort), so AVG(X) = 1.5 contradicts the column's "
+            "sort and the instance is excluded. The same holds for X / 2 and for decimal constants."),
+    'X15': dict(
+        title='`x IS NOT TRUE` is inverted for a number',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=1, kind='wrong_equ', dbms=['mysql', 'sqlite'], ordered=False,
+        q1='SELECT ID FROM E WHERE X IS NOT TRUE AND X IS NOT NULL', q2='SELECT ID FROM E WHERE X <> 0',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 0)'],
+        why="visitor.py (FIsNotTruePredicate) replaces the value by x = 0 and then negates it, so the predicate holds "
+            "for the non-zero numbers."),
+    'X16': dict(
+        title='a scalar subquery without a row excludes the instance',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}, 'F': {'Y': 'INT'}}, dialect='ALL', bound=2, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False, constraints=[{'primary': [{'value': 'F__Y'}]}],
+        q1='SELECT ID FROM E WHERE X >= (SELECT Y FROM F WHERE Y = 5)', q2='SELECT ID FROM E WHERE X >= 5',
+        db=['CREATE TABLE E (ID INT, X INT)', 'CREATE TABLE F (Y INT PRIMARY KEY)', 'INSERT INTO E VALUES (1, 6)'],
+        why="A scalar subquery without a row is NULL. visitor.py (_table_to_value) instead adds the constraint that it "
+            "has exactly one row, so every database with an empty F, or without the row Y = 5, is excluded. "
+            "(Y is the primary key, so the subquery never returns two rows.)"),
+    'X17': dict(
+        title='dates before 1970-01-01 are excluded without a message',
+        schema={'E': {'ID': 'INT', 'D': 'DATE'}}, dialect='ALL', bound=2, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1="SELECT ID FROM E WHERE D < '1970-01-01'", q2='SELECT ID FROM E WHERE 1 = 0',
+        db=['CREATE TABLE E (ID INT, D DATE)', "INSERT INTO E VALUES (1, '1959-03-01')"],
+        why="constants.py sets DATE_LOWER_BOUND to day 1 = 1970-01-01, and environment.py requires every date to be at "
+            "least that. This is a limit of the value domain rather than a slip, but neither the README nor the VeriEQL "
+            "paper mentions it, and the queries may name an earlier date."),
+    'X18': dict(
+        title='GROUP BY the alias of an expression groups by an unconstrained value',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='spurious_neq',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT X + 1 AS K, COUNT(*) AS C FROM E GROUP BY K', q2='SELECT X + 1 AS K, COUNT(*) AS C FROM E GROUP BY X + 1',
+        why="encoder.py (_replace_clause) resolves the alias K to the output column, which has no value on the input rows. "
+            "The same problem for ORDER BY was issue 3, fixed in 7017a8c; GROUP BY was not changed. A plain column with "
+            "an alias (X AS K ... GROUP BY K) is handled correctly."),
+    'X19': dict(
+        title='MOD of a negative number has the wrong sign',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=1, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT ID FROM E WHERE MOD(X, 2) = 1', q2='SELECT ID FROM E WHERE MOD(X, 2) <> 0',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, -3)'],
+        why="visitor.py (FModPredicate) uses Z3's integer remainder, which is never negative: -3 % 2 is 1 there and -1 in "
+            "SQL. MOD(x, 0) is also wrong: it is NULL in MySQL and SQLite and some integer in the encoding."),
+    'X20': dict(
+        title='a constant select item hides the column of the same name inside HAVING',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT ID, 1 AS X FROM E GROUP BY ID HAVING COUNT(DISTINCT X) = 2', q2='SELECT ID, 1 AS X FROM E WHERE 1 = 0',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 0), (1, 5)'],
+        why="SQL aggregates the input column. encoder.py looks up the name in the SELECT list first, for COUNT and for "
+            "expressions inside an aggregate, also when it is written E.X."),
+    'X21': dict(
+        title='GROUP BY a CASE or IFNULL reads a constant branch as a column position',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='spurious_neq',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT CASE WHEN X > 1 THEN 1 ELSE 0 END AS K FROM E GROUP BY CASE WHEN X > 1 THEN 1 ELSE 0 END',
+        q2='SELECT DISTINCT CASE WHEN X > 1 THEN 1 ELSE 0 END AS K FROM E',
+        why="encoder.py (_linear_case_groupby) splits the rows by branch and replaces a constant branch k by the k-th SELECT "
+            "item, as in GROUP BY 1 (0 gives the last item, a large constant an error). The key is then unconstrained."),
+    'X9d': dict(
+        title='two text constants are ordered by their hash values, which change from run to run',
+        schema={'E': {'ID': 'INT', 'N': 'VARCHAR(10)'}, 'F': {'ID': 'INT', 'N': 'VARCHAR(10)'}}, dialect='ALL', bound=1, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False, seed='1',
+        q1="SELECT E.ID FROM E, F WHERE E.N = 'APPLE' AND F.N = 'PEAR' AND E.N < F.N", q2='SELECT E.ID FROM E, F WHERE 1 = 0',
+        db=['CREATE TABLE E (ID INT, N VARCHAR(10))', 'CREATE TABLE F (ID INT, N VARCHAR(10))',
+            "INSERT INTO E VALUES (1, 'APPLE')", "INSERT INTO F VALUES (1, 'PEAR')"],
+        why="environment.py (_declare_value) fixes a text constant to Python's hash of it. The order of two constants is "
+            "therefore random, and differs between runs unless PYTHONHASHSEED is set (1 gives the wrong order here). It "
+            "affects <, MIN, MAX and ORDER BY on text columns; X9a is the same cause with a constant in the comparison."),
+    'X22': dict(
+        title='SELECT DISTINCT ... LIMIT k takes k rows before it removes duplicates',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=3, kind='wrong_equ',
+        dbms=['postgres', 'mysql', 'sqlite'], ordered=False,
+        q1='SELECT DISTINCT X FROM E ORDER BY X LIMIT 2', q2='SELECT DISTINCT X FROM (SELECT X FROM E ORDER BY X LIMIT 2) AS T',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 0), (2, 0), (3, 5)'],
+        why="SQL removes duplicates first, so Q1 returns 0 and 5. VeriEQL limits the ordered input rows and then applies "
+            "DISTINCT, which is Q2. With LIMIT 1 both give the same row. As for X6, VeriEQL's paper excludes LIMIT."),
+    'X23': dict(
+        title='LIMIT offset, count skips the offset twice',
+        schema={'E': {'ID': 'INT', 'X': 'INT'}}, dialect='ALL', bound=2, kind='wrong_equ',
+        dbms=['mysql', 'sqlite'], ordered=False,
+        q1='SELECT X FROM E ORDER BY X LIMIT 1, 1', q2='SELECT X FROM E WHERE 1 = 0',
+        db=['CREATE TABLE E (ID INT, X INT)', 'INSERT INTO E VALUES (1, 0), (2, 5)'],
+        why="encoder.py applies the limit after sorting (parse_orderby_clause) and again at the end of the block "
+            "(parse_slice_clause). The second step skips the offset once more, so LIMIT 1, 1 never returns a row. "
+            "LIMIT 1 OFFSET 1 is encoded correctly; OFFSET 1 without LIMIT has the same problem. As for X6, VeriEQL's "
+            "paper excludes LIMIT."),
 }
+
+
+# Corner cases from hand-written tests (scripts/edge_cases.py); not among the 23 defects counted in the paper.
+_E = {'E': {'ID': 'INT', 'X': 'INT', 'N': 'VARCHAR', 'P': 'NUMERIC'}, 'F': {'ID': 'INT'}, 'G': {'ID': 'INT'}}
+_ONE = "(1, 1, 'a', 1)"
+
+
+def _corner(title, q1, q2, kind, dbms, why, rows=_ONE):
+    return dict(title=title, schema=_E, dialect='ALL', bound=2, kind=kind, dbms=dbms, ordered=False, q1=q1, q2=q2, why=why,
+                db=['CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2))', 'CREATE TABLE F (ID INT)',
+                    'CREATE TABLE G (ID INT)', 'INSERT INTO E VALUES ' + rows])
+
+
+CASES['C1'] = _corner(
+    'NULLIF(a, b) can be NULL when b is NULL', 'SELECT NULLIF(X, ID) AS R FROM E',
+    'SELECT CASE WHEN X = ID THEN NULL ELSE X END AS R FROM E', 'spurious_neq', ['postgres', 'mysql', 'sqlite'],
+    "visitors/visitor.py (FNullIfPredicate) compares the two values without looking at the NULL flag of the second "
+    "argument, whose value is arbitrary when it is NULL.")
+CASES['C2'] = _corner(
+    'INTERSECT does not bind tighter than UNION', 'SELECT ID FROM E UNION SELECT ID FROM F INTERSECT SELECT ID FROM G',
+    'SELECT ID FROM G INTERSECT (SELECT ID FROM E UNION SELECT ID FROM F)', 'wrong_equ', ['postgres', 'mysql'],
+    "The parser (mo_sql_parsing) returns (E UNION F) INTERSECT G. The SQL standard, PostgreSQL and MySQL evaluate "
+    "INTERSECT first; SQLite evaluates from left to right, so there the answer is right.")
+CASES['C3'] = _corner(
+    'text constants that differ only in letter case are one value', "SELECT ID FROM E WHERE N = 'a'",
+    "SELECT ID FROM E WHERE N = 'A'", 'wrong_equ', ['postgres', 'sqlite'],
+    "environment.py (analyze) turns the whole query into upper case, including its text constants, if generate_code "
+    "is on, as in VeriEQL's own command-line programs. With MySQL's default collation the answer is right.")
+CASES['C4'] = _corner(
+    'text constants that the collation treats as equal are different values', "SELECT ID FROM E WHERE N = '\u00e9' AND N = 'e'",
+    'SELECT ID FROM E WHERE 1 = 0', 'wrong_equ', ['mysql'],
+    "A text constant is the hash of its characters, so e and e-acute are different values. MySQL's default collation "
+    "(utf8mb4_0900_ai_ci) ignores accents and letter case.", "(1, 1, 'e', 1)")
+CASES['C5'] = _corner(
+    'ROUND inside a query is ignored', 'SELECT DISTINCT ROUND(P, 0) AS R FROM E',
+    'SELECT ROUND(P, 0) AS R FROM E GROUP BY P', 'wrong_equ', ['postgres', 'mysql', 'sqlite'],
+    "encoder.py attaches ROUND to the expression as a label, and environment.py (compare) only compares the labels of the "
+    "two outputs. DISTINCT, comparisons and functions such as IFNULL therefore see the value before rounding.",
+    "(1, 1, 'a', 0.6), (2, 2, 'a', 1)")
+CASES['C6'] = _corner(
+    'CAST to DECIMAL(p, s) ignores p', 'SELECT CAST(X AS DECIMAL(4, 2)) AS R FROM E', 'SELECT ROUND(X, 2) AS R FROM E',
+    'wrong_equ', ['mysql'],
+    "encoder.py encodes the cast as ROUND(x, s). MySQL limits the value to the largest DECIMAL(p, s), here 99.99, with a "
+    "warning; PostgreSQL raises an error.", "(1, 100, 'a', 1)")

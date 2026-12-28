@@ -211,6 +211,32 @@ class Check:
 Atom = Union[NotNull, Unique, Inclusion, Check]
 
 
+def pred_columns(pred):
+    """Names of the columns a CHECK predicate reads."""
+    if isinstance(pred, Col):
+        return {pred.name}
+    if isinstance(pred, Cmp):
+        return pred_columns(pred.left) | pred_columns(pred.right)
+    if isinstance(pred, BoolOp):
+        return set().union(*map(pred_columns, pred.args))
+    if isinstance(pred, Neg):
+        return pred_columns(pred.arg)
+    if isinstance(pred, (InList, Between)):
+        return {pred.col.name}
+    return set()
+
+
+def atom_columns(atom):
+    """{(table, column)} an atom constrains."""
+    if isinstance(atom, NotNull):
+        return {(atom.table, atom.column)}
+    if isinstance(atom, Unique):
+        return {(atom.table, c) for c in atom.columns}
+    if isinstance(atom, Inclusion):
+        return {(atom.table, c) for c in atom.columns} | {(atom.ref_table, c) for c in atom.ref_columns}
+    return {(atom.table, c) for c in pred_columns(atom.pred)}
+
+
 def is_uniqueness_on(atom, table, columns):
     return isinstance(atom, Unique) and atom.table == table and tuple(atom.columns) == tuple(columns)
 

@@ -1,0 +1,20 @@
+=== X17: dates before 1970-01-01 are excluded without a message
+Q1: SELECT ID FROM E WHERE D < '1970-01-01'
+Q2: SELECT ID FROM E WHERE 1 = 0
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, D DATE);
+  INSERT INTO E VALUES (1, '1959-03-01');
+PostgreSQL 17.3: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, D DATE);
+  INSERT INTO E VALUES (1, '1959-03-01');
+MySQL 8.0.33: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, D DATE);
+  INSERT INTO E VALUES (1, '1959-03-01');
+SQLite 3.53.4: Q1 -> [(1,)]; Q2 -> []; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: constants.py sets DATE_LOWER_BOUND to day 1 = 1970-01-01, and environment.py requires every date to be at least that. This is a limit of the value domain rather than a slip, but neither the README nor the VeriEQL paper mentions it, and the queries may name an earlier date.
+
+summary: {'X17': True}

@@ -16,12 +16,16 @@ from __future__ import annotations
 
 import contextlib
 import io
+import os
 
-from z3 import Solver, unknown, unsat
+from z3 import unknown, unsat
 
 from . import atoms as A
 from ._verieql import DIALECT, And, Environment, Not, Z3_CONTEXT
+from .checker import Solver, create_tables
 from .encoding import ConstraintEncoder
+from .rewrite import is_decimal
+from .textorder import order_literals
 
 
 class ImplicationChecker:
@@ -30,17 +34,17 @@ class ImplicationChecker:
             self.env = env = Environment(generate_code=False, timer=False, show_counterexample=False,
                                          dialect=DIALECT.ALL)
             tables = {t.upper(): {c.upper(): ty for c, ty in cols.items()} for t, cols in schema.items()}
-            for table, cols in tables.items():
-                env.create_database(attributes=cols, bound_size=bound, name=table)
+            create_tables(env, tables, {(t, c) for t, cs in tables.items() for c, ty in cs.items() if is_decimal(ty)}, bound)
             base = {env.DELETED_FUNCTION(t.SORT).get_id()
                     for table in env.base_databases.values() for t in table.tuples}
             env.DBMS_facts[:] = [f for f in env.DBMS_facts  # allow absent rows (at most N)
                                  if not (f.decl().name() == 'not' and f.arg(0).get_id() in base)]
             enc = ConstraintEncoder(env)
             self.encoded = {a: enc.encode(a) for a in atoms}
+        order_literals(env, dbms=os.environ.get('FLIP_DBMS'))
         self.solver = Solver(ctx=Z3_CONTEXT)
-        if timeout_ms:
-            self.solver.set('timeout', timeout_ms)
+        self.timeout_ms = timeout_ms or 4294967295
+        self.solver.set('timeout', self.timeout_ms)
         self.solver.add(*env.DBMS_facts)
         self.calls = 0
 
@@ -49,6 +53,7 @@ class ImplicationChecker:
         conclusion = [self.encoded[c] for c in conclusion]
         if not conclusion:
             return True
+        res = None
         self.solver.push()
         try:
             for a in premise:
@@ -57,6 +62,11 @@ class ImplicationChecker:
             res = self.solver.check()
         finally:
             self.solver.pop()
+            if res == unknown:  # Z3 can answer wrongly after an interrupted check (FlipChecker._usable)
+                new = Solver(ctx=Z3_CONTEXT)
+                new.set('timeout', self.timeout_ms)
+                new.add(*self.solver.given)
+                self.solver = new
         self.calls += 1
         return None if res == unknown else res == unsat
 

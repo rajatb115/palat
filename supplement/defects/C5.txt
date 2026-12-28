@@ -1,0 +1,26 @@
+=== C5: ROUND inside a query is ignored
+Q1: SELECT DISTINCT ROUND(P, 0) AS R FROM E
+Q2: SELECT ROUND(P, 0) AS R FROM E GROUP BY P
+upstream VeriEQL (bound 2, dialect ALL): EQU
+database (postgres):
+  CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2));
+  CREATE TABLE F (ID INT);
+  CREATE TABLE G (ID INT);
+  INSERT INTO E VALUES (1, 1, 'a', 0.6), (2, 2, 'a', 1);
+PostgreSQL 17.3: Q1 -> [(Decimal('1'),)]; Q2 -> [(Decimal('1'),), (Decimal('1'),)]; DIFFERENT
+database (mysql):
+  CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2));
+  CREATE TABLE F (ID INT);
+  CREATE TABLE G (ID INT);
+  INSERT INTO E VALUES (1, 1, 'a', 0.6), (2, 2, 'a', 1);
+MySQL 8.0.33: Q1 -> [(Decimal('1'),)]; Q2 -> [(Decimal('1'),), (Decimal('1'),)]; DIFFERENT
+database (sqlite):
+  CREATE TABLE E (ID INT, X INT, N VARCHAR(20), P DECIMAL(10, 2));
+  CREATE TABLE F (ID INT);
+  CREATE TABLE G (ID INT);
+  INSERT INTO E VALUES (1, 1, 'a', 0.6), (2, 2, 'a', 1);
+SQLite 3.53.4: Q1 -> [(1.0,)]; Q2 -> [(1.0,), (1.0,)]; DIFFERENT
+=> VeriEQL's EQU is wrong (the database separates the queries)
+why: encoder.py attaches ROUND to the expression as a label, and environment.py (compare) only compares the labels of the two outputs. DISTINCT, comparisons and functions such as IFNULL therefore see the value before rounding.
+
+summary: {'C5': True}

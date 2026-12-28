@@ -82,7 +82,7 @@ run the loop without this check.
 \section{Corrections to the query encoding}\label{sec:impl-fixes}
 % =====================================================================
 
-Validating every witness exposed defects in the query encoding we inherit from VeriEQL.
+Testing the encoding on DBMSs (Part~V) exposed defects in the query encoding we inherit from VeriEQL.
 Table~\ref{tab:fixes} lists how \tool{} handles each; reproductions against the
 unmodified upstream tools are in Part~V and in \fpath{supplement/reproductions/} of the artifact.
 ``Fixed'' means a corrected encoding or a result-preserving rewrite
@@ -113,8 +113,21 @@ X6 & grouped query with \sql{LIMIT} returns the empty-aggregate row & fixed (\fp
 X7 & \sql{EXCEPT} as \sql{DISTINCT(L EXCEPT ALL R)} & fixed (\fpath{\_patches.py})\\
 X8 & aggregate without \sql{GROUP BY} applies \sql{ORDER BY}/\sql{LIMIT} to its input & fixed (rewrite 1 of Lemma~\ref{lem:rewrites}); with \sql{OFFSET} guarded\\
 X9a--c & string order not lexicographic; numeric-looking strings parsed as numbers; datetimes truncated to days & guarded\\
+X9d & two text constants ordered by hash values & fixed: constants get numbers in the order of the target DBMS's collation (\fpath{textorder.py})\\
 X10 & \sql{ORDER BY} an aggregate expression misorders groups of different sizes & fixed (rewrite 2); aggregate key not selected: guarded\\
 X11 & \sql{ORDER BY} the alias or position of a computed item orders by another value & fixed (rewrite 3)\\
+X12 & constant select item with an outer join or an aggregate & fixed: the column has its own \sql{NULL} flag and value\\
+X13 & same-named columns on both sides of a join are one symbol & fixed: the right column is renamed\\
+X14 & computed columns cannot hold a non-integer value & fixed: they are real-valued where a query can compute a non-integer\\
+X15 & \sql{x IS NOT TRUE} inverted for a number & fixed, with \sql{IS FALSE}\\
+X16 & scalar subquery without a row excludes the database & fixed: its value is \sql{NULL}; guarded if it may return several rows\\
+X17 & (limitation) dates before 1970 excluded & lower bound moved to 1000-01-01, MySQL's\\
+X18 & \sql{GROUP BY} the alias of an expression & fixed: groups by the expression\\
+X19 & \sql{MOD} of a negative number; \sql{MOD(x, 0)} & fixed\\
+X20 & constant select item hides a column inside \sql{HAVING} & fixed: the input column is aggregated\\
+X21 & \sql{GROUP BY} a \sql{CASE} reads a constant branch as a position & fixed: groups by the value of the \sql{CASE}\\
+X22 & \sql{SELECT DISTINCT} with \sql{LIMIT k} & fixed: \sql{DISTINCT} is evaluated in a derived table first; \sql{SELECT DISTINCT *} and keys that are not selected guarded\\
+X23 & \sql{LIMIT offset, count}, and \sql{OFFSET} without \sql{LIMIT}, skip the offset twice & fixed: rewritten to \sql{LIMIT count OFFSET offset}\\
 X5 & (SpotIt+'s fork, not used) correlated \sql{[NOT] EXISTS (SELECT 1 \dots)} & our own \sql{EXISTS} rewrite (rewrite 4)\\
 \bottomrule
 \end{longtable}
@@ -122,7 +135,7 @@ X5 & (SpotIt+'s fork, not used) correlated \sql{[NOT] EXISTS (SELECT 1 \dots)} &
 \paragraph{Effect on the results.} The fixes changed few verdicts but many witnesses. On
 LeetCode at $N=2$, six statuses changed and 249 relaxation witnesses became
 nondeterministic; X11 changed no status anywhere and replaced 21 spurious witnesses of
-one problem at $N=3$. After all fixes no witness in the relaxation result files is refuted; ten
+one problem at $N=3$. After all fixes no witness in the relaxation result files is refuted; the seven
 BIRD pairs whose strengthening loop meets a refuted instance are listed in
 Section~\ref{sec:res-loopval}.
 

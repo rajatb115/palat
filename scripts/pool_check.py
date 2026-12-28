@@ -40,6 +40,8 @@ def main():
     ap.add_argument('--bound', type=int, default=2)
     runner.add_arguments(ap, workers=20, timeout=600)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
     pairs = [json.loads(line) for line in open(args.bench)]
     lines = runner.parse_only(args.only)
 

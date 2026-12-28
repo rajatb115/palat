@@ -14,7 +14,7 @@ import json
 import re
 import sys
 
-CLAUSE_END = re.compile(r'\b(WHERE|GROUP|HAVING|ORDER|LIMIT|UNION|INTERSECT|EXCEPT|WINDOW)\b', re.I)
+CLAUSE_END = re.compile(r'\b(WHERE|GROUP\s+BY|HAVING|ORDER\s+BY|LIMIT|UNION|INTERSECT|EXCEPT|WINDOW)\b', re.I)
 
 
 def blocks(sql):
@@ -41,7 +41,7 @@ def from_counts(block, tables):
         m = CLAUSE_END.search(part)
         seg = part[:m.start()] if m else part
         c, prev_table, prev = collections.Counter(), False, ''
-        for t in re.findall(r'[A-Za-z_][A-Za-z_0-9]*(?!\s*\.)', seg):
+        for t in re.findall(r'(?<![\w.])[A-Za-z_]\w*\b(?!\s*\.)|,', seg):  # not ATOM in ATOM1.X or T.ATOM
             t = t.upper()
             # an alias (after AS, or right after a table) is not an occurrence
             is_occ = t in tables and prev != 'AS' and not prev_table
@@ -52,7 +52,7 @@ def from_counts(block, tables):
 
 
 def anywhere(sql, tables):
-    toks = re.findall(r'[A-Za-z_][A-Za-z_0-9]*(?!\s*\.)', re.sub(r"'(?:[^']|'')*'", "''", sql))
+    toks = re.findall(r'(?<![\w.])[A-Za-z_]\w*\b(?!\s*\.)', re.sub(r"'(?:[^']|'')*'", "''", sql))
     c = collections.Counter(t.upper() for t in toks if t.upper() in tables)
     return max(c.values(), default=0)
 

@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Figure for RQ2: cactus plots of the E2 runs on LeetCode and scaling on the E3 families.
+"""Figure for RQ2: undecided pairs by pool size, a cactus plot of the E2 relaxation runs, and
+scaling on the E3 families.
 
 Usage: python make_figures.py RESULTS_DIR OUT_DIR
 RESULTS_DIR holds the artifact's *.jsonl.gz files. Writes scaling.pdf (and scaling.png
@@ -125,10 +126,37 @@ def scaling(ax, rows, xkey, series, xlabel, title):
     end_labels(ax, ends, 1.12)
 
 
+def undecided(ax, rs, title):
+    """Share of the pairs that Algorithm 2 and B1 leave undecided, by the number of candidates."""
+    groups = [('\u2264 8', 0, 8), ('9\u201315', 9, 15), ('16\u201325', 16, 25), ('> 25', 26, 10 ** 9)]
+    decided = ('found', 'infeasible', 'pool_insufficient')
+    top = 0
+    for j, (key, m) in enumerate((('ours', 'alg2'), ('b1', 'b1_exhaustive'))):
+        lab, col, _, _ = METHODS[key]
+        for i, (_, lo, hi) in enumerate(groups):
+            g = [r for r in rs if lo <= r['n_pool'] <= hi]
+            share = 100 * sum((r.get(m) or {}).get('status') not in decided for r in g) / len(g)
+            top = max(top, share)
+            ax.bar(i + (j - 0.5) * 0.36, share, width=0.34, color=col, hatch='////' if j else None,
+                   edgecolor=SURFACE, linewidth=0.4)
+            if share >= 1:
+                ax.text(i + (j - 0.5) * 0.36, share + 0.5, f'{share:.0f}%', ha='center', va='bottom', fontsize=5.8, color=INK)
+            elif not j:  # both bars are close to zero: one label
+                ax.text(i, 0.5, '< 1%' if share else '0', ha='center', va='bottom', fontsize=5.8, color=INK)
+    ax.set_xticks(range(len(groups)))
+    ax.set_xticklabels([g[0] for g in groups])
+    print('pairs per group:', [sum(lo <= r['n_pool'] <= hi for r in rs) for _, lo, hi in groups])
+    ax.set_ylim(0, top * 1.12)
+    ax.set_xlabel('candidate constraints')
+    ax.set_ylabel('pairs undecided (%)')
+    ax.set_title(title, loc='left')
+    style(ax)
+    ax.grid(False, axis='x')
+
+
 fig, axes = plt.subplots(1, 4, figsize=(7.0, 1.95), constrained_layout=True)
-cactus(axes[0], load('leetcode_e2_strengthen'),
-       [('ours', 'alg2'), ('b1', 'b1_exhaustive'), ('b2', 'b2_greedy'), ('b5', 'b5_add_all')],
-       '(a) Strengthening, LeetCode')
+undecided(axes[0], [r for b in ('leetcode', 'bird_declared', 'bird_spotit') for r in load(f'{b}_e2_strengthen')],
+          '(a) Strengthening, all')
 cactus(axes[1], load('leetcode_e2_relax'),
        [('ours', 'alg1'), ('maxsmt', 'maxsmt'), ('enum', 'mcs_enum'), ('b1', 'b1_exhaustive')],
        '(b) Relaxation, LeetCode')
@@ -142,7 +170,8 @@ scaling(axes[3], cn, 'v', [('ours', 'alg1'), ('maxsmt', 'maxsmt'), ('enum', 'enu
 for ax in axes:
     ax.margins(x=0.02)
 for i, ax in enumerate(axes):
-    ax.set_xlim(right=ax.get_xlim()[1] * (2.0 if i < 2 else 1.75))
+    if i:
+        ax.set_xlim(right=ax.get_xlim()[1] * (2.0 if i < 2 else 1.75))
 handles = {}
 for ax in axes:
     for h, l in zip(*ax.get_legend_handles_labels()):

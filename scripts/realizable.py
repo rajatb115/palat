@@ -83,7 +83,12 @@ def at2(rows):
 
 
 # ---------------------------------------------------------------- strengthening reruns
-def rerun(pair, timeout_ms, retry_ms, dbms):
+def rerun(pair, *args):
+    from flipsql import runner
+    return runner.exact_round_if(lambda r: r['status'] == 'witness_refuted', lambda: rerun_pair(pair, *args), pair['pair'])
+
+
+def rerun_pair(pair, timeout_ms, retry_ms, dbms):
     from flipsql.candidates import template_pool
     from flipsql.convert import convert, restrict
     from flipsql.strengthen import WitnessRefuted, _Oracles, strengthen
@@ -199,6 +204,8 @@ def main():
     m = sub.add_parser('summarize')
     m.add_argument('results')
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
     if args.mode == 'strengthen':
         run_strengthen(args)
     elif args.mode == 'check':

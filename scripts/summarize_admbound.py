@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """The admissibility bound (supplement, Part IV): does a larger M change a strengthening answer?
 
-Reads the plain-solver run (results/noretry/{b}_strengthen.jsonl.gz, M = 2) and the reruns in
+Reads the strengthening run at M = 2 (results/noretry/ if there is one, else results/) and the reruns in
 results/admbound/:
   {b}_noadm_M3, {b}_noadm_M4   the pairs without an admissible answer, at M = 3 and M = 4
   {b}_noadm_poolcheck          the same pairs: does Sigma with the whole pool suffice?
@@ -32,7 +32,7 @@ def cost(r):
 
 def main(d):
     for b in ('leetcode', 'bird_declared', 'bird_spotit'):
-        base = load(d, f'noretry/{b}_strengthen')
+        base = load(d, f'noretry/{b}_strengthen' if os.path.exists(os.path.join(d, 'noretry')) else f'{b}_strengthen')
         noadm = {i for i, r in base.items() if r['status'] == 'no_admissible_answer'}
         print(f'# {b}: {len(noadm)} pairs without an admissible answer at M = 2')
         for m in (3, 4):

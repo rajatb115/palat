@@ -8,9 +8,9 @@ cd "$(dirname "$0")/.."
 PY=${PYTHON:-python}
 T=$(mktemp -d)
 for f in results/*.jsonl.gz; do gunzip -c "$f" > "$T/$(basename "${f%.gz}")"; done
-# RQ6 (E9) and RQ8 (E4) use the answers of the run without the fresh-solver fallback
-mkdir -p $T/noretry
-for f in results/noretry/*.jsonl.gz; do gunzip -c "$f" > "$T/noretry/$(basename "${f%.gz}")"; done
+# RQ6 (E9) and RQ8 (E4) start from the run without the fresh-solver fallback, if there is one
+B1=$T; [ -d results/noretry ] && B1=$T/noretry && mkdir -p $B1
+for f in results/noretry/*.jsonl.gz; do [ -f "$f" ] || continue; gunzip -c "$f" > "$T/noretry/$(basename "${f%.gz}")"; done
 O=results/summaries
 mkdir -p $O
 s() { echo "$*" >&2; "$@"; }
@@ -34,14 +34,14 @@ done
 s $PY -W ignore scripts/realizable.py summarize results > $O/realizable.txt
 s $PY -W ignore scripts/summarize_admbound.py results > $O/admbound.txt
 s $PY -W ignore scripts/run_e3.py --summarize $T/e3.jsonl > $O/e3.txt
-s $PY -W ignore scripts/run_e4.py --summarize $T/leetcode_e4.jsonl $T/noretry/leetcode_strengthen.jsonl > $O/leetcode_e4.txt
-s $PY -W ignore scripts/run_e4.py --summarize $T/bird_declared_e4.jsonl $T/noretry/bird_declared_strengthen.jsonl > $O/bird_declared_e4.txt
+s $PY -W ignore scripts/run_e4.py --summarize $T/leetcode_e4.jsonl $B1/leetcode_strengthen.jsonl > $O/leetcode_e4.txt
+s $PY -W ignore scripts/run_e4.py --summarize $T/bird_declared_e4.jsonl $B1/bird_declared_strengthen.jsonl > $O/bird_declared_e4.txt
 s $PY -W ignore scripts/summarize_relax.py $T/tpch_calcite_relax.jsonl > $O/tpch_relax.txt
 if [ -n "$VERIEQL_DIR" ] && [ -n "$BIRD_DIR" ]; then
   B=$VERIEQL_DIR/benchmarks
   for x in calcite:$B/calcite/calcite2 leetcode:$B/leetcode/leetcode \
            bird_declared:$BIRD_DIR/bird_declared bird_spotit:$BIRD_DIR/bird_spotit; do
-    s $PY -W ignore scripts/summarize_e9.py "${x#*:}.jsonlines" $T/noretry/${x%%:*}_relax.jsonl
+    s $PY -W ignore scripts/summarize_e9.py "${x#*:}.jsonlines" $B1/${x%%:*}_relax.jsonl
   done > $O/e9_all.txt
 fi
 for f in $T/*_llm.jsonl; do [ -f "$f" ] && s $PY -W ignore scripts/run_llm.py --summarize "$f" > $O/$(basename "${f%.jsonl}").txt; done

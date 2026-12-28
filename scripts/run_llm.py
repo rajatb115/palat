@@ -218,6 +218,8 @@ def main():
     ap.add_argument('--solver-timeout', type=int, default=120)
     runner.add_arguments(ap, workers=16, timeout=3600)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
     pairs = [json.loads(line) for line in open(args.bench)]
     recs = {r['line']: r for r in map(json.loads, open(args.strengthen))}
     only = runner.parse_only(args.only)

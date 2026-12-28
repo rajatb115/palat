@@ -1,12 +1,12 @@
-# results/bird_declared_e4.jsonl: 600 pairs not equivalent under Sigma
-  P1: Algorithm 2 statuses {'Infeasible': 243, 'Bounded': 316, 'timeout': 41}; pool size median 17; solver calls median 9
-  P4: Algorithm 2 statuses {'Infeasible': 166, 'timeout': 103, 'Bounded': 331}; pool size median 44; solver calls median 13
-  P2: Algorithm 2 statuses {'Infeasible': 77, 'Bounded': 243, 'limit': 180, 'timeout': 100}; pool size median 72; solver calls median 11
-  pairs with an answer: P1 316, P4 331 (of 600 run with P4); P4 only 39, P1 only 24
-  pair-level recall of P1 (P4 pairs with an answer that P1 also strengthens): 292 (88.2%)
-  same minimum size with P1 and P4: 276 (94.5%)
-  answer-level recall (P4 answers, up to the enumeration limit, using only P1 atoms): 1370 (25.4%)
-  pairs whose every P4 answer is in P1: 23 (6.9%); with some answer in P1: 288 (87.0%)
-  pairs where P4 gives a smaller minimum answer than P1: 16 (5.5%)
-  kinds in P4 answers outside P1: {'IND': 2876, 'CHK': 2082, 'NN': 1289, 'UQ': 1080, 'UQ=': 843}
-  P2 (counterexample-driven) on 600 pairs: answer for 243; P2 only (not P1) 15, not P4 13; P1 only 88
+# results/bird_declared_e4.jsonl: 579 pairs not equivalent under Sigma
+  P1: Algorithm 2 statuses {'Infeasible': 236, 'Bounded': 310, 'timeout': 32, 'witness_refuted': 1}; pool size median 16; solver calls median 9
+  P4: Algorithm 2 statuses {'Infeasible': 164, 'Bounded': 329, 'timeout': 86}; pool size median 45; solver calls median 15
+  P2: Algorithm 2 statuses {'timeout': 75, 'Infeasible': 76, 'Bounded': 236, 'limit': 192}; pool size median 77; solver calls median 11
+  pairs with an answer: P1 310, P4 329 (of 579 run with P4); P4 only 34, P1 only 15
+  pair-level recall of P1 (P4 pairs with an answer that P1 also strengthens): 295 (89.7%)
+  same minimum size with P1 and P4: 278 (94.2%)
+  answer-level recall (P4 answers, up to the enumeration limit, using only P1 atoms): 1406 (26.3%)
+  pairs whose every P4 answer is in P1: 24 (7.3%); with some answer in P1: 287 (87.2%)
+  pairs where P4 gives a smaller minimum answer than P1: 17 (5.8%)
+  kinds in P4 answers outside P1: {'IND': 2808, 'CHK': 2031, 'NN': 1359, 'UQ': 1071, 'UQ=': 864}
+  P2 (counterexample-driven) on 579 pairs: answer for 236; P2 only (not P1) 10, not P4 8; P1 only 84

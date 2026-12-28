@@ -8,10 +8,11 @@ import collections
 import gzip
 import json
 import os
+import re
 import statistics
 import sys
 
-R = sys.argv[1]
+R = os.path.abspath(sys.argv[1])
 OUT = sys.argv[2] if len(sys.argv) > 2 else 'part4_results.tex'
 
 
@@ -21,6 +22,11 @@ def load(name):
         return None
     with gzip.open(p, 'rt') as f:
         return [json.loads(line) for line in f if line.strip()]
+
+
+def base(name):
+    """The run that RQ3--RQ8 start from: results/noretry/ if there is one, else the only run."""
+    return load('noretry/' + name) or load(name) or []
 
 
 def n(x):
@@ -104,15 +110,42 @@ for st in ('invalid_after_relaxation', 'inconclusive', 'nondeterministic', 'refu
 w('\\bottomrule\\end{tabular}\\end{center}\n')
 
 # unsupported reasons
+def reason(error):
+    r = raw_reason(error)
+    return 'window function' if r in ('OVER', 'function or operator OVER') else r
+
+
+def raw_reason(error):
+    """The reason without the query's number, the exception type and names from the query."""
+    e = re.sub(r'\s+', ' ', re.sub(r'^encode( query \d)?: ', '', error)).strip()
+    kind, _, text = e.partition(': ')
+    if kind == 'parse' or 'ParserSyntaxError' in e:
+        return 'the parser rejects the query'
+    if kind == 'CorrelatedQueryError':
+        return 'correlated subquery'
+    if kind in ('UnknownColumnError', 'UnknownDatabaseError', 'AmbiguousColumnError', 'SyntaxError'):
+        return 'name resolution: ' + kind
+    if kind == 'verifier':
+        return 'verifier: ' + text.split(':')[0]
+    if kind == 'NotImplementedError':  # the message is the parsed expression, {'function': arguments}
+        f = re.match(r"\{'(\w+)'", text)
+        casts = ('real', 'float', 'double', 'decimal', 'numeric', 'int', 'integer', 'bigint', 'char', 'varchar', 'text', 'signed', 'unsigned')
+        return 'not implemented' if not f else ('CAST to ' if f.group(1) in casts else 'function or operator ') + f.group(1).upper()
+    if kind.endswith('Error'):
+        text = re.sub(r'^Not supported feature: ', '', text)
+        return (re.sub(r"'[^']*'|\{.*|\[.*", '...', text).strip(' .') or kind)[:90]
+    return e[:90]
+
+
 w('\\paragraph{Why pairs are unsupported.} The most frequent reasons, per benchmark (at the '
   'largest bound run for all pairs).\n')
 for label, f, b in [('Calcite', 'calcite_relax', 2), ('LeetCode', 'leetcode_relax', 2),
                     ('BIRD (both constraint sets)', 'bird_declared_relax', 2), ('TPC-H', 'tpch_calcite_relax', 2)]:
     rs = [r for r in (load(f) or []) if int(r.get('bound', b)) == b and r['status'] == 'unsupported_query']
-    c = collections.Counter(' '.join(str(r.get('error', '')).split(':')[:2])[:70] for r in rs)
+    c = collections.Counter(reason(str(r.get('error', ''))) for r in rs)
     w(f'\\noindent\\textbf{{{label}}} ({n(len(rs))} pairs):')
     w('\\begin{itemize}\\itemsep0pt\\scriptsize')
-    for k, v in c.most_common(6):
+    for k, v in c.most_common(8):
         w(f'\\item {n(v)}: {tt(k)}')
     w('\\end{itemize}')
 
@@ -145,7 +178,10 @@ w('\\midrule loop witnesses run on the DBMS & ' + ' & '.join(
     n(sum(loopval(SD[l], k) for k in ('confirmed', 'nondeterministic', 'inconclusive', 'validation_error', 'refuted', 'violates')))
     for l, _ in S) + '\\\\')
 for k, lab in (('confirmed', 'confirmed'), ('nondeterministic', 'nondeterministic (tie-dependent)'),
-               ('inconclusive', 'inconclusive (a query fails on the DBMS)')):
+               ('inconclusive', 'inconclusive (a query fails on the DBMS)'), ('refuted', 'refuted'), ('violates', 'violates a constraint'),
+               ('validation_error', 'validation error')):
+    if k in ('refuted', 'violates', 'validation_error') and not any(loopval(SD[l], k) for l, _ in S):
+        continue
     w(f'\\quad {lab} & ' + ' & '.join(n(loopval(SD[l], k)) for l, _ in S) + '\\\\')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
 w('\\noindent Kinds of Algorithm~2\'s answers (top six per benchmark):')
@@ -180,8 +216,10 @@ for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaus
 w('\\section{Scalability and ablations (RQ2, E3)}\\label{sec:res-e3}\n')
 w('Every instance of the synthetic families, per parameter setting and method: solved runs, '
   'median seconds and solver calls over solved runs, and mean ratio of the answer size to the '
-  'independently computed optimum. \\texttt{enum} stops after 500 minimal relaxations (reached by two of the '
-  'three instances at $v=14$ and one at $v=16$), and \\texttt{b1} stops at the first, minimum relaxation. '
+  'independently computed optimum. \\texttt{enum} stops after 500 minimal relaxations ('
+  + ('reached at ' + ', '.join(f'$v={v}$ by {k} of 3 instances' for v, k in sorted(collections.Counter(
+      r['params']['v'] for r in load('e3') or [] if r['method'] == 'enum' and r.get('n_mcs') == 500 and 'v' in r['params']).items())))
+  + '), and \\texttt{b1} stops at the first, minimum relaxation. '
   'These runs use the plain solver and no DBMS check.\n')
 E3 = load('e3') or []
 g = collections.defaultdict(list)
@@ -204,15 +242,17 @@ w('\\bottomrule\\end{longtable}\n')
 
 # ---------------------------------------------------------------- QED and bounds
 w('\\section{Strength of the guarantees (RQ3)}\\label{sec:res-guarantees}\n')
+stale = {r['line'] for r in load('calcite_relax') if int(r['bound']) == 2 and r['status'] == 'unsupported_query'} & \
+    {r['line'] for b in ('calcite_prover', 'calcite_bounds') for r in load(b) or []}
+left_out = '' if not stale else ' Calcite pair ' + ', '.join(map(str, sorted(stale))) + ' is left out: RQ1 rejects it as unsupported.'
 w('\\paragraph{Unbounded confirmation with QED.} Kinds: \\textsf{eq0} (equivalent without '
   'constraints), \\textsf{eq\\_sigma} (relaxed pairs under $\\Sigma$), \\textsf{eq\\_str} '
   '(Algorithm~2\'s answer added), and the calibration kinds \\textsf{neg\\_sigma} and '
-  '\\textsf{neg\\_mcs} (known non-equivalent cases, which must never be proved). Calcite pair 144 is '
-  'left out, as in the paper: RQ1 now rejects it as unsupported. ``Other\'\' is a QED crash or timeout.\n')
+  '\\textsf{neg\\_mcs} (known non-equivalent cases, which must never be proved).' + left_out + ' ``Other\'\' is a QED crash or timeout.\n')
 w('\\begin{center}\\scriptsize\\begin{tabular}{@{}llrrrrrr@{}}\\toprule Benchmark & Kind & Cases & Proved & Not proved & Parse error & Unsupported & Other\\\\\\midrule')
 for lab, b in [('Calcite', 'calcite_prover'), ('LeetCode', 'leetcode_prover'), ('BIRD decl.', 'bird_declared_prover'),
                ('BIRD SpotIt+', 'bird_spotit_prover')]:
-    rs = [r for r in (load(b) or []) if not (b == 'calcite_prover' and r.get('line') == 144)]
+    rs = [r for r in (load(b) or []) if not (b == 'calcite_prover' and r.get('line') in stale)]
     for i, kd in enumerate(('eq0', 'eq_sigma', 'eq_str', 'neg_sigma', 'neg_mcs')):
         xs = [r for r in rs if r.get('kind') == kd]
         res = collections.Counter(str(r.get('result', '')).split(':')[0] for r in xs)
@@ -223,25 +263,35 @@ for lab, b in [('Calcite', 'calcite_prover'), ('LeetCode', 'leetcode_prover'), (
           f'{n(len(xs) - main)}\\\\')
     w('\\midrule' if b != 'bird_spotit_prover' else '')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
-nc = {b: sum(sum(r['kind'] in ('neg_sigma', 'neg_mcs') for r in load(f'{b}_prover')) for b in bs)
-      for b, bs in (('LeetCode', ('leetcode',)), ('BIRD', ('bird_declared', 'bird_spotit')))}
-w('\\noindent Three \\texttt{neg\\_sigma} cases (one LeetCode pair and two BIRD pairs with the declared keys) had '
-  'witnesses that a later revalidation classified as nondeterministic; QED reports all three as unsupported '
-  '(\\sql{COUNT} over a possibly \\sql{NULL} column). They are the difference between the '
-  f'{n(nc["LeetCode"])} LeetCode and {n(nc["BIRD"])} BIRD calibration cases and the 10{{,}}577 and 8{{,}}406 '
-  'confirmed witnesses of RQ5.\n')
+for lab, bs in (('LeetCode', ('leetcode',)), ('BIRD', ('bird_declared', 'bird_spotit'))):
+    cal = [r for b in bs for r in load(f'{b}_prover') if r['kind'] in ('neg_sigma', 'neg_mcs')]
+    wit = sum(int(r['bound']) == 2 and r['status'] == 'neq_under_sigma' and r.get('validation') == 'confirmed' for b in bs for r in base(f'{b}_relax')) + \
+        sum(m.get('validation') == 'confirmed' for b in bs for r in base(f'{b}_relax') if int(r['bound']) == 2 for m in r.get('mcs', []))
+    w(f'\\noindent The {n(len(cal))} {lab} calibration cases are the {n(wit)} confirmed witnesses of RQ5 at $N=2$'
+      + ('.' if len(cal) == wit else f' and {n(len(cal) - wit)} whose witness a later revalidation no longer confirms.')
+      + f' QED proves {n(sum(r["result"] == "proved" for r in cal))} of them.\n')
 w('\\paragraph{Bound sensitivity.} Bounded ``equivalent\'\' answers rechecked at the bounds $N=3$ and $N=4$ '
-  '(two checks per answer; Calcite pair 144 is left out here too): a refutation needs a DBMS-confirmed witness.\n')
+  '(two checks per answer):' + left_out.replace(' Calcite', ' Calcite', 1).rstrip('.') + (';' if left_out else '') + ' a refutation needs a DBMS-confirmed witness.\n')
 w('\\begin{center}\\small\\begin{tabular}{@{}lrrrr@{}}\\toprule Benchmark & Answer$\\times$bound checks & Refuted (confirmed) & Timeout & Other neq\\\\\\midrule')
 for lab, b in [('Calcite (all)', 'calcite_bounds'), ('LeetCode (sample of 300)', 'leetcode_bounds_sample'),
                ('BIRD decl. (sample)', 'bird_declared_bounds_sample'), ('BIRD SpotIt+ (sample)', 'bird_spotit_bounds_sample')]:
-    rs = [r for r in (load(b) or []) if not (b == 'calcite_bounds' and r['line'] == 144)]
+    rs = [r for r in (load(b) or []) if not (b == 'calcite_bounds' and r['line'] in stale)]
     ref = sum(r.get('result') == 'neq' and r.get('validation') == 'confirmed' for r in rs)
     oth = sum(r.get('result') == 'neq' and r.get('validation') != 'confirmed' for r in rs)
     w(f'{lab} & {n(len(rs))} & {n(ref)} & {n(sum(r.get("result") == "timeout" for r in rs))} & {n(oth)}\\\\')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
-# RQ3 and RQ8 use the answers of the run without the fresh-solver fallback (results/noretry/)
-n2 = {r['line']: r for r in (load('noretry/leetcode_relax') or []) if int(r['bound']) == 2}
+_two = {b: sorted({r['line'] for r in (load(f'{b}_bounds_sample') or []) if r.get('result') == 'neq'}) for b in ('bird_declared', 'bird_spotit')}
+assert _two['bird_declared'] == _two['bird_spotit'] == [445, 2113], _two  # the text below is about these two pairs
+w(r'''\noindent The ``other'' separating instances for BIRD belong to two answers, the pairs at lines 445 and 2113, which are in the samples of both
+settings (both are equivalent at $N=2$ without constraints). On these instances the result depends on how a tie in \sql{ORDER BY} is broken, so they refute nothing. Both answers are wrong all the same: we built
+databases without ties by hand, and SQLite confirms that the queries differ on them.
+\begin{itemize}\itemsep0pt\small
+\item Line 445 (\sql{MAILSTREET} against \sql{STREET}, seventh row of a join) needs three rows per table: \sql{SATSCORES} with the same \sql{CDS} and three different \sql{AVGSCRMATH}, and three equal rows of \sql{SCHOOLS} for this \sql{CDS} whose \sql{MAILSTREET} and \sql{STREET} differ.
+\item Line 2113 (the element with the smallest \sql{COUNT(DISTINCT MOLECULE\_ID)} against the smallest \sql{COUNT(*)}) differs with four rows per table: \sql{MOLECULE} with $m_1,m_1,m_2,m_3$, all labeled \sql{'+'}, and \sql{ATOM} with two atoms \sql{c} of $m_1$, one atom \sql{h} of $m_2$ and one of $m_3$.
+\end{itemize}
+''')
+# RQ3 and RQ8 start from base(): results/noretry/ if there is such a run
+n2 = {r['line']: r for r in base('leetcode_relax') if int(r['bound']) == 2}
 n3 = {r['line']: r for r in (load('leetcode_relax_n3') or [])}
 eq2 = [i for i in n3 if n2[i]['status'] in ('eq_without_constraints', 'relaxed')]
 fl = [i for i in eq2 if n3[i]['status'] == 'neq_under_sigma']
@@ -289,9 +339,12 @@ row('\\quad threshold moved afterwards', lambda l: f"{n(sum(any(m[2] != 0 for m 
                                                     f"{n(sum(bool(r['moves']) for r in rf[l]))}")
 row('\\quad seconds per pair (median)', lambda l: fmt(med([r['secs'] for r in rf[l]]), 3))
 w('\\bottomrule\\end{tabular}\\end{center}\n')
-w('\\noindent The comparison of the enumerated answers crashed on '
-  + ' / '.join(str(sum(r.get('status') != 'ok' for r in load(f'{b}_e6'))) for b in ('bird_declared', 'bird_spotit'))
-  + ' strengthened BIRD pairs, which the upper part leaves out.\n')
+gone = {l: [r for r in load(f'{b}_e6') or [] if r.get('status') != 'ok'] for l, b in E}
+slow = {l: sum(r['status'] == 'timeout' or 'TimeoutError' in str(r.get('error')) for r in rs) for l, rs in gone.items()}
+if any(gone.values()):
+    w('\\noindent The upper part leaves out ' + ', '.join(f'{len(rs)} {l} pairs' for l, rs in gone.items() if rs)
+      + ' whose comparison reached the time limit'
+      + (f' or failed ({sum(map(len, gone.values())) - sum(slow.values())})' if sum(slow.values()) < sum(map(len, gone.values())) else '') + '.\n')
 w('\\noindent Most frequent replacements by the tie-break (all benchmarks):')
 c = collections.Counter((tuple(sorted(set(r['alg2']) - set(r['refined']))), tuple(sorted(set(r['refined']) - set(r['alg2']))))
                         for l, _ in E for r in rf[l] if r['tie_break_changed'])
@@ -308,7 +361,7 @@ w('$P_2$ starts empty; each separating instance proposes the atoms it violates: 
   'pool, up to 200 rounds.\n')
 for lab, b, s in [('LeetCode', 'leetcode_e4', 'leetcode_strengthen'), ('BIRD decl.', 'bird_declared_e4', 'bird_declared_strengthen')]:
     rs = load(b) or []
-    p1 = {r['line']: r for r in (load('noretry/' + s) or [])}
+    p1 = {r['line']: r for r in base(s)}
     by = collections.defaultdict(dict)
     for r in rs:
         by[r['line']][r['pool']] = r
@@ -354,13 +407,33 @@ tot = collections.Counter(r['status'] for r in rs)
 w(f'\\midrule total & {len(rs)} & {tot["eq_without_constraints"]} & {tot["relaxed"]} & '
   f'{tot["neq_under_sigma"] + tot["nondeterministic"]} & {tot["unsupported_query"]} & {tot["timeout"]}\\\\')
 w('\\bottomrule\\end{longtable}\n')
-w('The four relaxed pairs are \\sql{AGGREGATE\\_REDUCE\\_FUNCTIONS} on Q15 and Q19 (raw and normalized plans). '
-  'The rule rewrites \\sql{SUM(e)} with $e=\\sql{L\\_EXTENDEDPRICE * (1 - L\\_DISCOUNT)}$ as '
-  '\\sql{COALESCE(SUM(e), 0)} (Q15, grouped) or \\sql{CASE WHEN COUNT(*) = 0 THEN NULL ELSE COALESCE(SUM(e), 0) END} '
-  '(Q19), which returns 0 instead of \\sql{NULL} when every $e$ of a non-empty input is \\sql{NULL}. It is therefore '
-  'correct only while both \\sql{L\\_EXTENDEDPRICE} and \\sql{L\\_DISCOUNT} are non-null: each pair has the two minimal '
-  'relaxations $\\{\\NN(\\sql{L\\_EXTENDEDPRICE})\\}$ and $\\{\\NN(\\sql{L\\_DISCOUNT})\\}$, with PostgreSQL-confirmed '
-  'witnesses. The ``not equivalent\'\' pairs are nondeterministic (ties under \\sql{ORDER BY} in Q11).\n')
+rel = [r for r in rs if r['status'] == 'relaxed']
+want = {'q06': {'NN(LINEITEM.L_EXTENDEDPRICE)'}, 'q11': {'NN(PARTSUPP.PS_SUPPLYCOST)', 'NN(PARTSUPP.PS_AVAILQTY)'},
+        'q15': {'NN(LINEITEM.L_EXTENDEDPRICE)', 'NN(LINEITEM.L_DISCOUNT)'}, 'q19': {'NN(LINEITEM.L_EXTENDEDPRICE)', 'NN(LINEITEM.L_DISCOUNT)'}}
+count = collections.Counter(r['file'].split('/')[0] for r in rel)
+if count != {'q06': 1, 'q11': 2, 'q15': 2, 'q19': 2} or any(r['file'].split('/')[2] != 'AGGREGATE_REDUCE_FUNCTIONS' for r in rel) \
+        or any({frozenset(m['removed']) for m in r['mcs']} != {frozenset({a}) for a in want[r['file'].split('/')[0]]} for r in rel) \
+        or any(m['validation'] != 'confirmed' for r in rel for m in r['mcs']) \
+        or {(r['file'], r.get('validation')) for r in rs if r['status'] == 'neq_under_sigma' and r.get('validation') != 'nondeterministic'} != {('q01/raw/AGGREGATE_REDUCE_FUNCTIONS', 'confirmed')} \
+        or any(r['file'][:3] != 'q11' for r in rs if r['status'] == 'neq_under_sigma' and r.get('validation') == 'nondeterministic') \
+        or any(not r['file'].startswith('q05') for r in rs if r['status'] == 'timeout'):
+    sys.exit('TPC-H: the results changed; rewrite the paragraph about the relaxed pairs')
+limit = sum(r['status'] == 'unsupported_query' and 'ORDER BY with LIMIT' in str(r.get('error')) for r in rs)
+w('The seven relaxed pairs are \\sql{AGGREGATE\\_REDUCE\\_FUNCTIONS} on Q6 (raw plan) and on Q11, Q15 and Q19 (raw and '
+  'normalized plans). The rule rewrites \\sql{SUM(e)} as \\sql{COALESCE(SUM(e), 0)} (Q11 and Q15, grouped) or '
+  '\\sql{CASE WHEN COUNT(*) = 0 THEN NULL ELSE COALESCE(SUM(e), 0) END} (Q6 and Q19), which returns 0 instead of '
+  '\\sql{NULL} when every $e$ of a non-empty input is \\sql{NULL}. It is therefore correct only while both columns '
+  'multiplied in $e$ are non-null. Each pair of Q15 and Q19 has the two minimal relaxations '
+  '$\\{\\NN(\\sql{L\\_EXTENDEDPRICE})\\}$ and $\\{\\NN(\\sql{L\\_DISCOUNT})\\}$, and each pair of Q11 has '
+  '$\\{\\NN(\\sql{PS\\_SUPPLYCOST})\\}$ and $\\{\\NN(\\sql{PS\\_AVAILQTY})\\}$. Q6 has only '
+  '$\\{\\NN(\\sql{L\\_EXTENDEDPRICE})\\}$, because its filter on \\sql{L\\_DISCOUNT} already removes the \\sql{NULL}s of '
+  'that column. PostgreSQL confirms every witness. One pair is not equivalent under any subset of the constraints: on Q1, the same rule also replaces '
+  '\\sql{AVG(e)} by \\sql{CAST(SUM(e)/COUNT(*) AS DECIMAL(15,2))}. Calcite gives \\sql{AVG} this type, but PostgreSQL returns more digits, '
+  'and it confirms the difference. The other three ``not equivalent\'\' pairs are nondeterministic (ties under '
+  f'\\sql{{ORDER BY}} in Q11), all timeouts are pairs of Q5, and {limit} of the unsupported pairs use '
+  '\\sql{ORDER BY} with \\sql{LIMIT}, which \\tool{} refuses on PostgreSQL. The pilot thus shows that the method '
+  'applies to analytical queries, and that the encoder limits it: it supports '
+  f'{len(rs) - tot["unsupported_query"]} of the {len(rs)} pairs.\n')
 
 # ---------------------------------------------------------------- LLM
 w('\\section{LLM baselines and LLM pool (RQ2, RQ8)}\\label{sec:res-llm}\n')
@@ -384,31 +457,29 @@ if any(v for v in llm.values()):
               f'{pct(len(opt), len(alg2))} & {pct(sum(r["b4"]["size"] == r["opt_size"] for r in opt), len(opt))} & '
               f'{n(sum(st_(r, "p3") for r in xs))} & {n(sum(st_(r, "p1+p3") for r in xs))} ({n(beyond)})\\\\')
     w('\\bottomrule\\end{tabular}\\end{center}\n')
+    bad = [r for rs in llm.values() for r in rs or [] if any(isinstance(x, dict) and x.get('status') == 'encoding_mismatch' for x in r.get('p3', {}).values())]
+    mismatch = f'{len(bad)} records hit an encoding mismatch in the $P_3$ check and count as not strengthened. ' if bad else ''
     w('Model: Qwen3.5-35B-A3B (snapshot \\texttt{59d61f3c}, bf16) served by vLLM~0.25.1 on one GPU; thinking off '
       '(greedy decoding, at most 2{,}048 output tokens) and on (temperature 0.6, top-$p$ 0.95, top-$k$ 20, at most '
       '16{,}384 tokens), seed 0. Samples: the 600-pair LeetCode and BIRD samples of Section~\\ref{sec:res-pools} '
-      'and the four non-equivalent Calcite pairs. ``Alg.~2\'\': pairs Algorithm~\\ref{alg:strengthen} strengthens '
+      f'and the {len({r["line"] for r in llm["Calcite"] or []})} non-equivalent Calcite pairs. '
+      '``Alg.~2\'\': pairs Algorithm~\\ref{alg:strengthen} strengthens '
       'with $P_1$. ``B3 corr.\'\': the first answer, unverified, is sufficient and result-admissible. ``no JSON\'\': '
       'the answer contains no usable JSON object; with thinking, every such answer stopped at the token limit. '
       '``B4 on Alg.~2\'\': share of the Alg.~2 pairs that B4 solves (verified answer, minimized by deletion, at most '
       'three answers with counterexample feedback); ``B4 = opt.\'\': of those, the answer has the size of '
       'Algorithm~\\ref{alg:strengthen}\'s. $P_3$: the model\'s pool of up to 20 constraints; ``beyond $P_1$\'\': '
-      'pairs $P_1$ cannot strengthen. Two BIRD records (thinking off) hit an encoding mismatch in the $P_3$ check '
-      'and count as not strengthened. Result files \\fpath{results/*\\_llm.jsonl.gz}; summaries '
+      'pairs $P_1$ cannot strengthen. ' + mismatch + 'Result files \\fpath{results/*\\_llm.jsonl.gz}; summaries '
       '\\fpath{results/summaries/*\\_llm.txt}.\n')
 else:
-    w('\\pending{results of the LLM runs}\n')
+    sys.exit('no LLM results')
 w('\\paragraph{Prompts.} The system message is ``You are an expert in SQL semantics and database integrity '
   'constraints. Answer with a single JSON object and nothing else.\'\' The user messages (from '
   '\\fpath{flipsql/llm.py}) are:\n')
-sys.path.insert(0, os.path.join(os.path.dirname(R), '..', 'flip'))
-try:
-    sys.path.insert(0, os.path.dirname(R))
-    from flipsql import llm as L
-    w('\\begin{Verbatim}[fontsize=\\scriptsize,frame=single,label=Strengthening (B3/B4)]\n' + L.STRENGTHEN.replace('{kinds}', L.KINDS) + '\n\\end{Verbatim}')
-    w('\\begin{Verbatim}[fontsize=\\scriptsize,frame=single,label=Pool (P3)]\n' + L.POOL.replace('{kinds}', L.KINDS) + '\n\\end{Verbatim}')
-except Exception as e:  # noqa: BLE001
-    w(f'\\pending{{prompts: {e}}}')
+sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), *up) for up in (('..',), ('..', '..'))]
+from flipsql import llm as L  # noqa: E402
+w('\\begin{Verbatim}[fontsize=\\scriptsize,frame=single,label=Strengthening (B3/B4)]\n' + L.STRENGTHEN.replace('{kinds}', L.KINDS) + '\n\\end{Verbatim}')
+w('\\begin{Verbatim}[fontsize=\\scriptsize,frame=single,label=Pool (P3)]\n' + L.POOL.replace('{kinds}', L.KINDS) + '\n\\end{Verbatim}')
 
 open(OUT, 'w').write('% generated by make_results_tex.py; do not edit\n' + '\n'.join(out) + '\n')
 print('wrote', OUT)

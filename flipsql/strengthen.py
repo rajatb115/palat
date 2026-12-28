@@ -28,7 +28,7 @@ from __future__ import annotations
 import collections
 from dataclasses import dataclass, field
 
-from z3 import Bool, IntVal, Optimize, is_true, sat
+from z3 import Bool, IntVal, Optimize, is_true, sat, unknown
 
 from . import atoms as A
 from .checker import FlipChecker
@@ -119,7 +119,10 @@ def _hitting_set(pool, weights, kills, blocked, sigma, realizable):
         zero = IntVal('0', ctx=Z3_CONTEXT)
         terms = [vq_constants.If(x[c], IntVal(str(weights.get(c, 1)), ctx=Z3_CONTEXT), zero) for c in pool]
         opt.minimize(vq_constants.Sum(*terms) if len(terms) > 1 else terms[0])
-    if opt.check() != sat:
+    res = opt.check()
+    if res == unknown:  # not evidence that no hitting set exists
+        raise TimeoutError('hitting-set optimizer returned unknown')
+    if res != sat:
         return None
     m = opt.model()
     return [c for c in pool if is_true(m.eval(x[c], model_completion=True))]

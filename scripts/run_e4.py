@@ -121,6 +121,8 @@ def main():
     ap.add_argument('--limit', type=int, default=20)
     runner.add_arguments(ap, workers=12, timeout=600)
     args = ap.parse_args()
+    if getattr(args, 'bench', None):
+        runner.set_dialect(args.bench, getattr(args, 'dbms', None))
     pairs = [json.loads(line) for line in open(args.bench)]
     lines = sorted({r['line'] for r in map(json.loads, open(args.relax))
                     if r['bound'] == args.bound and r['status'] == 'neq_under_sigma'})

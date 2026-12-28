@@ -1,0 +1,18 @@
+=== X18: GROUP BY the alias of an expression groups by an unconstrained value
+Q1: SELECT X + 1 AS K, COUNT(*) AS C FROM E GROUP BY K
+Q2: SELECT X + 1 AS K, COUNT(*) AS C FROM E GROUP BY X + 1
+upstream VeriEQL (bound 2, dialect ALL): NEQ
+VeriEQL counterexample:
+  CREATE TABLE E (
+	ID INTEGER,
+	X INTEGER
+);
+  INSERT INTO E VALUES (0, -1);
+  INSERT INTO E VALUES (0, 0);
+PostgreSQL 17.3: Q1 -> [(0, 1), (1, 1)]; Q2 -> [(0, 1), (1, 1)]; identical
+MySQL 8.0.33: Q1 -> [(0, 1), (1, 1)]; Q2 -> [(0, 1), (1, 1)]; identical
+SQLite 3.53.4: Q1 -> [(0, 1), (1, 1)]; Q2 -> [(0, 1), (1, 1)]; identical
+=> counterexample is spurious (both queries return the same result)
+why: encoder.py (_replace_clause) resolves the alias K to the output column, which has no value on the input rows. The same problem for ORDER BY was issue 3, fixed in 7017a8c; GROUP BY was not changed. A plain column with an alias (X AS K ... GROUP BY K) is handled correctly.
+
+summary: {'X18': True}

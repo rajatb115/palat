@@ -24,13 +24,14 @@ _CMP = {'=': 'eq', '<>': 'neq', '!=': 'neq', '>': 'gt', '>=': 'gte', '<': 'lt', 
 
 
 def _aliases(sql, schema):
-    """alias -> table, from 'TABLE [AS] ALIAS' occurrences (plus table -> table)."""
+    """alias -> tables, from 'TABLE [AS] ALIAS' occurrences (plus table -> table). An alias can stand for
+    different tables in different subqueries; it then stands for all of them."""
     u = sql.upper()
-    out = {t: t for t in schema}
+    out = {t: {t} for t in schema}
     for m in re.finditer(r'\b([A-Z_][A-Z0-9_]*)(?=\s+(?:AS\s+)?([A-Z_][A-Z0-9_]*)\b)', u):
         t, a = m.group(1), m.group(2)
         if t in schema and a not in _KW and a not in schema:
-            out[a] = t
+            out.setdefault(a, set()).add(t)
     return out
 
 
@@ -38,8 +39,7 @@ def _resolve(ref, aliases, schema, tables):
     """'E.DID' or 'DID' -> [(table, column)]."""
     if '.' in ref:
         a, c = ref.split('.', 1)
-        t = aliases.get(a)
-        return [(t, c)] if t in tables and c in schema[t] else []
+        return [(t, c) for t in sorted(aliases.get(a, ())) if t in tables and c in schema[t]]
     return [(t, ref) for t in tables if ref in schema[t]]
 
 

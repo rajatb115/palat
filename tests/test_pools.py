@@ -29,3 +29,22 @@ def test_counterexample_driven_strengthening():
     res, n_pool = strengthen_cex(S, Q1, Q2, [], lambda d: witness_proposals(d, S, cols), N=2, M=2)
     assert res.status == 'Bounded' and n_pool > 0
     assert FlipChecker(S, Q1, Q2, res.delta, bound=2).separating(res.delta) is None
+
+
+def test_an_alias_can_stand_for_two_tables():
+    """T is EMP in one subquery and DEPT in the other; both tables' columns are candidates."""
+    from flipsql.candidates import query_columns
+    schema = {'EMP': {'ID': 'INT', 'A': 'INT'}, 'DEPT': {'ID': 'INT', 'B': 'INT'}}
+    q = 'SELECT ID FROM EMP WHERE ID IN (SELECT T.A FROM EMP T) AND ID IN (SELECT T.B FROM DEPT T WHERE T.B > 3)'
+    _, cols, _, comparisons = query_columns(schema, q, 'SELECT ID FROM EMP')
+    assert ('EMP', 'A') in cols and ('DEPT', 'B') in cols
+    assert comparisons == [(('DEPT', 'B'), 'gt', 3)]
+
+
+def test_keywords_literals_and_columns_are_no_tables():
+    from flipsql.convert import referenced_tables
+    schema = {'ORDER': {}, 'LOAN': {}, 'SCHOOLS': {}, 'FRPM': {}}
+    q = "SELECT T1.SCHOOLS FROM FRPM AS T1 WHERE T1.KIND = 'LOAN' ORDER BY T1.X LIMIT 1"
+    assert referenced_tables(schema, q) == {'FRPM'}
+    assert referenced_tables(schema, 'SELECT * FROM ORDER ORDER BY X') == {'ORDER'}
+    assert referenced_tables(schema, 'SELECT * FROM "ORDER", LOAN GROUP BY X') == {'ORDER', 'LOAN'}
