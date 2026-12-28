@@ -677,7 +677,7 @@ value list in $Q_2$.
 \end{theorem}
 
 \paragraph{Construction.}
-Let a Set Cover instance consist of a universe $U=\{1,\dots,m\}$ and
+Let a Set Cover instance consist of a universe $U=\{1,\dots,m\}$, so $m=|U|$, and
 non-empty sets $S_1,\dots,S_n\subseteq U$ (empty sets never help and can be
 dropped). Define
 \begin{flushleft}
@@ -724,7 +724,8 @@ sufficient set exists iff a size-$k$ cover exists, and Set Cover is
 NP-complete~\cite{karp1972}. Because feasible solutions correspond
 one-to-one with equal cost, any approximation ratio for minimum
 strengthening transfers to Set Cover, which cannot be approximated within
-$(1-\varepsilon)\ln m$ unless $\mathrm{P}=\mathrm{NP}$~\cite{dinur2014}.
+$(1-\varepsilon)\ln |U|$ unless $\mathrm{P}=\mathrm{NP}$~\cite{dinur2014}; here $|U|=m$ is the length of
+$Q_2$'s value list.
 \end{proof}
 
 For relaxation, define $\viol_\Sigma(D)=\{\sigma\in\Sigma : D\not\models\sigma\}$.
@@ -947,7 +948,7 @@ number of groups in the \sql{WHERE} clause of $Q_2$.
 \end{theorem}
 
 \paragraph{Construction.}
-Let a Set Cover instance consist of $U=\{1,\dots,m\}$ with $m\ge1$ and $S_1,\dots,S_n\subseteq U$, and let
+Let a Set Cover instance consist of $U=\{1,\dots,m\}$ with $m=|U|\ge1$ and $S_1,\dots,S_n\subseteq U$, and let
 $T_j=\{i : j\in S_i\}$ be the sets that contain element $j$. We assume that every $T_j$ is non-empty, since otherwise no cover
 exists. The relation $X(x_1,\dots,x_n)$ has one column per set (of any type). Let $Q_1$ be
 \sql{SELECT * FROM X}, and let $Q_2$ be \sql{SELECT * FROM X WHERE} $\psi$ with
@@ -958,12 +959,15 @@ exists. The relation $X(x_1,\dots,x_n)$ has one column per set (of any type). Le
   \quad\text{(relaxation)}.
 \]
 For $I\subseteq\{1,\dots,n\}$ let $\Gamma_I=\{\NN(X,x_i) : i\in I\}$, and let $\Gamma_{\mathrm{all}}$ be the set of all $n$ constraints. For
-strengthening, $\Sigma=\emptyset$ and $\Cpool=\Gamma_{\mathrm{all}}$ with unit weights; for relaxation, $\Sigma=\Gamma_{\mathrm{all}}$.
+strengthening, $\Sigma=\emptyset$ and $\Cpool=\Gamma_{\mathrm{all}}$ with unit weights, and $\Gamma_I$ is the set of constraints that are \emph{added}. For
+relaxation, $\Sigma=\Gamma_{\mathrm{all}}$, and $\Gamma_I$ is the set of constraints that are \emph{dropped}, so $\Gamma_{\mathrm{all}}\setminus\Gamma_I$ remains.
+In both cases, the \sql{WHERE} clause of $Q_2$ has one group per element of $U$, i.e., $m=|U|$ groups.
 
 \begin{lemma}\label{lem:nn-covers}
 Let $I\subseteq\{1,\dots,n\}$.
 (a) With $\psi_s$, $\Gamma_I$ is sufficient iff $\{S_i : i\in I\}$ covers $U$.
-(b) With $\psi_r$, $\Gamma_{\mathrm{all}}$ is sufficient, and $\Gamma_I$ is a relaxation iff $\{S_i : i\in I\}$ covers $U$.
+(b) With $\psi_r$, $\Gamma_{\mathrm{all}}$ is sufficient, and $\Gamma_I$ is a relaxation, i.e., $\Gamma_{\mathrm{all}}\setminus\Gamma_I$ is not sufficient,
+iff $\{S_i : i\in I\}$ covers $U$.
 Both statements also hold at every bound $N\ge1$.
 \end{lemma}
 
@@ -990,7 +994,7 @@ By Lemma~\ref{lem:nn-covers}, the sufficient subsets of $\Cpool$ and the relaxat
 cost to the covers of $U$, and whether a given set is one can be tested in polynomial time. For strengthening, every
 $\Gamma_I$ is result-admissible within $1$, because a row without \sql{NULL}s satisfies all constraints and both queries return it. The
 construction takes polynomial time. The claims follow as in the proof of Theorem~\ref{thm:setcover}, from the NP-completeness of Set
-Cover~\cite{karp1972} and its inapproximability~\cite{dinur2014}.
+Cover~\cite{karp1972} and its inapproximability within $(1-\varepsilon)\ln|U|$~\cite{dinur2014}, with $|U|=m$.
 \end{proof}
 
 \begin{remark}[Scope of the hardness results]\label{rem:hard-scope}
