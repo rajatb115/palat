@@ -22,8 +22,8 @@
   (implication, Pareto sets, constant weakening), \fpath{candidates.py} (pools $P_1$, $P_2$,
   $P_4$), \fpath{baselines.py} (B1, B2, B5);
 \item \fpath{validate.py}: witness validation on PostgreSQL, MySQL and SQLite;
-\item \fpath{\_patches.py} and \fpath{rewrite.py}: corrections to VeriEQL's query encoding
-  (Section~\ref{sec:impl-fixes});
+\item \fpath{\_patches.py}, \fpath{rewrite.py} and \fpath{textorder.py}: corrections to VeriEQL's query encoding
+  (Section~\ref{sec:impl-fixes}), the last one for the order of text constants;
 \item \fpath{prover.py}: translation to QED with the guards of Section~\ref{sec:impl-qed};
 \item \fpath{llm.py}: prompts and parsing of LLM constraint proposals;
 \item \fpath{runner.py}: the process-per-task runner with sharding and resumption used by
@@ -87,8 +87,7 @@ Table~\ref{tab:fixes} lists how \tool{} handles each; reproductions against the
 unmodified upstream tools are in Part~V and in \fpath{supplement/reproductions/} of the artifact.
 ``Fixed'' means a corrected encoding or a result-preserving rewrite
 (Lemma~\ref{lem:rewrites}); ``guarded'' means the construct is reported as unsupported.
-After each fix, the affected pairs were re-run in full and every other record was
-revalidated (Section~\ref{sec:setup-reruns}). The \sql{EXISTS} rewrite (rewrite 4) leaves
+Section~\ref{sec:setup-reruns} describes how the experiments were repeated after the last fix. The \sql{EXISTS} rewrite (rewrite 4) leaves
 subqueries with aggregation, \sql{LIMIT} or several correlation predicates alone: an
 earlier version that also rewrote \sql{EXISTS (SELECT COUNT(*) \dots)}, which is always
 TRUE, produced a witness that PostgreSQL refuted.
@@ -126,16 +125,19 @@ X18 & \sql{GROUP BY} the alias of an expression & fixed: groups by the expressio
 X19 & \sql{MOD} of a negative number; \sql{MOD(x, 0)} & fixed\\
 X20 & constant select item hides a column inside \sql{HAVING} & fixed: the input column is aggregated\\
 X21 & \sql{GROUP BY} a \sql{CASE} reads a constant branch as a position & fixed: groups by the value of the \sql{CASE}\\
-X22 & \sql{SELECT DISTINCT} with \sql{LIMIT k} & fixed: \sql{DISTINCT} is evaluated in a derived table first; \sql{SELECT DISTINCT *} and keys that are not selected guarded\\
-X23 & \sql{LIMIT offset, count}, and \sql{OFFSET} without \sql{LIMIT}, skip the offset twice & fixed: rewritten to \sql{LIMIT count OFFSET offset}\\
+X22 & \sql{SELECT DISTINCT} with \sql{LIMIT k} & fixed (rewrite 7): \sql{DISTINCT} is evaluated in a derived table first; \sql{SELECT DISTINCT *} and keys that are not selected guarded\\
+X23 & \sql{LIMIT offset, count}, and \sql{OFFSET} without \sql{LIMIT}, skip the offset twice & fixed (rewrite 6): \sql{LIMIT count OFFSET offset}\\
 X5 & (SpotIt+'s fork, not used) correlated \sql{[NOT] EXISTS (SELECT 1 \dots)} & our own \sql{EXISTS} rewrite (rewrite 4)\\
 \bottomrule
 \end{longtable}
 
-\paragraph{Effect on the results.} The fixes changed few verdicts but many witnesses. On
-LeetCode at $N=2$, six statuses changed and 249 relaxation witnesses became
-nondeterministic; X11 changed no status anywhere and replaced 21 spurious witnesses of
-one problem at $N=3$. After all fixes no witness in the relaxation result files is refuted; the seven
+\paragraph{Effect on the results.} The first corrections (X4--X11) repaired witnesses that the DBMS had refuted and
+changed few verdicts. The later ones (X12--X23 and the corner cases of Section~\ref{sec:corner-cases}) matter more,
+because several of them (X12--X14 and X16) concern databases that the formula had not considered. Compared with our first
+stored results, which already had the corrections X4--X11, 1{,}583 of the 23{,}994 LeetCode pairs have another status at $N=2$. For 424 of them the verdict changed, always because a
+separating database had been missed: of the pairs that seemed equivalent without constraints, 265 are not equivalent under
+$\Sigma$ and 148 are relaxed, and 11 pairs that seemed relaxed are not equivalent under $\Sigma$. Another 885 pairs that had a verdict are now refused; the rest moved from or to a
+timeout or are supported now. After all fixes no witness in the relaxation result files is refuted; the seven
 BIRD pairs whose strengthening loop meets a refuted instance are listed in
 Section~\ref{sec:res-loopval}.
 
@@ -144,13 +146,13 @@ Section~\ref{sec:res-loopval}.
 % =====================================================================
 
 For unbounded confirmation, \tool{} translates each pair and constraint set into QED's
-input (Calcite SQL; MySQL constructs such as permissive \sql{GROUP BY} are rewritten or
-rejected). Guards: no keys are passed (a key unrelated to the queries makes QED prove a
-non-equivalent pair, defect X1); nullable \sql{UNIQUE} constraints are dropped (X2a);
+input (Calcite SQL). MySQL spellings such as \sql{IFNULL}, \sql{IF} and \sql{!=} are rewritten; other MySQL constructs, such as
+its permissive \sql{GROUP BY}, are rejected by QED's parser and count as parse errors. Guards: no keys are passed (a key unrelated to the queries makes QED prove a
+non-equivalent pair, defect X1; for the comparison run of RQ3 that passes them, nullable \sql{UNIQUE} constraints are still dropped, X2a);
 \sql{COUNT} over a possibly-\sql{NULL} expression makes the case unsupported (X2b);
 foreign keys are not supported by QED and are dropped. Dropping constraints only weakens
 the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the
-confirmed witnesses) is run with every configuration; QED proves none of them.
+confirmed witnesses) is part of every run. QED proves none of them in this configuration, and 39 LeetCode cases when keys are passed.
 
 QED runs after the strengthening loop, not inside it: Algorithm~\ref{alg:strengthen} is run
 without \textsc{UnboundedProve} up to $N_{\max}$, and \fpath{scripts/run\_prover.py} then tries to

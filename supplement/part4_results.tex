@@ -624,15 +624,15 @@ databases without ties by hand, and SQLite confirms that the queries differ on t
 
 \paragraph{Causes at $N=2$.} 2{,}615 changed labels; validation: confirmed 2{,}540, inconclusive 75.
 \begin{itemize}\itemsep0pt\small
-\item 2{,}256: constraint semantics (F2)
-\item 223: needs fewer rows than N in some relation (F4)
-\item 133: query encoding defect (Neq with VeriEQL's constraints once the queries are encoded correctly)
+\item 2{,}256: constraint semantics
+\item 223: needs fewer rows than $N$ in some relation
+\item 133: query encoding defect (not equivalent with VeriEQL's constraints once the queries are encoded correctly)
 \item 3: timeout
 \end{itemize}
 \paragraph{Causes at $N=3$ (labels that change only at $N=3$).} 211 changed labels; validation: confirmed 208, inconclusive 3.
 \begin{itemize}\itemsep0pt\small
-\item 200: constraint semantics (F2)
-\item 6: query encoding defect (Neq with VeriEQL's constraints once the queries are encoded correctly)
+\item 200: constraint semantics
+\item 6: query encoding defect (not equivalent with VeriEQL's constraints once the queries are encoded correctly)
 \item 5: timeout
 \end{itemize}
 \section{Cost versus strength and the repair step (RQ7)}\label{sec:res-e6}

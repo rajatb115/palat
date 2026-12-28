@@ -24,8 +24,10 @@ means two distinct occurrences in the bag.
 
 Composite constraints decompose into atoms:
 $\PK(R,X)\equiv\UQ(R,X)\wedge\bigwedge_{a\in X}\NN(R,a)$, and a foreign
-key $\FK(R[X]\to S[Y])$ is $\IND(R[X]\subseteq S[Y])$ together with
-$\UQ(S,Y)$, which SQL requires to be declared on the referenced columns.
+key $\FK(R[X]\to S[Y])$ is the atom $\IND(R[X]\subseteq S[Y])$, which SQL
+requires to be accompanied by a uniqueness atom on $S[Y]$.
+When the relation is clear, we also write $\NN(R.a)$ or $\NN(a)$ for $\NN(R,a)$, and likewise for the
+other atoms, e.g.\ $\IND(R.a\subseteq S.b)$, $\CHK(x>7)$, or just $\IND$ if there is only one.
 Functional or order dependencies can be added when constraints beyond
 DDL are allowed. Section~\ref{sec:realizable} discusses which sets of
 atoms SQL DDL can declare.
@@ -152,8 +154,10 @@ same condition.
 
 \begin{proposition}[Admissible minimal solutions]\label{prop:adm}
 Let
-$\Wfam=\{\Delta\subseteq\Cpool : Q_1\equiv_{\Sigma\cup\Delta}Q_2
-\text{ and } \Sigma\cup\Delta \text{ is result-admissible}\}$.
+\[
+  \Wfam=\{\Delta\subseteq\Cpool : Q_1\equiv_{\Sigma\cup\Delta}Q_2
+  \text{ and } \Sigma\cup\Delta \text{ is result-admissible}\}.
+\]
 \begin{enumerate}
 \item[(a)] Admissibility and result-admissibility are downward-closed;
   sufficiency is upward-closed.
@@ -449,8 +453,8 @@ a natural generalization. We treat only constant weakening
 
 \subsection{Realizable edits}\label{sec:realizable}
 
-Definition~\ref{def:atoms} splits a foreign key into an inclusion atom and
-a uniqueness atom. As dependencies the atoms are independent, and the
+Definition~\ref{def:atoms} treats the inclusion of a foreign key and the
+uniqueness of its target as two atoms. As dependencies they are independent, and the
 definitions so far treat them so. SQL DDL, however, declares an inclusion
 dependency only as a foreign key, and a foreign key requires a uniqueness
 constraint (\sql{UNIQUE} or \sql{PRIMARY KEY}) on the referenced columns.
@@ -528,7 +532,8 @@ $N$, a formula
 where $\Sem_N(Q_i)$ encodes the outcome $O_i$ of $Q_i$ under the dialect
 $\Dial$ on a symbolic instance with at most $N$ tuples per relation,
 $\Diff$ states that the outcomes differ, and $\Enc_N(c)$ encodes
-constraint $c$.
+constraint $c$. For a set of constraints, $\Enc_N(\Gamma)$ is the conjunction
+$\bigwedge_{c\in\Gamma}\Enc_N(c)$, so $\Phi_N(\Gamma)=H\wedge\Enc_N(\Gamma)$.
 
 \begin{assumption}[Exact encoding]\label{asm:enc}
 For the bound $N$ and every $\Gamma\subseteq\Sigma\cup\Cpool$:
@@ -627,7 +632,7 @@ instances suffice). Admissibility has its own bound
 % =====================================================================
 
 \begin{proposition}[FD fragment]\label{prop:fd}
-Let $Q_1,Q_2$ be conjunctive queries under set semantics, and let
+Let $Q_1,Q_2$ be conjunctive queries under set semantics, consider instances without \sql{NULL}s, and let
 $\Sigma\cup\Cpool$ consist of functional dependencies. Deciding, given
 $k$, whether some $\Delta\subseteq\Cpool$ with $|\Delta|\le k$ makes
 $\Sigma\cup\Delta$ result-admissible and satisfies
@@ -1363,7 +1368,7 @@ decreases.
 separating $D\in\Inst_N(\Sch,\Sigma)$, and every $\Delta^*\subseteq\Cpool$ with
 $Q_1\equiv^N_{\Sigma\cup\Delta^*}Q_2$ intersects it. Indeed, $D$ was
 returned by \textsc{BoundedCheck} at some earlier bound $N'\le N$, so
-$D\in\Inst_{N'}(S,\Sigma\cup\Delta_t)\subseteq\Inst_N(\Sch,\Sigma)$ for the set
+$D\in\Inst_{N'}(\Sch,\Sigma\cup\Delta_t)\subseteq\Inst_N(\Sch,\Sigma)$ for the set
 $\Delta_t$ tested then. If $\Delta^*\cap K_D=\emptyset$, then $D$ satisfies
 every constraint of $\Delta^*$, so $D\in\Inst_N(\Sch,\Sigma\cup\Delta^*)$ is
 separating, contradicting sufficiency of $\Delta^*$ at bound $N$.
@@ -1443,8 +1448,8 @@ algorithm for minimum strengthening runs in polynomial time unless
 $\mathrm{P}=\mathrm{NP}$, even when every check is polynomial; this bounds
 the total running time, not the number of iterations, whose hitting-set
 steps are themselves NP-hard. A greedy hitting set trades optimality for
-speed; in our ablation it saved time only on the largest instances
-(Part~IV).
+speed; in our ablation it saved more than a few seconds only on the largest join chains, and its answer
+was not a minimum one on 14 of the 74 instances that both variants solve (Section~\ref{sec:res-e3}).
 
 \subsection{Candidate generation}\label{sec:candidates}
 

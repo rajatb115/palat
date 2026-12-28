@@ -5,9 +5,9 @@
 All experiments ran on one shared server: two Intel Xeon Gold 6526Y CPUs (32 cores, 64
 hardware threads in total), 1\,TB of RAM, and two NVIDIA RTX PRO 6000 GPUs (96\,GB each, used
 only for the LLM experiments). Every run uses one forked process per pair and the timeouts below.
-The synthetic families and the LeetCode baselines of RQ2 ran alone, with at most 30 processes, so that each had
-a core; other users' programs may still have run at times. All other runs shared the machine,
-so their wall-clock times are indicative. Solver calls are the machine-independent measure.
+The experiments whose times we compare, the baselines and the synthetic families of RQ2, ran with at most 30 processes
+at a time, so that each had a core, while the machine was otherwise almost idle (at most 36 hardware threads were busy during the
+baselines). All other runs shared the machine, so their wall-clock times are indicative. Solver calls are the machine-independent measure.
 
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
@@ -27,6 +27,35 @@ vLLM, model & 0.25.1; Qwen3.5-35B-A3B, snapshot \texttt{59d61f3c}, bf16, one GPU
 \bottomrule
 \end{tabular}
 \end{center}
+
+\paragraph{Version and dates.} The code and the result files that this document describes are those of commit
+\begin{center}\small
+\texttt{fb5ee38c91cf28ba327b491131c0a24dc48e925d}
+\end{center}
+of the artifact repository, \url{https://github.com/rajatb115/palat} (28 December 2026). Later commits change only
+the folder \fpath{supplement/}, i.e., this document. Table~\ref{tab:dates} lists when the results were produced; the final set of result
+files was put together on 28 December 2026.
+
+\begin{table}[h]
+\centering\small
+\caption{When the results were produced (UTC, 2026). ``Repeats'' are explained in Section~\ref{sec:setup-reruns}.}\label{tab:dates}
+\begin{tabular}{@{}L{0.52\linewidth}L{0.42\linewidth}@{}}
+\toprule
+Results & Dates\\
+\midrule
+RQ1 relaxation at $N\le2$ (Calcite also $N=3$), TPC-H pilot (RQ6) & 26 December; repeats until 27 December\\
+RQ1 strengthening & 26 December; repeats until 27 December\\
+Relaxation at $N=3$ on LeetCode (RQ1, RQ3) & 24--25 December; repeats on 25 and 27 December\\
+RQ2 baselines; synthetic families & 28 December\\
+RQ3 QED; larger bounds on samples & 27 December\\
+RQ4 causes of the changed labels & 27 December; repeats on 28 December\\
+RQ5 final check (Section~\ref{sec:setup-reruns}) & 28 December\\
+RQ7 cost versus strength, repair; realizable strengthening & 27 December\\
+RQ8 candidate pools; larger admissibility bounds & 27 December; repeats on 28 December\\
+LLM (RQ2, RQ8) & model asked on 18--19 October; answers checked with the final version on 27--28 December\\
+\bottomrule
+\end{tabular}
+\end{table}
 
 % =====================================================================
 \section{Benchmarks}\label{sec:setup-bench}
@@ -75,8 +104,8 @@ appended to the \sql{ORDER BY}, and one run for each of two other row orders). T
 \sql{ORDER BY} when both results are compared as lists. Such a witness separates the queries
 only under one tie-breaking, so it does not count as evidence. The pair keeps the status the
 bounded check gives it, and a pair that is not equivalent under $\Sigma$ is still passed to
-strengthening (196 / 185 of the strengthened BIRD pairs started from such a witness, and
-Algorithm~\ref{alg:strengthen} used at least one such witness inside its loop for 297 / 300;
+strengthening (194 / 181 of the strengthened BIRD pairs started from such a witness, and
+Algorithm~\ref{alg:strengthen} used at least one such witness inside its loop for 306 / 306;
 Section~\ref{sec:res-loopval}). The random runs test determinism on the witness; they do not
 prove it.
 
@@ -144,8 +173,8 @@ Bound sensitivity (RQ3) & all Calcite answers, a fixed random sample of 300 Leet
   (1{,}800\,s); and the full LeetCode run at $N=3$.\\
 Re-labeling (RQ4) & pairs labeled EQU by VeriEQL and not equivalent under $\Sigma$ in our
   checker; causes determined by re-running with VeriEQL's conventions switched on one at a
-  time (exactly $N$ rows, as VeriEQL's implementation instantiates; VeriEQL's constraint encoding), 1{,}800\,s per pair (7{,}200\,s
-  for the two pairs that timed out).\\
+  time (exactly $N$ rows, as VeriEQL's implementation instantiates; VeriEQL's constraint encoding), 1{,}800\,s per pair, and the
+  same again for the four pairs that timed out at $N=2$ (three did so twice).\\
 Cost versus strength (RQ7, E6) & implication checked at bound 3 (exact without inclusion
   atoms, Proposition~\ref{prop:imp-exact}), 60\,s per check; Pareto sets over
   (weight, strength); constant weakening for Algorithm~\ref{alg:strengthen}'s answer and
@@ -157,8 +186,8 @@ Candidate pools (RQ8, E4) & random samples of 600 pairs (seed 0) from LeetCode a
   every query constant $k$ and $k\pm1$ (at most 12 constants; like $P_1$ and $P_2$, no
   \sql{CHECK}s on non-integer columns); $P_2$ grows from the
   separating instances (Section~\ref{sec:res-pools}), at most 200 rounds; 600\,s per task.\\
-LLM baselines and pool (RQ2, RQ8) & the same samples plus the four non-equivalent Calcite
-  pairs; thinking off (greedy decoding, at most 2{,}048 output tokens) and on
+LLM baselines and pool (RQ2, RQ8) & the same samples plus two non-equivalent Calcite
+  pairs (the other two were found to be non-equivalent only after the last corrections); thinking off (greedy decoding, at most 2{,}048 output tokens) and on
   (temperature 0.6, top-$p$ 0.95, top-$k$ 20, at most 16{,}384 tokens), seed 0; B4 shows the
   model the separating instance after an insufficient answer, at most three answers in all;
   P3 asks for up to 20 plausible constraints. Prompts in Section~\ref{sec:res-llm}.\\
@@ -173,8 +202,12 @@ TPC-H pilot (RQ6) & Calcite's 119 \sql{CoreRules} rules, each alone (Hep planner
 
 The defects of Table~\ref{tab:fixes} were found while the experiments ran, and an answer computed
 before a correction may be wrong after it. After the last correction, we therefore froze the code and
-repeated all experiments of the paper with it. Two parts were not repeated from scratch:
+repeated the experiments of the paper. Three parts were not repeated from scratch with the frozen version:
 \begin{itemize}\itemsep0pt
+\item \emph{RQ1 at $N\le2$ and the TPC-H pilot.} These complete runs used the two versions directly before the frozen one (relaxation on LeetCode the
+  earlier, everything else the later of the two). The versions differ in two points only: how the checker continues after
+  an interrupted solver query (Section~\ref{sec:setup-retry}), and that it now refuses \sql{SELECT DISTINCT \dots\ LIMIT 1} with a sort key that is not
+  selected. We repeated every pair that these changes can affect.
 \item \emph{LeetCode at $N=3$.} We repeated the 320 pairs whose formulas or answers a later correction
   could change, and the 2{,}127 pairs whose answer ``equivalent'' relied on an interrupted solver query
   (Section~\ref{sec:setup-retry}). None of the 2{,}127 turned out to be non-equivalent; 233 now time out.

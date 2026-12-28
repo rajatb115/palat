@@ -310,7 +310,7 @@ for b, lab in [('leetcode_relabels_n2', '$N=2$'), ('leetcode_relabels_n3', '$N=3
       ', '.join(f'{k} {n(v)}' for k, v in collections.Counter(r.get("validation") for r in rs).most_common()) + '.')
     w('\\begin{itemize}\\itemsep0pt\\small')
     for k, v in c.most_common():
-        w(f'\\item {n(v)}: {k.replace("&", "and")}')
+        w(f'\\item {n(v)}: {re.sub(r" [(]F[0-9]+[)]$", "", k).replace("&", "and").replace("than N in", "than $N$ in").replace("(Neq with", "(not equivalent with")}')
     w('\\end{itemize}')
 
 # ---------------------------------------------------------------- E6 and repair

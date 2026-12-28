@@ -75,11 +75,11 @@ so a threshold moves only as far as sufficiency is proved.
 
 \tool{} rewrites a parsed query in the following ways before encoding it (Part~II gives the
 encoding defects that motivate them). Each rewrite returns a query with the same result
-on every instance, under SQL semantics, so a verdict about the rewritten pair is a
+on every instance (rewrite 6 with a restriction that concerns no supported pair of our benchmarks), under SQL semantics, so a verdict about the rewritten pair is a
 verdict about the original one.
 
 \begin{lemma}[Soundness of the rewrites]\label{lem:rewrites}
-Each of the following preserves the result of a query block on every instance.
+Each of the following preserves the result of a query block on every instance, with the restriction stated in (6).
 \begin{enumerate}
 \item (\texttt{drop\_single\_row\_order}) In a block that aggregates without
   \sql{GROUP BY}, remove \sql{ORDER BY} and a \sql{LIMIT}~$n$ with $n\ge1$ (blocks with
@@ -102,6 +102,19 @@ Each of the following preserves the result of a query block on every instance.
 \item (\texttt{nullsafe\_eq}) Spell MySQL's \sql{a <=> b} as \sql{a IS NOT DISTINCT FROM b}, and
   \sql{a IS NOT DISTINCT FROM NULL} and \sql{a IS DISTINCT FROM NULL} as \sql{a IS NULL} and
   \sql{a IS NOT NULL} (\sql{NULL} as the left operand is reported unsupported).
+\item (\texttt{limit\_with\_offset}) Spell \sql{LIMIT}~$a$\sql{,}~$b$ as \sql{LIMIT}~$b$~\sql{OFFSET}~$a$, and add
+  \sql{LIMIT}~$10^6$ to an \sql{OFFSET} without \sql{LIMIT} (the latter preserves the result on every instance on which the
+  block returns at most $10^6$ rows, e.g.\ for a join of up to nine relations with four rows each).
+\item (\texttt{limit\_after\_distinct}) Replace \sql{SELECT DISTINCT}~$e_1,\dots,e_n$~$\beta$~\sql{ORDER BY}~$\kappa$~$\lambda$,
+  where $\beta$ is the rest of the block, $\lambda$ its \sql{LIMIT}, \sql{OFFSET} or \sql{FETCH} other than \sql{LIMIT 1}, and
+  every key in $\kappa$ is one of the $e_i$ (by expression, alias or position), by
+  \[\sql{SELECT }d_1,\dots,d_n\sql{ FROM (SELECT DISTINCT }e_1\sql{ AS }d_1,\dots,e_n\sql{ AS }d_n\ \beta\sql{) AS D ORDER BY }\kappa'\ \lambda,\]
+  where $\kappa'$ names the corresponding $d_i$. The block may lack the \sql{ORDER BY}. (\sql{SELECT DISTINCT *} and keys that are
+  not selected are reported unsupported.)
+\item (\texttt{round\_outside}) In \sql{IFNULL}, \sql{COALESCE}, \sql{IF} or \sql{CASE}, if at least one branch is \sql{ROUND(}$e$\sql{,}~$k$\sql{)}
+  with the same constant $k\ge0$ in all such branches, and rounding to $k$ digits does not change any other branch (it is
+  \sql{NULL}, a constant with at most $k$ decimals, an integer column, a \sql{COUNT}, or a \sql{MIN}, \sql{MAX} or \sql{SUM} of
+  these), remove \sql{ROUND} from the branches and round the whole expression to $k$ digits.
 \end{enumerate}
 \end{lemma}
 
@@ -127,6 +140,14 @@ context, including under \sql{NOT}. The uncorrelated case is immediate.
 (5) \sql{<=>} and \sql{IS NOT DISTINCT FROM} both return TRUE if the operands are equal or both
 \sql{NULL}, and FALSE otherwise. If one operand is the constant \sql{NULL}, the result is TRUE iff
 the other operand is \sql{NULL}, which is \sql{IS NULL}; \sql{IS DISTINCT FROM} is the negation.
+(6) \sql{LIMIT}~$a$\sql{,}~$b$ is MySQL's and SQLite's spelling of \sql{LIMIT}~$b$~\sql{OFFSET}~$a$. A limit that is at least the
+number of rows removes none.
+(7) SQL evaluates \sql{DISTINCT} before \sql{ORDER BY} and both before \sql{LIMIT}, \sql{OFFSET} and \sql{FETCH}. The derived
+table is the result of the \sql{DISTINCT}, each key has the same value on a row of it as in the original block, since it is one of the selected
+values, and the outer block selects all columns of each row that $\lambda$ keeps.
+(8) \sql{ROUND(}$e$\sql{,}~$k$\sql{)} is \sql{NULL} iff $e$ is, and the conditions of \sql{IF} and \sql{CASE} are left alone, so the
+expression chooses the same branch before and after the rewrite. If the branch was \sql{ROUND(}$e$\sql{,}~$k$\sql{)}, both
+expressions return this value. Otherwise the branch is \sql{NULL} or a value that rounding to $k$ digits does not change.
 \end{proof}
 
 Queries outside these fragments are not rewritten; constructs whose encoding we found to

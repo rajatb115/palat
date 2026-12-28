@@ -55,7 +55,7 @@ oracle, which yields a subset-minimal answer. It strengthens 76\% / 72\% of the 
 Algorithm~2 strengthens and 23\% / 72\% of the BIRD ones; its answer has
 the optimal size for 95\% of these LeetCode pairs but for only 67\% of
 the BIRD pairs with thinking. It is slow: with thinking, a median of
-13--16k output tokens and 13--14\,min per pair (21--33\,s without). These
+13--16k output tokens and 13--14\,min per pair (21--32\,s without). These
 are total times per pair and thus upper bounds: they include RQ8's pool
 prompt and its strengthening runs, and queueing for one GPU shared by 16
 workers. Algorithm~2 needs 0.09\,s on LeetCode (median). With thinking, it also strengthens 33 LeetCode and 24 BIRD
@@ -81,8 +81,8 @@ With $P_4$, 462 pairs are strengthened, against 431 with $P_1$; $P_1$
 strengthens 88\% of the pairs $P_4$ does. The 24 pairs only $P_1$
 strengthens are all $P_4$ timeouts. Of the 55 pairs only $P_4$
 strengthens, two are $P_1$ timeouts and the other 53 have no admissible answer in $P_1$; 54 of the 55 answers use
-a \sql{CHECK} (45 pairs) or an inclusion (40) that the templates do not
-propose. Where both pools give an answer, the minimum size is the same
+a \sql{CHECK} (44 pairs) or an inclusion (40) that the templates do not
+propose; for the last pair, $P_1$ times out. Where both pools give an answer, the minimum size is the same
 in 99.5\% of the pairs; $P_4$ gives a smaller answer in two. $P_4$ has
 many more answers of the same size, though: only 13\% of the enumerated
 $P_4$ answers use only $P_1$ atoms, but 86\% of the pairs have at least
@@ -108,8 +108,9 @@ P_3$ adds 12 / 19 pairs that $P_1$ misses; on 6 / 8 of them $P_1$ times out.
 On the BIRD sample (579 pairs, declared keys; $P_1$ median 16 atoms,
 $P_4$ 45), the picture is similar: $P_4$ strengthens 329 pairs and $P_1$
 310, $P_1$ strengthens 90\% of the pairs $P_4$ does, the 15 pairs only
-$P_1$ strengthens are again $P_4$ timeouts, and the 34 only $P_4$
-strengthens all need an inclusion (26) or a \sql{CHECK} (24). Here $P_4$
+$P_1$ strengthens are again $P_4$ timeouts, and 33 of the 34 only $P_4$
+strengthens use an inclusion (25) or a \sql{CHECK} (21) that the templates do not propose; for the last one, the run with
+$P_1$ stopped at a refuted instance (Section~\ref{sec:res-loopval}). Here $P_4$
 gives a smaller answer in 17 pairs (5.8\%), but mostly by an inclusion
 between unrelated columns of the same type, e.g.\
 $\IND(\sql{USERS.ID}\subseteq\sql{USERS.REPUTATION})$ in place of
@@ -137,7 +138,8 @@ the phases separately). The model was asked once. After the last corrections of 
 we checked the stored answers again with the final version (\fpath{scripts/recheck\_llm.py}),
 so the verdicts are final and the times are those of the original run. In 23 records the
 model would have to be asked again, because the final encoder judges an earlier answer
-differently; we count them as unsolved.
+differently; we count them as unsolved. One BIRD pair has no record with thinking off, so that column
+covers 578 pairs.
 
 \begin{center}\small
 \begin{tabular}{@{}lrrrr@{}}
@@ -229,11 +231,11 @@ Proposition~\ref{prop:realizable-relax}(d), the minimal realizable relaxations a
 inclusion-minimal closures $\cl_\Sigma(\nabla)$ of the minimal relaxations $\nabla$, and the
 witness of $\nabla$ is also a witness of $\cl_\Sigma(\nabla)$, which keeps fewer atoms. We
 compared these closures with the solver's own realizable enumeration (Section~\ref{sec:alg-relax})
-on random samples of the pairs with a realizable $\Sigma$ whose relaxations change (200 LeetCode, 8 Calcite, 200 and 192
-BIRD pairs): they are equal on every pair. Relaxations become larger because a dropped key takes
+on random samples of the pairs with a realizable $\Sigma$ whose relaxations change (200 LeetCode, 8 Calcite, 200 and 189
+BIRD pairs): they are equal on every pair, except for two LeetCode pairs on which that enumeration ran out of time. Relaxations become larger because a dropped key takes
 the foreign keys that reference it with it. That is one \sql{DROP CONSTRAINT \dots\ CASCADE},
 which is also how RQ6 counts, so the share of relaxations that drop one constraint is almost the
-same as over atoms. For 540 LeetCode and 116 BIRD relaxed pairs the declared $\Sigma$ itself has a
+same as over atoms. For 539 LeetCode and 59 / 55 BIRD relaxed pairs the declared $\Sigma$ itself has a
 foreign key without a key on its target; such a foreign key stays as declared
 (Remark~\ref{rem:unkeyed}).
 
@@ -288,8 +290,8 @@ Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} learn a kill set from every s
 instance that the solver returns. If the encoding is wrong, such an instance does not separate
 the queries, and the algorithm excludes a correct answer without any sign of an error. RQ1
 therefore executes every separating instance of both algorithms on the benchmark's DBMS
-(Section~\ref{sec:impl-validate}). The counts are in Section~\ref{sec:res-strengthen}: about
-100{,}700 instances are confirmed. No instance of LeetCode or Calcite is refuted; seven BIRD pairs meet a refuted one.
+(Section~\ref{sec:impl-validate}). The counts are in Section~\ref{sec:res-strengthen}: 
+100{,}754 instances are confirmed. No instance of LeetCode or Calcite is refuted; seven BIRD pairs meet a refuted one.
 The check costs time mainly on LeetCode, where MySQL creates a database per instance; on BIRD,
 SQLite runs in memory.
 
