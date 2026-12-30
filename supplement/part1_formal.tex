@@ -526,14 +526,14 @@ directions.
 Bounded checkers such as VeriEQL~\cite{he2024verieql} build, for a bound
 $N$, a formula
 \[
-  \Phi_N(\Gamma)=\underbrace{\Sem_N(Q_1)\wedge\Sem_N(Q_2)\wedge\Diff(O_1,O_2)}_{H}
+  \Phi_N(\Gamma)=\underbrace{\Sem_N(Q_1)\wedge\Sem_N(Q_2)\wedge\Diff(O_1,O_2)}_{H_N}
   \wedge\bigwedge_{c\in\Gamma}\Enc_N(c),
 \]
 where $\Sem_N(Q_i)$ encodes the outcome $O_i$ of $Q_i$ under the dialect
 $\Dial$ on a symbolic instance with at most $N$ tuples per relation,
 $\Diff$ states that the outcomes differ, and $\Enc_N(c)$ encodes
 constraint $c$. For a set of constraints, $\Enc_N(\Gamma)$ is the conjunction
-$\bigwedge_{c\in\Gamma}\Enc_N(c)$, so $\Phi_N(\Gamma)=H\wedge\Enc_N(\Gamma)$.
+$\bigwedge_{c\in\Gamma}\Enc_N(c)$, so $\Phi_N(\Gamma)=H_N\wedge\Enc_N(\Gamma)$.
 
 \begin{assumption}[Exact encoding]\label{asm:enc}
 For the bound $N$ and every $\Gamma\subseteq\Sigma\cup\Cpool$:
@@ -546,7 +546,7 @@ Assumption~\ref{asm:enc} fails when operators are encoded imprecisely;
 SpotIt reports spurious counterexamples caused by the encoding of
 \sql{ORDER BY} and \sql{LIMIT}~\cite{klopfenstein2026}. Validating each
 counterexample on a real DBMS restores the second half of the assumption.
-Treat $H$ (together with $\Enc_N(\Sigma)$ when strengthening) as hard,
+Treat $H_N$ (together with $\Enc_N(\Sigma)$ when strengthening) as hard,
 and each $\Enc_N(c)$ as a soft clause group guarded by a selector literal
 $s_c$, i.e., $s_c\to\Enc_N(c)$. For a soft set $F$ and hard part $H'$, a
 \emph{correction set} is $X\subseteq F$ such that
@@ -557,46 +557,46 @@ inclusion-minimal $M\subseteq F$ with $H'\wedge\Enc_N(M)$ unsatisfiable.
 \begin{proposition}[Bounded reduction]\label{prop:mus}
 Assume Assumptions~\ref{asm:det} and~\ref{asm:enc} for bound $N$.
 \begin{enumerate}
-\item[(a)] \emph{Relax.} If $H$ is satisfiable, then $\nabla\subseteq\Sigma$
+\item[(a)] \emph{Relax.} If $H_N$ is satisfiable, then $\nabla\subseteq\Sigma$
   is a minimal relaxation at bound $N$ iff it is an MCS of $\Sigma$ with
-  respect to $H$. A minimum relaxation is the complement of a maximum
+  respect to $H_N$. A minimum relaxation is the complement of a maximum
   satisfiable subset, i.e., a partial MaxSMT solution.
-\item[(b)] \emph{Strengthen.} If $H\wedge\Enc_N(\Sigma)$ is satisfiable,
+\item[(b)] \emph{Strengthen.} If $H_N\wedge\Enc_N(\Sigma)$ is satisfiable,
   then $\Delta\subseteq\Cpool$ is a minimal sufficient set at bound $N$ iff
-  it is a group-MUS of $\Cpool$ with respect to $H\wedge\Enc_N(\Sigma)$.
+  it is a group-MUS of $\Cpool$ with respect to $H_N\wedge\Enc_N(\Sigma)$.
   Admissibility is handled by Proposition~\ref{prop:adm}.
-\item[(c)] \emph{Duality.} If $H$ is satisfiable, the minimal relaxations
+\item[(c)] \emph{Duality.} If $H_N$ is satisfiable, the minimal relaxations
   are exactly the minimal hitting sets of the family $\mathcal M$ of MUSes
-  of $\Sigma$ with respect to $H$, i.e., of the minimal subsets of $\Sigma$
+  of $\Sigma$ with respect to $H_N$, i.e., of the minimal subsets of $\Sigma$
   that are by themselves sufficient.
-\item[(d)] \emph{Infeasibility.} If $H$ is unsatisfiable, the queries are
+\item[(d)] \emph{Infeasibility.} If $H_N$ is unsatisfiable, the queries are
   equivalent at bound $N$ without any constraints and no relaxation flips
-  the label. If $H\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, no subset
+  the label. If $H_N\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, no subset
   of $\Cpool$ flips the label.
 \end{enumerate}
 \end{proposition}
 
 \begin{proof}
 By Assumption~\ref{asm:enc}, for every $\Gamma$: $Q_1\equiv^N_\Gamma Q_2$
-iff $H\wedge\Enc_N(\Gamma)$ is unsatisfiable.
-(a) $\nabla$ is a relaxation iff $H\wedge\Enc_N(\Sigma\setminus\nabla)$ is
+iff $H_N\wedge\Enc_N(\Gamma)$ is unsatisfiable.
+(a) $\nabla$ is a relaxation iff $H_N\wedge\Enc_N(\Sigma\setminus\nabla)$ is
 satisfiable, i.e., iff $\nabla$ is a correction set; minimal relaxations
 are minimal correction sets. Minimizing $|\nabla|$ is maximizing
 $|\Sigma\setminus\nabla|$ subject to satisfiability.
-(b) $\Delta$ is sufficient iff $(H\wedge\Enc_N(\Sigma))\wedge\Enc_N(\Delta)$
+(b) $\Delta$ is sufficient iff $(H_N\wedge\Enc_N(\Sigma))\wedge\Enc_N(\Delta)$
 is unsatisfiable; minimal such $\Delta$ are group-MUSes by definition.
 (c) First, every correction set $X$ intersects every $M\in\mathcal M$:
-otherwise $M\subseteq\Sigma\setminus X$, and $H\wedge\Enc_N(\Sigma\setminus X)$
-would contain the unsatisfiable $H\wedge\Enc_N(M)$. Second, if $X$
+otherwise $M\subseteq\Sigma\setminus X$, and $H_N\wedge\Enc_N(\Sigma\setminus X)$
+would contain the unsatisfiable $H_N\wedge\Enc_N(M)$. Second, if $X$
 intersects every $M\in\mathcal M$, then $\Sigma\setminus X$ contains no
-MUS; every finite subset $F$ with $H\wedge\Enc_N(F)$ unsatisfiable contains
+MUS; every finite subset $F$ with $H_N\wedge\Enc_N(F)$ unsatisfiable contains
 an MUS (remove elements while unsatisfiability is preserved), so
-$H\wedge\Enc_N(\Sigma\setminus X)$ is satisfiable and $X$ is a correction
+$H_N\wedge\Enc_N(\Sigma\setminus X)$ is satisfiable and $X$ is a correction
 set. Correction sets and hitting sets of $\mathcal M$ therefore coincide,
 and so do their minimal elements.
-(d) If $H$ is unsatisfiable, so is every $H\wedge\Enc_N(\Gamma)$. If
-$H\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, so is
-$H\wedge\Enc_N(\Sigma\cup\Delta)$ for every $\Delta\subseteq\Cpool$, because
+(d) If $H_N$ is unsatisfiable, so is every $H_N\wedge\Enc_N(\Gamma)$. If
+$H_N\wedge\Enc_N(\Sigma\cup\Cpool)$ is satisfiable, so is
+$H_N\wedge\Enc_N(\Sigma\cup\Delta)$ for every $\Delta\subseteq\Cpool$, because
 dropping conjuncts preserves satisfiability.
 \end{proof}
 
@@ -944,7 +944,7 @@ $Q_2$ are deterministic, error-free single-table selections, $\Sigma\cup\Cpool$ 
 constraints, and $Q_1\equiv_\Gamma Q_2$ can be decided in polynomial time for every
 $\Gamma\subseteq\Sigma\cup\Cpool$. Moreover, unless $\mathrm{P}=\mathrm{NP}$, for every $\varepsilon>0$ no
 polynomial-time algorithm approximates either minimum within a factor $(1-\varepsilon)\ln m$, where $m$ is the
-number of groups in the \sql{WHERE} clause of $Q_2$.
+number of top-level conditions in the \sql{WHERE} clause of $Q_2$.
 \end{theorem}
 
 \paragraph{Construction.}
@@ -961,7 +961,7 @@ exists. The relation $X(x_1,\dots,x_n)$ has one column per set (of any type). Le
 For $I\subseteq\{1,\dots,n\}$ let $\Gamma_I=\{\NN(X,x_i) : i\in I\}$, and let $\Gamma_{\mathrm{all}}$ be the set of all $n$ constraints. For
 strengthening, $\Sigma=\emptyset$ and $\Cpool=\Gamma_{\mathrm{all}}$ with unit weights, and $\Gamma_I$ is the set of constraints that are \emph{added}. For
 relaxation, $\Sigma=\Gamma_{\mathrm{all}}$, and $\Gamma_I$ is the set of constraints that are \emph{dropped}, so $\Gamma_{\mathrm{all}}\setminus\Gamma_I$ remains.
-In both cases, the \sql{WHERE} clause of $Q_2$ has one group per element of $U$, i.e., $m=|U|$ groups.
+In both cases, the \sql{WHERE} clause of $Q_2$ has one top-level condition per element of $U$, i.e., $m=|U|$ conditions.
 
 \begin{lemma}\label{lem:nn-covers}
 Let $I\subseteq\{1,\dots,n\}$.
@@ -1241,15 +1241,15 @@ $x>5$ vs $x>7$ (Ex.~\ref{ex:objective})
 \begin{algorithm}[t]
 \caption{$\textsc{MinimalRelax}(Q_1,Q_2,\Sigma,N)$}\label{alg:relax}
 \begin{algorithmic}[1]
-\Require $H$ satisfiable (otherwise report \textsf{Infeasible});
+\Require $H_N$ satisfiable (otherwise report \textsf{Infeasible});
   Assumptions~\ref{asm:det} and~\ref{asm:enc}
 \State $S\gets\emptyset$ \Comment{constraints kept}
 \For{$\sigma\in\Sigma$ in preference order}
-  \If{$\textsc{Sat}\bigl(H\wedge\Enc_N(S\cup\{\sigma\})\bigr)$}
+  \If{$\textsc{Sat}\bigl(H_N\wedge\Enc_N(S\cup\{\sigma\})\bigr)$}
     \State $S\gets S\cup\{\sigma\}$
   \EndIf
 \EndFor
-\State $D\gets$ a model of $H\wedge\Enc_N(S)$, validated on the DBMS
+\State $D\gets$ a model of $H_N\wedge\Enc_N(S)$, validated on the DBMS
   \Comment{witness}
 \State \Return $(\nabla=\Sigma\setminus S,\ D)$
 \end{algorithmic}
@@ -1270,7 +1270,7 @@ Under the stated assumptions:
 \end{proposition}
 
 \begin{proof}
-(a) Invariant: $H\wedge\Enc_N(S)$ is satisfiable (initially by assumption;
+(a) Invariant: $H_N\wedge\Enc_N(S)$ is satisfiable (initially by assumption;
 afterwards by the test). Each rejected $\sigma$ was unsatisfiable together
 with some $S_t\subseteq S$, hence together with $S$, since adding
 conjuncts preserves unsatisfiability. So $S$ is a maximal satisfiable
@@ -1281,9 +1281,9 @@ $S=\Sigma\setminus\nabla$ by Assumption~\ref{asm:enc}.
 realizable, so $\nabla$ is a realizable relaxation. Suppose
 $\nabla'\subsetneq\nabla$ were a realizable relaxation at bound $N$, and
 let $S'=\Sigma\setminus\nabla'\supsetneq S$, which is realizable and
-satisfiable with $H$. Pick $\sigma\in S'\setminus S$. If $\sigma$ was
+satisfiable with $H_N$. Pick $\sigma\in S'\setminus S$. If $\sigma$ was
 rejected by the test, then $S_t\cup\{\sigma\}\subseteq S'$ is unsatisfiable
-with $H$ for some $S_t\subseteq S$, a contradiction. Otherwise $\sigma$ is
+with $H_N$ for some $S_t\subseteq S$, a contradiction. Otherwise $\sigma$ is
 an inclusion atom that was skipped, so no uniqueness atom on its target
 was in $S$ when $\sigma$ was processed, and, since uniqueness atoms come
 first, none is in $S$ at the end. As $S'$ is realizable, it contains such
@@ -1298,12 +1298,12 @@ not without it, so the calls reported in Part~IV include these two.
 clauses, in the style of MARCO~\cite{liffiton2016} but without its MUS
 side. Start with $\mathcal R=\emptyset$ and repeat:
 \begin{enumerate}
-\item[(1)] Ask for a model of $H$ and the clauses
+\item[(1)] Ask for a model of $H_N$ and the clauses
   $\bigvee_{c\in\nabla}s_c$ for all $\nabla\in\mathcal R$, over the selector
   literals $s_c$ of $\Sigma$. If there is none, stop and return $\mathcal R$.
 \item[(2)] Let $S$ be the set of constraints of $\Sigma$ that the instance
   decoded from the model satisfies. For each $c\in\Sigma\setminus S$ in turn,
-  add $c$ to $S$ if $H\wedge\Enc_N(S\cup\{c\})$ is satisfiable.
+  add $c$ to $S$ if $H_N\wedge\Enc_N(S\cup\{c\})$ is satisfiable.
 \item[(3)] Add $\Sigma\setminus S$ to $\mathcal R$, with the last model as its
   witness.
 \end{enumerate}
@@ -1316,7 +1316,7 @@ $\mathcal R$ contains every minimal relaxation at bound $N$.
 \end{proposition}
 
 \begin{proof}
-\emph{Soundness.} After step (1), $H\wedge\Enc_N(S)$ is satisfiable, and step
+\emph{Soundness.} After step (1), $H_N\wedge\Enc_N(S)$ is satisfiable, and step
 (2) preserves this. As in the proof of Proposition~\ref{prop:mcs-alg}(a), the
 final $S$ is a maximal satisfiable subset, so $\nabla=\Sigma\setminus S$ is a
 minimal relaxation, and the last model satisfies every constraint in $S$. Since
@@ -1332,8 +1332,8 @@ novelty the procedure stops. Suppose a minimal relaxation $\nabla$ were missing
 from $\mathcal R$ when it does. For every $\nabla'\in\mathcal R$, minimality of
 $\nabla$ and $\nabla\ne\nabla'$ give $\nabla'\not\subseteq\nabla$, so
 $\Sigma\setminus\nabla$ contains some $c\in\nabla'$. A model of
-$H\wedge\Enc_N(\Sigma\setminus\nabla)$ with $s_c$ true exactly for
-$c\in\Sigma\setminus\nabla$ then satisfies $H$ and all blocking clauses, so step
+$H_N\wedge\Enc_N(\Sigma\setminus\nabla)$ with $s_c$ true exactly for
+$c\in\Sigma\setminus\nabla$ then satisfies $H_N$ and all blocking clauses, so step
 (1) would not have stopped.
 \end{proof}
 
