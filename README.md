@@ -24,7 +24,7 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 |---|---|
 | `flipsql/` | the tool: constraint atoms (`atoms.py`), their encoding (`encoding.py`), the bounded checker with one selector literal per constraint (`checker.py`), relaxation (`relax.py`), strengthening (`strengthen.py`: Algorithms 2 and 3, the counterexample-driven pool, the strength-aware `refine`), cost versus strength (`strength.py`), candidate pools (`candidates.py`), baselines (`baselines.py`), DBMS validation (`validate.py`), corrections to VeriEQL's encoding (`_patches.py`, `rewrite.py`, `textorder.py`), QED translation (`prover.py`), LLM proposals (`llm.py`), multi-process runner (`runner.py`) |
 | `scripts/` | experiment drivers (`run_*.py`), summaries (`summarize_*.py`, `summarize_all.sh`), sharded runs (`shards.py`), targeted re-runs after encoding fixes (`revalidate_relax.py`, `targeted.py`), BIRD construction (`build_bird.py`) |
-| `tests/` | 370 tests (worked examples, realizable flips, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
+| `tests/` | 372 tests (worked examples, realizable flips, encoding fixes, algorithms, runner, LLM parsing, fresh-solver fallback) |
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |

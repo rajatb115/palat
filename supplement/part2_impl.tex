@@ -154,9 +154,9 @@ foreign keys are not supported by QED and are dropped. Dropping constraints only
 the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the
 confirmed witnesses) is part of every run. QED proves none of them in this configuration, and 39 LeetCode cases when keys are passed.
 
-QED runs after the strengthening loop, not inside it: Algorithm~\ref{alg:strengthen} is run
-without \textsc{UnboundedProve} up to $N_{\max}$, and \fpath{scripts/run\_prover.py} then tries to
-prove its \textsf{Bounded} answer. The weight of the answer is the same either way. A set that
+QED is the last step of Algorithm~\ref{alg:strengthen}: \fpath{flipsql/strengthen.py} runs the loop up
+to the answer at $N_{\max}$, and \fpath{scripts/run\_prover.py} then tries to prove this answer.
+Asking QED already at smaller bounds would not change the weight of the answer. A set that
 QED proves at a bound $N<N_{\max}$ is sufficient and result-admissible within $M$, and it is a
 minimum-weight hitting set of kill sets that every element of $\Wfam^{N_{\max},M}$ also hits, so
 no such element is lighter. Only the label can differ, when QED proves one minimum-weight

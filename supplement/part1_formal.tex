@@ -508,7 +508,8 @@ inclusion atom as declared: it is exempt from Definition~\ref{def:realizable},
 and the closure adds an inclusion atom only if $\Sigma$ contains a uniqueness
 atom on its target and $\Sigma\setminus\nabla$ does not.
 Lemma~\ref{lem:closure} and the results below hold unchanged, since their
-proofs then treat the exempt atoms like $\NN$ or $\CHK$ atoms.
+proofs then treat the exempt atoms like $\NN$ or $\CHK$ atoms. In particular,
+Algorithm~\ref{alg:relax} never skips an exempt atom but tests it like any other.
 \end{remark}
 
 For strengthening, realizability of $\Sigma\cup\Delta$ is the requirement
@@ -1381,9 +1382,9 @@ separate, fixed bound $M$ rather than within the current verification
 bound, so blocked sets never have to be reset. Admissibility checks do not
 involve $\Diff$ and are typically cheaper than equivalence checks, so $M$
 can be chosen larger than $N_{\max}$. The experiments use $N_0=1$ and
-$N_{\max}=M=2$, and run \textsc{UnboundedProve} once, after the loop, on the
-answer at $N_{\max}$; Section~\ref{sec:impl-qed} shows that this can change the
-label of the answer but not its weight.
+$N_{\max}=M=2$. \textsc{UnboundedProve} runs only once, on the answer at
+$N_{\max}$, so it decides the label of the answer but not its weight
+(Section~\ref{sec:impl-qed}).
 
 \begin{algorithm}[t]
 \caption{$\textsc{Strengthen}(Q_1,Q_2,\Sigma,\Cpool,w,N_0,N_{\max},M)$}
@@ -1407,12 +1408,12 @@ label of the answer but not its weight.
       \State \Return \textsf{Infeasible} \Comment{$D\models\Sigma\cup\Cpool$}
     \EndIf
     \State $\mathcal K\gets\mathcal K\cup\{K_D\}$
+  \ElsIf{$N<N_{\max}$}
+    \State $N\gets\min(2N,N_{\max})$ \Comment{$\mathcal K$ and $\mathcal B$ stay valid}
   \ElsIf{$\textsc{UnboundedProve}(Q_1,Q_2,\Sigma\cup\Delta)$ succeeds}
     \State \Return $(\Delta,\textsf{Confirmed})$
-  \ElsIf{$N=N_{\max}$}
-    \State \Return $(\Delta,\textsf{Bounded})$
   \Else
-    \State $N\gets\min(2N,N_{\max})$ \Comment{$\mathcal K$ and $\mathcal B$ stay valid}
+    \State \Return $(\Delta,\textsf{Bounded})$
   \EndIf
 \EndLoop
 \end{algorithmic}
@@ -1426,7 +1427,7 @@ Algorithm~\ref{alg:strengthen} terminates after at most
 $2^{|\Cpool|+1}+\lceil\log_2(N_{\max}/N_0)\rceil+1$ iterations. Let $N$ be
 the final verification bound.
 \begin{enumerate}
-\item[(a)] If it returns $(\Delta,\textsf{Confirmed})$, then $\Delta$ is a
+\item[(a)] If it returns $(\Delta,\textsf{Confirmed})$, then $N=N_{\max}$, $\Delta$ is a
   minimum-weight element of $\Wfam^{N,M}$, $\Delta\in\Wfam_M$, and
   $w(\Delta)\le w(\Delta^*)$ for every $\Delta^*\in\Wfam_M$. Moreover,
   $\Delta$ is a subset-minimal element of both $\Wfam^{N,M}$ and $\Wfam$.
@@ -1479,14 +1480,14 @@ sufficient at bound $N$: such a $\Delta'$ would be result-admissible within
 $M$ by downward closure, so $\Delta'\in\Wfam^{N,M}$ with $w(\Delta')<w(\Delta)$
 because $w>0$, a contradiction.
 
+The algorithm returns a set $\Delta$ only when $N=N_{\max}$.
 (a) By soundness of \textsc{UnboundedProve}, $Q_1\equiv_{\Sigma\cup\Delta}Q_2$;
 with the admissibility test, $\Delta\in\Wfam_M$. By
 Lemma~\ref{lem:families}(a), $\Wfam_M\subseteq\Wfam^{N,M}$, so
 $w(\Delta)\le w(\Delta^*)$ for every $\Delta^*\in\Wfam_M$. A set
 $\Delta'\subsetneq\Delta$ in $\Wfam$ would be sufficient at bound $N$, which
 was just excluded, so $\Delta$ is subset-minimal in $\Wfam$.
-(b) The algorithm returns \textsf{Bounded} only when $N=N_{\max}$; apply the
-optimality argument.
+(b) Apply the optimality argument.
 (c) If $K_D=\emptyset$, then $D$ is separating and $D\models\Sigma\cup\Cpool$,
 so $D\in\Inst(\Sch,\Sigma\cup\Delta)$ for every $\Delta\subseteq\Cpool$ and no
 $\Delta$ is sufficient. If no candidate exists, then $\mathcal H=\emptyset$,
