@@ -3,7 +3,7 @@
 attribute the difference: rerun our checker with VeriEQL's conventions switched on one at a time.
   1. every relation has exactly N rows (VeriEQL's bound, finding F4). No difference left: cause F4.
   2. idem, and Sigma has the NOT NULLs that VeriEQL's constraint encoding implies (finding F2): a column
-     of a CHECK, and a referencing column whose target is never NULL. No difference left: cause F2.
+     of a CHECK and a referencing column. No difference left: cause F2.
      Otherwise VeriEQL's label is wrong under its own reading of the constraints and of the bound, so the
      cause is its query encoding; the separating instance is executed on MySQL as proof.
 Until 2026-12-26 step 2 ran VeriEQL with its constraint encoding and those of our corrections that
@@ -27,19 +27,16 @@ DEFECT = 'query encoding defect (Neq with VeriEQL\'s constraints once the querie
 
 
 def verieql_sigma(sigma):
-    """Sigma and the NOT NULLs implied by VeriEQL's constraint encoding; the flag tells whether a foreign
-    key references a nullable column (VeriEQL then allows a NULL that also occurs in the target)."""
-    never = {(a.table, a.column) for a in sigma if isinstance(a, A.NotNull)}
-    extra, open_fk = [], False
+    """Sigma and the NOT NULLs implied by VeriEQL's constraint encoding: no column of a CHECK and no
+    referencing column can be NULL. A NULL never matches a referenced value, not even a NULL
+    (probes/verieql_semantics_probe.py)."""
+    extra = []
     for a in sigma:
         if isinstance(a, A.Check):
             extra += [A.NotNull(a.table, c) for c in A.pred_columns(a.pred)]
         elif isinstance(a, A.Inclusion):
-            if all((a.ref_table, c) in never for c in a.ref_columns):
-                extra += [A.NotNull(a.table, c) for c in a.columns]
-            else:
-                open_fk = True
-    return list(sigma) + [a for a in dict.fromkeys(extra) if a not in sigma], open_fk
+            extra += [A.NotNull(a.table, c) for c in a.columns]
+    return list(sigma) + [a for a in dict.fromkeys(extra) if a not in sigma]
 
 
 def explain(args):
@@ -51,7 +48,7 @@ def explain(args):
         exact = FlipChecker(schema, sql1, sql2, sigma, bound=bound, exact_size=True).separating(sigma)
         if exact is None:
             return row['line'], F4, row, info
-        strong, info['open_fk'] = verieql_sigma(sigma)
+        strong = verieql_sigma(sigma)
         w = FlipChecker(schema, sql1, sql2, strong, bound=bound, exact_size=True).separating(strong)
         if w is None:
             return row['line'], F2, row, info

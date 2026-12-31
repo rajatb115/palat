@@ -33,7 +33,11 @@
 \paragraph{Semantics of the bound.} The checker considers instances with \emph{at most}
 $N$ rows per relation. VeriEQL's definition also allows at most $N$, but its implementation
 instantiates exactly $N$ (\fpath{environment.py} asserts every base tuple present), which misses
-witnesses that need an empty relation. Answers are labeled \textsf{Bounded} unless QED
+witnesses that need an empty relation. The script \fpath{probes/verieql\_semantics\_probe.py}
+reproduces this on a small example. It also shows that VeriEQL's encoding never allows a \sql{NULL} in a
+column of a comparison, \sql{IN} or \sql{BETWEEN} constraint or in a foreign key, although SQL
+allows both. The results are the same for the commit we use, for release v1.0 and for the copy of VeriEQL in SpotIt+.
+Answers are labeled \textsf{Bounded} unless QED
 confirms them.
 
 % =====================================================================

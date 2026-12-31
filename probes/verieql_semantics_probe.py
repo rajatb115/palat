@@ -1,10 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Probe how VeriEQL encodes CHECK-like and foreign-key constraints w.r.t. NULL.
+"""Probe how VeriEQL encodes CHECK-like and foreign-key constraints w.r.t. NULL, and what its bound means.
 
 Each probe compares `rows with NULL in the column` against an always-empty query.
 Equivalent  => the constraint forbids NULL in that column.
 SQL semantics (Definition 1 of the note): CHECK passes on UNKNOWN, FK (MATCH SIMPLE)
 ignores rows with a NULL referencing value, so SQL expects NON-equivalent in every probe.
+The last probe compares R with the cross join of R and S at bound 1: the two differ exactly on databases
+with an empty S. Equivalent => the tool only considers databases in which S has a row.
+Set VERIEQL_DIR to probe another version (e.g. release v1.0) or SpotIt+'s fork.
 """
 import contextlib
 import io
@@ -34,6 +37,7 @@ probes = [
     ('no constraint', T, [], NULL_T, EMPTY_T),
     ('CHECK x > 5', T, [{'gt': [{'value': 'T__X'}, 5]}], NULL_T, EMPTY_T),
     ('CHECK x <> 6', T, [{'neq': [{'value': 'T__X'}, 6]}], NULL_T, EMPTY_T),
+    ('x BETWEEN 0 AND 5', T, [{'between': [{'value': 'T__X'}, 0, 5]}], NULL_T, EMPTY_T),
     ('x IN {1,2}', T, [{'in': [{'value': 'T__X'}, [1, 2]]}], NULL_T, EMPTY_T),
 ]
 RS = {'R': {'A': 'INT'}, 'S': {'B': 'INT'}}
@@ -42,6 +46,13 @@ probes.append((
     [{'primary': [{'value': 'S__B'}]}, {'foreign': [{'value': 'R__A'}, {'value': 'S__B'}]}],
     "SELECT A FROM R WHERE A IS NULL", "SELECT A FROM R WHERE A <> A",
 ))
+NULL_R, EMPTY_R = "SELECT A FROM R WHERE A IS NULL", "SELECT A FROM R WHERE A <> A"
+probes.append(('FK R.a -> S.b, S.b nullable', RS, [{'foreign': [{'value': 'R__A'}, {'value': 'S__B'}]}], NULL_R, EMPTY_R))
+R2 = {'R': {'A': 'INT', 'C': 'INT'}}
+for op, sign in (('eq', '='), ('neq', '<>'), ('lt', '<')):
+    probes.append((f'CHECK a {sign} c (two columns)', R2, [{op: [{'value': 'R__A'}, {'value': 'R__C'}]}], NULL_R, EMPTY_R))
 
 for name, schema, cs, q1, q2 in probes:
-    print(f'{name:24s} -> {check(schema, cs, q1, q2)}   (SQL semantics: Neq)')
+    print(f'{name:30s} -> {check(schema, cs, q1, q2)}   (SQL semantics: Neq)')
+print(f"{'at most 1 row: empty S':30s} -> {check(RS, [], 'SELECT R.A FROM R', 'SELECT R.A FROM R CROSS JOIN S', bound=1)}"
+      '   (at most N rows: Neq)')
