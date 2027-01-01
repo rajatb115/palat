@@ -198,7 +198,7 @@ TPC-H pilot (RQ6) & Calcite's 119 \sql{CoreRules} rules, each alone (Hep planner
 \end{longtable}
 
 % =====================================================================
-\section{Corrections during the study and re-runs}\label{sec:setup-reruns}
+\section{Corrections and repeated runs}\label{sec:setup-reruns}
 % =====================================================================
 
 The defects of Table~\ref{tab:fixes} were found while the experiments ran, and an answer computed
@@ -307,7 +307,7 @@ smallest enumerated relaxation and would call MaxSMT only if the enumeration hit
 (never). The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.
 
 % =====================================================================
-\section{What each claim relies on}\label{sec:setup-trust}
+\section{Trusted components}\label{sec:setup-trust}
 % =====================================================================
 
 The theorems assume an exact encoding (Assumption~\ref{asm:enc}). We do not prove this assumption: the 23 defects show that it
@@ -388,7 +388,7 @@ encoding, whereas that they \emph{agree} is only as reliable as the encoding and
 \end{description}
 
 % =====================================================================
-\section{Using a strengthening in practice}\label{sec:setup-use}
+\section{Use of strengthenings}\label{sec:setup-use}
 % =====================================================================
 
 A relaxation has a direct use: it says which constraint a rewrite needs. A strengthening needs more care. It says that two queries

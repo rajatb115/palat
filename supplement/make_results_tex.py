@@ -196,7 +196,7 @@ for l, _ in S:
 w('\\end{itemize}')
 
 # ---------------------------------------------------------------- E2
-w('\\section{Algorithms versus baselines (RQ2, E2)}\\label{sec:res-e2}\n')
+w('\\section{Comparison with baselines (RQ2, E2)}\\label{sec:res-e2}\n')
 for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaustive'], 'Relaxation (relaxed pairs)'),
                              ('strengthen', ['alg2', 'alg2_fixed', 'b1_exhaustive', 'b2_greedy', 'b5_add_all'],
                               'Strengthening (pairs not equivalent under $\\Sigma$)')]:

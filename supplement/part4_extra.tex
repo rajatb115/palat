@@ -39,7 +39,7 @@ these pairs, so what they lack is an admissible answer and not a candidate.
 \fpath{run\_strengthen\_benchmark.py} makes this check for every pair without an answer.
 
 % =====================================================================
-\section{LLM baselines and candidate pools in full}\label{sec:res-llm-pools}
+\section{LLM baselines and candidate pools}\label{sec:res-llm-pools}
 The paper (RQ2 and RQ8) summarizes these results; this is the full account.
 
 \paragraph{LLM baselines (RQ2).} We asked Qwen3.5-35B-A3B (open weights,
@@ -234,7 +234,7 @@ $k=4$, $p=8$ (optimum 12) & \quad no bound doubling & 1/1 & 225 & 49.5, opt.\\
 \end{table}
 
 % =====================================================================
-\section{Constraint-dependent answers that need a key}\label{sec:res-needkey}
+\section{Relaxed pairs that need a key}\label{sec:res-needkey}
 % =====================================================================
 
 QED receives only \sql{NOT NULL} constraints (Section~\ref{sec:impl-qed}), including the
