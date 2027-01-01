@@ -89,6 +89,8 @@ listed answer of the same size does not have this problem.
 algorithms are not affected. A stricter test excludes them: if both queries are aggregates without \sql{GROUP BY}, it also requires that a
 row reaches at least one of the two. This condition is downward-closed as well, so Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} work
 with it unchanged. We repeated RQ1's strengthening with this test (\sql{FLIP\_STRICT\_ADM=1}) for all non-equivalent pairs of two such aggregates.
+The settings are those of RQ1 (Section~\ref{sec:setup-settings}), except that pairs that reached the time limit were not run a second time.
+We added the test after the other experiments. It is switched off by default and does not affect their results.
 
 \begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
 \begin{tabular}{@{}lrrr@{}}

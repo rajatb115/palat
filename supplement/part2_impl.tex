@@ -15,6 +15,8 @@
 \item \fpath{encoding.py} and \fpath{checker.py}: our encoding of the atoms over VeriEQL's
   symbolic tables, one selector literal per atom (Section~\ref{sec:reduction}), and the
   bounded checker that solves under assumptions and decodes models into instances;
+\item \fpath{aggregate\_input.py}: the rows that reach an aggregate without \sql{GROUP BY}, for the stricter admissibility test of
+  Section~\ref{sec:res-vacuous};
 \item \fpath{relax.py} (Algorithm~\ref{alg:relax}, MaxSMT, MCS enumeration),
   \fpath{strengthen.py} (Algorithms~\ref{alg:strengthen} and~\ref{alg:enum}, the
   counterexample-driven pool, the strength-aware repair), \fpath{strength.py}

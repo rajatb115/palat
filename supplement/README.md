@@ -13,7 +13,7 @@
   of every experiment, corrections and repeated runs, trusted components, limitations, the use
   of strengthenings, and a comparison with WeTune and SeQLean;
 * **Part IV** — complete results per benchmark and constraint set (relaxation,
-  strengthening, the admissibility bound, realizable flips, baselines, scalability and ablations, QED, bound sensitivity, relabels,
+  strengthening, the admissibility bound, vacuous answers, realizable flips, baselines, scalability and ablations, QED, bound sensitivity, relabels,
   cost versus strength and the repair step, candidate pools, the TPC-H pilot, the LLM
   baselines and their prompts);
 * **Part V** — the defects found in VeriEQL, a VeriEQL fork, QED and SQLSolver, each with a

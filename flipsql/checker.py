@@ -412,7 +412,8 @@ class FlipChecker:
         """(Result-)admissibility within this checker's bound (Definition 2.3 of the paper):
         an instance satisfying ``active`` in which every relation in ``tables`` (default:
         those the queries reference) is non-empty and, if ``result``, Q1 or Q2 returns a
-        non-empty result. Returns a witness instance or None."""
+        non-empty result. Returns a witness instance or None. With STRICT_ADMISSIBILITY, two
+        aggregates without GROUP BY must also have a row that reaches one of them."""
         from ._verieql import And as _And, Or as _Or
         from .convert import referenced_tables
         if result and STRICT_ADMISSIBILITY:
