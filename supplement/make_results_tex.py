@@ -214,6 +214,12 @@ for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaus
               f'{fmt(med([x.get("calls") for x in ok]))} & {fmt(med([x.get("secs") for x in ok]))}\\\\')
         w('\\midrule' if b != 'bird_spotit' else '')
     w('\\bottomrule\\end{tabular}\\end{center}\n')
+    if mode == 'relax':  # is Algorithm 1's minimal relaxation also minimum?
+        both = {b: [r for r in load(f'{b}_e2_relax') if r['alg1'].get('status') == r['maxsmt'].get('status') == 'found'] for b in ('leetcode', 'bird_declared', 'bird_spotit')}
+        gap = {b: [len(r['alg1']['answer']) - len(r['maxsmt']['answer']) for r in rs] for b, rs in both.items()}
+        assert all(set(x) == {0, 1} for x in gap.values())
+        w('\\noindent Algorithm~1 and MaxSMT both finish on ' + ' / '.join(n(len(x)) for x in gap.values()) + " pairs (LeetCode / BIRD, declared keys / BIRD, SpotIt+). Algorithm~1's answer is "
+          'a minimum one for ' + ' / '.join(f'{100 * x.count(0) / len(x):.1f}\\%' for x in gap.values()) + ' of them and one atom larger for the others.\n')
 
 # ---------------------------------------------------------------- E3
 w('\\section{Scalability and ablations (RQ2, E3)}\\label{sec:res-e3}\n')
@@ -327,6 +333,9 @@ w(f'\\paragraph{{Which queries fail at $N=3$.}} The {n(len(fl))} failures come f
 
 # ---------------------------------------------------------------- relabels
 w('\\section{Re-labeling (RQ4)}\\label{sec:res-relabel}\n')
+# from the bounds in VeriEQL's own output (experiments/2025_10_31/leetcode.out), which is not part of the artifact
+w("\\noindent Of the 13{,}932 labels ``equivalent'' that we check, VeriEQL's run established all but six for at least two rows per table. The six\n"
+  'hold only for one row per table; four of them are among the labels that change at $N=2$.\n')
 for b, lab in [('leetcode_relabels_n2', '$N=2$'), ('leetcode_relabels_n3', '$N=3$ (labels that change only at $N=3$)')]:
     rs = load(b) or []
     c = collections.Counter(r['cause'] for r in rs)

@@ -39,6 +39,58 @@ these pairs, so what they lack is an admissible answer and not a candidate.
 \fpath{run\_strengthen\_benchmark.py} makes this check for every pair without an answer.
 
 % =====================================================================
+\section{Vacuous answers for aggregates}\label{sec:res-vacuous}
+% =====================================================================
+
+Result-admissibility asks for a non-empty result (Definition~\ref{def:adm}). An aggregate without \sql{GROUP BY} returns a row
+even if no row reaches it, so for such a query this condition excludes nothing. An answer can therefore be admissible although it
+lets no row reach the aggregates. For \sql{SELECT COUNT(A) FROM T WHERE B > 5} and \sql{SELECT COUNT(*) FROM T WHERE B > 5}, with
+an integer column \sql{B}, the answer $\CHK(T,B<6)$ is admissible, but both counts are then always 0. The useful answer, $\NN(T,A)$,
+has the same size. Pair 45 of BIRD (counted from 0) is a real case: both queries count schools with \sql{AVGSCRMATH > 400}, and
+Algorithm~\ref{alg:strengthen} adds \sql{CHECK (AVGSCRMATH < 399)}.
+
+We counted such answers among the results of RQ1 (\fpath{scripts/vacuous\_check.py}, \fpath{results/checks/}). For every strengthened pair
+whose two queries are aggregates without \sql{GROUP BY}, the script replaces each aggregate by the rows that it reads and asks the solver
+whether $\Sigma$ and the answer let a row reach at least one of the two. If not, the answer is vacuous, and the script also tests the other
+minimal answers listed for the pair (at most 20).
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Strengthened pairs & 4{,}042 & 1{,}819 & 1{,}709\\
+\quad both queries are aggregates without \sql{GROUP BY} & 504 & 559 & 514\\
+\quad\quad Algorithm~\ref{alg:strengthen}'s answer is vacuous & 33 (0.8\%) & 232 (12.8\%) & 219 (12.8\%)\\
+\quad\quad\quad another listed answer is not & 32 & 116 & 111\\
+\quad\quad\quad\quad and has the same size & 0 & 72 & 70\\
+\quad\quad\quad all listed answers are vacuous & 1 & 116 & 108\\
+\quad\quad\quad\quad and the list is complete & 1 & 61 & 83\\
+\midrule
+Strengthened, share of the non-equivalent pairs & 69.0\% & 54.5\% & 52.7\%\\
+\quad without the pairs whose listed answers are all vacuous & 68.9\% & 51.0\% & 49.3\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The counts are the same for databases with at most two and with at most three rows per table, and no check timed out. Percentages in the
+third row refer to all strengthened pairs. On BIRD, most vacuous answers are \sql{CHECK}s that contradict a condition of both
+queries: 224 of the 253 answers that consist of \sql{CHECK}s only with the declared keys, and 212 of 243 with SpotIt+'s constraints. The
+33 LeetCode pairs belong to one problem (585), whose queries select repeated values of a column; the answer makes this column unique. The table
+does not cover aggregates inside a subquery.
+
+\paragraph{Contradictory \sql{CHECK}s.} A related kind of answer adds two \sql{CHECK}s that no value satisfies together, such as
+\sql{RATING < 3} and \sql{RATING > 3}. A \sql{CHECK} also passes if it is UNKNOWN, so the two constraints do not empty the table. They
+force the column to be \sql{NULL} in every row. Algorithm~\ref{alg:strengthen}'s answer is of this kind for 8 pairs on LeetCode, 21 on BIRD with the declared
+keys and one with SpotIt+'s constraints. The 22 BIRD pairs are also in the table above. For 6 of the 8 LeetCode pairs, another
+listed answer of the same size does not have this problem.
+
+These answers satisfy Definition~\ref{def:adm}, so the theorems and the guarantees of the algorithms are not affected. RQ2, RQ7 and RQ8 use the same definition
+for all methods, so their answers can have the same problem; we did not count them there. A stricter definition would also require that a row reaches
+such an aggregate. This condition is downward-closed as well, so Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} would work with it
+unchanged. We have not repeated the experiments with it.
+
+% =====================================================================
 \section{LLM baselines and candidate pools}\label{sec:res-llm-pools}
 The paper (RQ2 and RQ8) summarizes these results; this is the full account.
 

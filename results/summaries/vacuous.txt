@@ -1,0 +1,42 @@
+# bird_declared, at most 2 rows per table
+  non-equivalent pairs 3337, strengthened 1819 (54.5%)
+  both queries are aggregates without GROUP BY: 559, undecided 0
+  vacuous answer: 232 (12.8% of the strengthened pairs); kinds {'CHK': 224, 'NN': 6, 'CHK+IND+NN': 1, 'CHK+NN': 1}
+  another listed answer is not vacuous: 116, of the same size: 72
+  every listed answer is vacuous: 116, of these with a complete list: 61; undecided: 0
+  strengthened without these 116 pairs: 51.0%
+# bird_declared, at most 3 rows per table
+  non-equivalent pairs 3337, strengthened 1819 (54.5%)
+  both queries are aggregates without GROUP BY: 559, undecided 0
+  vacuous answer: 232 (12.8% of the strengthened pairs); kinds {'CHK': 224, 'NN': 6, 'CHK+IND+NN': 1, 'CHK+NN': 1}
+  another listed answer is not vacuous: 116, of the same size: 72
+  every listed answer is vacuous: 116, of these with a complete list: 61; undecided: 0
+  strengthened without these 116 pairs: 51.0%
+# bird_spotit, at most 2 rows per table
+  non-equivalent pairs 3245, strengthened 1709 (52.7%)
+  both queries are aggregates without GROUP BY: 514, undecided 0
+  vacuous answer: 219 (12.8% of the strengthened pairs); kinds {'CHK': 212, 'NN': 5, 'CHK+IND': 1, 'CHK+NN': 1}
+  another listed answer is not vacuous: 111, of the same size: 70
+  every listed answer is vacuous: 108, of these with a complete list: 83; undecided: 0
+  strengthened without these 108 pairs: 49.3%
+# bird_spotit, at most 3 rows per table
+  non-equivalent pairs 3245, strengthened 1709 (52.7%)
+  both queries are aggregates without GROUP BY: 514, undecided 0
+  vacuous answer: 219 (12.8% of the strengthened pairs); kinds {'CHK': 212, 'NN': 5, 'CHK+IND': 1, 'CHK+NN': 1}
+  another listed answer is not vacuous: 111, of the same size: 70
+  every listed answer is vacuous: 108, of these with a complete list: 83; undecided: 0
+  strengthened without these 108 pairs: 49.3%
+# leetcode, at most 2 rows per table
+  non-equivalent pairs 5862, strengthened 4042 (69.0%)
+  both queries are aggregates without GROUP BY: 504, undecided 0
+  vacuous answer: 33 (0.8% of the strengthened pairs); kinds {'UQ=': 24, 'UQ': 9}
+  another listed answer is not vacuous: 32, of the same size: 0
+  every listed answer is vacuous: 1, of these with a complete list: 1; undecided: 0
+  strengthened without these 1 pairs: 68.9%
+# leetcode, at most 3 rows per table
+  non-equivalent pairs 5862, strengthened 4042 (69.0%)
+  both queries are aggregates without GROUP BY: 504, undecided 0
+  vacuous answer: 33 (0.8% of the strengthened pairs); kinds {'UQ=': 24, 'UQ': 9}
+  another listed answer is not vacuous: 32, of the same size: 0
+  every listed answer is vacuous: 1, of these with a complete list: 1; undecided: 0
+  strengthened without these 1 pairs: 68.9%

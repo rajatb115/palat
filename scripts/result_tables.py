@@ -225,6 +225,26 @@ def admbound_table():
     return 'part4_extra', 'Strengthened pairs with a blocked set', list(rows.items())
 
 
+def vacuous_table():
+    rows = collections.defaultdict(list)
+    for b in BENCH:
+        every, recs = load(f'{b}_strengthen'), load(f'checks/vacuous_{b}_M2')
+        vacuous = [r for r in recs if r['vacuous']]
+        good = [r for r in vacuous if any(a['reached'] for a in r['answers'])]
+        bad = [r for r in vacuous if all(a['reached'] is False for a in r['answers'])]
+        strong = count(every, 'strengthened')
+        rows['Strengthened pairs'].append(n(strong))
+        rows['\\quad both queries are aggregates without \\sql{GROUP BY}'].append(n(len(recs)))
+        rows["\\quad\\quad Algorithm~\\ref{alg:strengthen}'s answer is vacuous"].append(f'{n(len(vacuous))} ({100 * len(vacuous) / strong:.1f}\\%)')
+        rows['\\quad\\quad\\quad another listed answer is not'].append(n(len(good)))
+        rows['\\quad\\quad\\quad\\quad and has the same size'].append(n(sum(min(len(a['add']) for a in r['answers'] if a['reached']) <= len(r['add']) for r in good)))
+        rows['\\quad\\quad\\quad all listed answers are vacuous'].append(n(len(bad)))
+        rows['\\quad\\quad\\quad\\quad and the list is complete'].append(n(sum(r['stop'] == 'complete' for r in bad)))
+        rows['Strengthened, share of the non-equivalent pairs'].append(f'{100 * strong / len(every):.1f}\\%')
+        rows['\\quad without the pairs whose listed answers are all vacuous'].append(f'{100 * (strong - len(bad)) / len(every):.1f}\\%')
+    return 'part4_extra', 'both queries are aggregates without', list(rows.items())
+
+
 def llm_table():
     rows = collections.defaultdict(list)
     for b in ('leetcode', 'bird_declared'):
@@ -316,7 +336,7 @@ def ties_table():
     return 'part4_extra', 'Pairs confirmed after the tie-break', list(rows.items())
 
 
-TABLES = [relax_table, e2_relax_table, e2_strengthen_table, qed_table, protects_table, nondeterminism_table, admbound_table,
+TABLES = [relax_table, e2_relax_table, e2_strengthen_table, qed_table, protects_table, nondeterminism_table, admbound_table, vacuous_table,
           llm_table, largest_table, realizable_table, ties_table]
 
 

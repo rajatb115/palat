@@ -65,7 +65,8 @@ LLM (RQ2, RQ8) & model asked on 18--19 October; answers checked with the final v
 \begin{description}
 \item[Calcite] 397 pairs over the EMP/DEPT schema from VeriEQL's benchmark
   (\fpath{calcite2.jsonlines}), derived from Calcite's rule tests; keys, \sql{NOT NULL} and
-  foreign keys on every pair. Validation on PostgreSQL.
+  foreign keys on every pair. Validation on PostgreSQL. We use the benchmark as published: 388 of the pairs are distinct, and six
+  consist of two identical queries (five of them are unsupported, and one is equivalent without constraints).
 \item[LeetCode] 23{,}994 pairs of accepted solutions to 56 LeetCode SQL problems from
   VeriEQL's benchmark, with VeriEQL's published labels (\fpath{experiments/2025\_10\_31}).
   Validation on MySQL (the problems are written for MySQL).
@@ -247,7 +248,7 @@ $N=3$; a pair counts as a timeout only if both runs time out.
 \end{itemize}
 
 \paragraph{Errors of MySQL.} Four LeetCode problems contain queries that MySQL~8.0.33 evaluates wrongly
-on some databases. For the first three problems, PostgreSQL and SQLite return the rows of our formula on every database we tried.
+on some databases. We did not test other versions of MySQL, which may evaluate these queries differently. For the first three problems, PostgreSQL and SQLite return the rows of our formula on every database we tried.
 \begin{itemize}\itemsep0pt
 \item Problem 183 (line 487) selects the customers with \sql{ID NOT IN (SELECT CUSTOMERID FROM ORDERS GROUP
   BY CUSTOMERID HAVING COUNT(CUSTOMERID)>0)}. The \sql{HAVING} clause removes the group of \sql{NULL}s, so the
@@ -356,6 +357,8 @@ encoding, whereas that they \emph{agree} is only as reliable as the encoding and
   window functions, date and string functions, casts to \sql{REAL}, comparisons of text with numbers, and correlated
   subqueries other than \sql{[NOT] EXISTS} with one equality (Section~\ref{sec:res-relax} lists them per benchmark).
   On LeetCode, 2{,}039 pairs are unsupported because a constraint of the benchmark has no DDL counterpart.
+  On BIRD, 413 pairs are unsupported because their queries return different numbers of columns. No constraint can make such a pair
+  equivalent. If we counted them as non-equivalent, strengthening would work for 49\% / 47\% of the non-equivalent BIRD pairs instead of 55\% / 53\%.
 \item[Bounds.] The results of the paper are for at most two rows per table. A bounded ``equivalent'' answer can be wrong on
   larger databases: on LeetCode, 2.6\% of these answers fail with three rows, and 14.9\% of the pairs time out there. With four
   rows, 8\% (Calcite) to 30\% (LeetCode) of the rechecked answers time out (Section~\ref{sec:res-guarantees}). That a
@@ -374,10 +377,12 @@ encoding, whereas that they \emph{agree} is only as reliable as the encoding and
   columns and \sql{CHECK}s on integer columns; only the LLM pool proposes \sql{CHECK}s on other columns. Declared keys and foreign
   keys over several columns are supported. In the reference pool $P_4$, keys over two columns never give an additional or a
   smaller answer (Section~\ref{sec:res-llm-pools}).
+\item[Vacuous answers.] Result-admissibility does not exclude constraints that let no row reach an aggregate without \sql{GROUP BY}. This
+  concerns 12.8\% of the strengthened BIRD pairs and 0.8\% of the strengthened LeetCode pairs (Section~\ref{sec:res-vacuous}).
 \item[Benchmarks.] The benchmarks are not a sample of production SQL. The Calcite pairs come from tests of rewrite rules and
   share one small schema. The LeetCode queries are short solutions of exercises. The BIRD pairs depend on the ten text-to-SQL
   systems that produced the predictions and on SpotIt's normalization of the queries. Our percentages therefore describe these
-  benchmarks, not SQL in general. The LeetCode pairs also come from 56 problems with very different numbers of pairs. One problem contributes 259 of the
+  benchmarks, not SQL in general. The LeetCode pairs also come from 56 problems with very different numbers of pairs. Five problems supply 47\% of the relaxed pairs at $N=2$. Over the 49 problems that have pairs equivalent under $\Sigma$, the median share of relaxed pairs is 11.5\%, and 11 problems have none. One problem contributes 259 of the
   294 answers that fail at $N=3$, and five problems contribute 53\% of the changed labels (Section~\ref{sec:res-relabel}).
 \item[Dialects.] Each benchmark is validated in one dialect. Some flips depend on it, such as those caused by MySQL's rule for
   \sql{GROUP BY}.
@@ -404,7 +409,7 @@ agree \emph{if} certain constraints hold, not that these constraints do hold or 
   and the queries probably ask different questions.
 \end{description}
 
-\noindent \tool{} excludes only constraints that make the comparison vacuous. It cannot tell a constraint that is merely sufficient
+\noindent \tool{} excludes only constraints that make the comparison vacuous, and not all of them (Section~\ref{sec:res-vacuous}). It cannot tell a constraint that is merely sufficient
 from one that is true in the application. Three things help to tell them apart: \tool{} can list all minimal answers instead of
 one; the weights can express which constraints are plausible, for example with a lower weight for constraints that hold in example
 data, such as those that SpotIt+~\cite{tremante2026spotitplus} mines; and the tie-break of RQ7 avoids constraints that are stronger

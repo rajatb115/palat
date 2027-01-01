@@ -28,7 +28,7 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |
-| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, `admbound/` (reruns at larger admissibility bounds), and `checks/` (the checks of the final version, RQ5) |
+| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, `admbound/` (reruns at larger admissibility bounds), and `checks/` (the checks of the final version, RQ5, and the vacuous answers of RQ1) |
 | `supplement/` | supplemental material: full proofs, detailed results, experiment settings |
 
 ## Setup
@@ -141,6 +141,7 @@ The commands below read uncompressed files (`gunzip -k results/*.gz` keeps the o
 | RQ5 rows of the formula against the DBMS | `python scripts/output_check.py BENCH all out.jsonl --dbms mysql --count 30 --seed 7` | `results/checks/rows_*.jsonl.gz` |
 | RQ5 renamed tables and columns | `python scripts/rename_check.py BENCH all out.jsonl --dbms mysql --sample 2500` (Calcite: all 397 pairs; BIRD: 1,500) | `results/checks/renamed_*.jsonl.gz` |
 | Constraints judged by the formula, Python and the DBMS (supplement) | `python scripts/constraint_check.py BENCH out.jsonl --dbms mysql --count 5 --sample 1500` | `results/checks/constraints_*.jsonl.gz` |
+| Vacuous answers for aggregates (RQ1 and supplement) | `python scripts/vacuous_check.py BENCH STRENGTHEN out.jsonl --bound 2` (and 3); `python scripts/vacuous_check.py --summarize results` | `results/checks/vacuous_*.jsonl.gz`, `results/summaries/vacuous.txt` |
 | RQ5 defects and corrections | `python scripts/audit_defects.py` (original VeriEQL and ours), `scripts/check_every_fix.py`, `scripts/edge_cases.py`, `scripts/collation_check.py`; reproductions in `supplement/reproductions/` | — |
 | RQ6 constraints and rewrites | `python scripts/summarize_e9.py BENCH RELAX`; TPC-H: `tools/tpch/` then `run_relax_benchmark.py data/tpch/tpch_calcite.jsonlines ... --dbms postgres` | `results/tpch_calcite_relax.jsonl.gz` |
 | RQ7 cost versus strength, repair | `python scripts/run_e6.py BENCH STRENGTHEN out.jsonl`; `python scripts/run_refine.py BENCH STRENGTHEN out.jsonl` | `results/*_e6.jsonl.gz`, `*_refine.jsonl.gz` |

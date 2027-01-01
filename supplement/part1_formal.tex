@@ -201,7 +201,9 @@ For an integer column \sql{b} and \sql{SELECT a FROM R UNION ALL SELECT b FROM S
 same query with \sql{b > 6}, the constraint $\CHK(S,b\le 5)$ is
 result-admissible (the first branch can be non-empty), yet the weaker
 $\CHK(S,b\ne 6)$ also suffices. Only semantic minimality
-(Definition~\ref{def:semmin}) addresses this properly.
+(Definition~\ref{def:semmin}) addresses this properly. Nor does it exclude flips that
+empty the input of an aggregate without \sql{GROUP BY}, whose result is never empty;
+Section~\ref{sec:res-vacuous} counts these answers in our experiments.
 \end{remark}
 
 \begin{example}[Admissibility is not a local property]\label{ex:global}

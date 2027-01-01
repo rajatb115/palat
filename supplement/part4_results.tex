@@ -142,6 +142,8 @@ BIRD SpotIt+ (716) & \texttt{alg1} & 716 & 0 & 52 & 0.24\\
 
 \bottomrule\end{tabular}\end{center}
 
+\noindent Algorithm~1 and MaxSMT both finish on 3{,}760 / 627 / 715 pairs (LeetCode / BIRD, declared keys / BIRD, SpotIt+). Algorithm~1's answer is a minimum one for 99.1\% / 92.0\% / 93.8\% of them and one atom larger for the others.
+
 \paragraph{Strengthening (pairs not equivalent under $\Sigma$).} Per method: pairs found, timeouts (including solver timeouts), median solver calls and seconds over found pairs.
 
 \begin{center}\scriptsize\begin{tabular}{@{}llrrrr@{}}\toprule
@@ -626,6 +628,9 @@ databases without ties by hand, and SQLite confirms that the queries differ on t
 \paragraph{Which queries fail at $N=3$.} The 294 failures come from five problems: 259 from problem 1398, 28 from problem 1050, 4 from problem 1211, 2 from problem 1661, 1 from problem 619. The 35 failures outside the first problem all use \sql{GROUP BY} with an aggregate, 29 of them with \sql{HAVING}: a condition on a group, such as a count, can need more than two rows to differ.
 
 \section{Re-labeling (RQ4)}\label{sec:res-relabel}
+
+\noindent Of the 13{,}932 labels ``equivalent'' that we check, VeriEQL's run established all but six for at least two rows per table. The six
+hold only for one row per table; four of them are among the labels that change at $N=2$.
 
 \paragraph{Causes at $N=2$.} 2{,}615 changed labels; validation: confirmed 2{,}540, inconclusive 75.
 \begin{itemize}\itemsep0pt\small

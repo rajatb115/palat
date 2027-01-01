@@ -1,0 +1,34 @@
+# random databases: pairs reported as equivalent at N = 2
+  bird_declared:  answers: 4759; tested: 4759; separated with at most 2 rows per table: 0
+                  separated with 3 to 5 rows per table: 26; no table, so no random database: 0
+  bird_spotit:    answers: 2425; tested: 2425; separated with at most 2 rows per table: 0
+                  separated with 3 to 5 rows per table: 2; no table, so no random database: 0
+  calcite:        answers: 250; tested: 246; separated with at most 2 rows per table: 0
+                  separated with 3 to 5 rows per table: 0; no table, so no random database: 13; rejected by the DBMS: 4
+  leetcode:       answers: 15527; tested: 15284; separated with at most 2 rows per table: 0
+                  separated with 3 to 5 rows per table: 254; no table, so no random database: 0; rejected by the DBMS: 243
+  all:            answers: 22961; tested: 22714; separated with at most 2 rows per table: 0
+                  separated with 3 to 5 rows per table: 282; no table, so no random database: 13; rejected by the DBMS: 247
+  separated by 3 to 5 rows: 1.2%
+# rows of the formula against the DBMS
+  bird:           equal: 374308; different: 0; pairs: 6248
+                  pairs with a difference: 0
+  calcite:        equal: 14220; different: 0; pairs: 250
+                  pairs with a difference: 0
+  leetcode:       pairs: 17147; pairs with a difference: 2; equal: 1027318
+                  different: 8 (lines 487, 6912)
+  all:            equal: 1415846; different: 8; pairs: 23645
+                  pairs with a difference: 2
+# answers (status and minimal relaxations) after renaming all tables and columns
+  bird:           same: 1498; DIFFERENT: 0; of these unsupported with both names: 683
+                  time limit: 2
+  calcite:        same: 397; DIFFERENT: 0; of these unsupported with both names: 140
+  leetcode:       same: 2485; DIFFERENT: 0; of these unsupported with both names: 652
+                  time limit: 15
+  all:            same: 4380; DIFFERENT: 0; of these unsupported with both names: 1475
+                  time limit: 17
+# constraints judged by the formula, by Python and by the DBMS
+  bird_spotit:    unsupported: 686; agrees: 814
+  calcite:        unsupported: 141; agrees: 256
+  leetcode:       unsupported: 388; agrees: 1112
+  all:            unsupported: 1215; agrees: 2182

@@ -15,6 +15,13 @@ import os
 import sys
 
 
+def show(name, counts, end=''):
+    """One benchmark: its numbers, a few per line."""
+    items = [f'{k}: {v}' for k, v in counts.items()]
+    for i in range(0, len(items), 3):
+        print(f'  {name + ":" if i == 0 else "":15}', '; '.join(items[i:i + 3]) + (end if i + 3 >= len(items) else ''))
+
+
 def load(d, prefix):
     """(benchmark, records) for every file of one check."""
     for path in sorted(glob.glob(os.path.join(d, 'checks', f'{prefix}_*.jsonl.gz'))):
@@ -39,13 +46,13 @@ def random_databases(d):
                 c['rejected by the DBMS'] += 1
                 continue
             c['tested'] += 1
-            c['separated, at most 2 rows per table'] += r['status'] == 'differs_small'
-            c['separated, 3 to 5 rows per table'] += r['status'] == 'differs_large'
-            c['without a table, so without a random database'] += not any(r['tested'].get(k) for k in ('small', 'large'))
+            c['separated with at most 2 rows per table'] += r['status'] == 'differs_small'
+            c['separated with 3 to 5 rows per table'] += r['status'] == 'differs_large'
+            c['no table, so no random database'] += not any(r['tested'].get(k) for k in ('small', 'large'))
         total.update(c)
-        print(f'  {bench}:', dict(c))
-    print('  all:', dict(total))
-    print(f"  separated by 3 to 5 rows: {100 * total['separated, 3 to 5 rows per table'] / total['tested']:.1f}%")
+        show(bench, c)
+    show('all', total)
+    print(f"  separated by 3 to 5 rows: {100 * total['separated with 3 to 5 rows per table'] / total['tested']:.1f}%")
 
 
 def rows(d):
@@ -60,8 +67,8 @@ def rows(d):
             c['equal'] += r.get('counts', {}).get('equal', 0)
             c['different'] += r.get('counts', {}).get('wrong rows', 0)
         total.update(c)
-        print(f'  {bench}:', dict(c), 'lines', [r['line'] for r in recs if r['status'] == 'wrong rows'])
-    print('  all:', dict(total))
+        show(bench, c, f" (lines {', '.join(str(r['line']) for r in recs if r['status'] == 'wrong rows')})" if c['different'] else '')
+    show('all', total)
 
 
 def renamed(d):
@@ -76,10 +83,10 @@ def renamed(d):
                 c['time limit'] += 1
                 continue
             c['same' if old == new else 'DIFFERENT'] += 1
-            c['same, unsupported with both names'] += old == new and old[0].startswith('unsupported')
+            c['of these unsupported with both names'] += old == new and old[0].startswith('unsupported')
         total.update(c)
-        print(f'  {bench}:', dict(c))
-    print('  all:', dict(total))
+        show(bench, c)
+    show('all', total)
 
 
 def constraints(d):
@@ -88,8 +95,8 @@ def constraints(d):
     for bench, recs in load(d, 'constraints'):
         c = collections.Counter(r['status'] for r in recs)
         total.update(c)
-        print(f'  {bench}:', dict(c))
-    print('  all:', dict(total))
+        show(bench, c)
+    show('all', total)
 
 
 if __name__ == '__main__':
