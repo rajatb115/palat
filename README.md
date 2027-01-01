@@ -15,7 +15,7 @@ bounded SMT encoding (relations of at most N rows, query encoding from
 [VeriEQL](https://github.com/VeriEQL/VeriEQL)), and every witness is executed on a real DBMS
 (PostgreSQL, MySQL or SQLite) before it is reported.
 
-This repository contains the code, the inputs we built, the result files behind every number
+This repository contains the code, the inputs we built, the result files of all experiments
 in the paper, and the supplemental material (`supplement/`, with `supplement/supplement.pdf`).
 
 ## Layout
@@ -28,7 +28,7 @@ in the paper, and the supplemental material (`supplement/`, with `supplement/sup
 | `tools/` | `qed.sh` (QED wrapper), `tpch/` (Calcite rule harness for the TPC-H pilot) |
 | `probes/` | probes of VeriEQL's constraint semantics |
 | `data/tpch/` | TPC-H queries (from DuckDB) and the 261 Calcite rule-fired pairs |
-| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, and `admbound/` (reruns at larger admissibility bounds) |
+| `results/` | final result files (`*.jsonl.gz`, one JSON record per pair), `summaries/`, `admbound/` (reruns at larger admissibility bounds), and `checks/` (the checks of the final version, RQ5) |
 | `supplement/` | supplemental material: full proofs, detailed results, experiment settings |
 
 ## Setup
@@ -137,9 +137,11 @@ The commands below read uncompressed files (`gunzip -k results/*.gz` keeps the o
 | RQ3 unbounded confirmation | `python scripts/run_prover.py BENCH RELAX out.jsonl --strengthen STRENGTHEN` (`--keys` passes keys to QED, which is unsound) | `results/*_prover.jsonl.gz`, `results/leetcode_prover_keys.jsonl.gz` (with keys) |
 | RQ3 bound sensitivity | `python scripts/recheck_bounds.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --only @results/leetcode_sample300.txt --dbms mysql` | `results/*_bounds*.jsonl.gz` |
 | RQ4 re-labeling | `python scripts/explain_relabels.py BENCH RELAX 2 WORKERS out.jsonl` | `results/leetcode_relabels_n2.jsonl.gz`, `_n3` |
-| RQ5 random databases | `python scripts/random_check.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --dbms mysql --small 400 --large 200` | — |
-| RQ5 rows of the formula against the DBMS | `python scripts/output_check.py BENCH all out.jsonl --dbms mysql --count 30` | — |
-| RQ5 defects and corrections | `python scripts/audit_defects.py` (original VeriEQL and ours), `scripts/check_every_fix.py`, `scripts/edge_cases.py`, `scripts/collation_check.py`, `scripts/constraint_check.py`, `scripts/rename_check.py`; reproductions in `supplement/reproductions/` | — |
+| RQ5 random databases | `python scripts/random_check.py BENCH RELAX out.jsonl --strengthen STRENGTHEN --dbms mysql --small 400 --large 200 --seed 7` | `results/checks/random_*.jsonl.gz` |
+| RQ5 rows of the formula against the DBMS | `python scripts/output_check.py BENCH all out.jsonl --dbms mysql --count 30 --seed 7` | `results/checks/rows_*.jsonl.gz` |
+| RQ5 renamed tables and columns | `python scripts/rename_check.py BENCH all out.jsonl --dbms mysql --sample 2500` (Calcite: all 397 pairs; BIRD: 1,500) | `results/checks/renamed_*.jsonl.gz` |
+| Constraints judged by the formula, Python and the DBMS (supplement) | `python scripts/constraint_check.py BENCH out.jsonl --dbms mysql --count 5 --sample 1500` | `results/checks/constraints_*.jsonl.gz` |
+| RQ5 defects and corrections | `python scripts/audit_defects.py` (original VeriEQL and ours), `scripts/check_every_fix.py`, `scripts/edge_cases.py`, `scripts/collation_check.py`; reproductions in `supplement/reproductions/` | — |
 | RQ6 constraints and rewrites | `python scripts/summarize_e9.py BENCH RELAX`; TPC-H: `tools/tpch/` then `run_relax_benchmark.py data/tpch/tpch_calcite.jsonlines ... --dbms postgres` | `results/tpch_calcite_relax.jsonl.gz` |
 | RQ7 cost versus strength, repair | `python scripts/run_e6.py BENCH STRENGTHEN out.jsonl`; `python scripts/run_refine.py BENCH STRENGTHEN out.jsonl` | `results/*_e6.jsonl.gz`, `*_refine.jsonl.gz` |
 | RQ8 candidate pools | `python scripts/run_e4.py BENCH RELAX out.jsonl --sample 600 --seed 0` (595 LeetCode and 579 BIRD pairs remain after the last corrections of the encoding) | `results/*_e4.jsonl.gz` |
@@ -149,6 +151,15 @@ The commands below read uncompressed files (`gunzip -k results/*.gz` keeps the o
 
 `scripts/summarize_all.sh` regenerates `results/summaries/` from the result files
 (`VERIEQL_DIR=... BIRD_DIR=...` adds the E9 summary).
+
+`python scripts/summarize_checks.py` prints the RQ5 numbers from `results/checks/`. Two details:
+
+* 13 of the 22,714 equivalent pairs are Calcite queries without a table, so there is no random database for them. Both
+  queries of each pair return the same rows on PostgreSQL.
+* Of the 4,380 pairs whose answer does not change after renaming, 1,475 are pairs that PALAT reports as unsupported, with
+  the old names and with the new ones.
+
+The scripts in the row "RQ5 defects and corrections" have no stored output. They print their results when they are run again.
 
 ## Result records
 

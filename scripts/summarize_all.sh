@@ -33,6 +33,7 @@ for c in declared spotit; do
 done
 s $PY -W ignore scripts/realizable.py summarize results > $O/realizable.txt
 s $PY -W ignore scripts/summarize_admbound.py results > $O/admbound.txt
+s $PY -W ignore scripts/summarize_checks.py results > $O/checks.txt
 s $PY -W ignore scripts/run_e3.py --summarize $T/e3.jsonl > $O/e3.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/leetcode_e4.jsonl $B1/leetcode_strengthen.jsonl > $O/leetcode_e4.txt
 s $PY -W ignore scripts/run_e4.py --summarize $T/bird_declared_e4.jsonl $B1/bird_declared_strengthen.jsonl > $O/bird_declared_e4.txt
