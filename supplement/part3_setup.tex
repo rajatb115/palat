@@ -303,3 +303,41 @@ assumptions and turns an invalid one into a timeout (\fpath{FlipChecker.\_model\
 complete for every relaxed pair, and a minimum relaxation is a smallest minimal one. RQ1 therefore takes the
 smallest enumerated relaxation and would call MaxSMT only if the enumeration hit its limit of 64
 (never). The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.
+
+% =====================================================================
+\section{Limitations}\label{sec:setup-limits}
+% =====================================================================
+
+\begin{description}
+\item[Unsupported pairs.] \tool{} supports 73\% of the LeetCode, 56\% of the BIRD and 65\% of the Calcite pairs, and a
+  quarter of the pairs of the TPC-H pilot. Our percentages say nothing about the other pairs. The most frequent reasons are
+  window functions, date and string functions, casts to \sql{REAL}, comparisons of text with numbers, and correlated
+  subqueries other than \sql{[NOT] EXISTS} with one equality (Section~\ref{sec:res-relax} lists them per benchmark).
+  On LeetCode, 2{,}039 pairs are unsupported because a constraint of the benchmark has no DDL counterpart.
+\item[Bounds.] The results of the paper are for at most two rows per table. A bounded ``equivalent'' answer can be wrong on
+  larger databases: on LeetCode, 2.6\% of these answers fail with three rows, and 14.9\% of the pairs time out there. With four
+  rows, 8\% (Calcite) to 30\% (LeetCode) of the rechecked answers time out (Section~\ref{sec:res-guarantees}). That a
+  relaxation breaks an equivalence does not depend on a bound, because its witness is a concrete database.
+\item[Unbounded proofs.] QED receives no keys and no foreign keys (Section~\ref{sec:impl-qed}). On LeetCode, most answers
+  that depend on constraints therefore stay \textsf{Bounded}: QED proves 8.6\% of the relaxed and 23.3\% of the strengthened
+  pairs that it can check.
+\item[Rejected queries.] The relaxed pairs include pairs for which MySQL rejects a query once a constraint is dropped, so
+  there are no results to compare. Of the 3{,}902 relaxed LeetCode pairs at $N=2$, 2{,}832 have a relaxation whose witness MySQL
+  confirms (24.7\% of the 11{,}485 pairs equivalent under $\Sigma$). For 1{,}017 pairs (8.9\%), no witness is confirmed and at least
+  one relaxation makes a query invalid, and the other 53 (0.5\%) have only inconclusive or nondeterministic witnesses. This
+  concerns MySQL's rule for \sql{GROUP BY}; on BIRD, which we run on SQLite, no relaxation makes a query invalid.
+\item[Encoding.] The query encoding is inherited from VeriEQL and corrected. The three tests of RQ5 cover almost all supported
+  pairs, but errors may remain in combinations that no pair and no test exercises.
+\item[Candidate pools.] Strengthening finds only constraints in its pool. The template pool has keys and inclusions over single
+  columns and \sql{CHECK}s on integer columns; only the LLM pool proposes \sql{CHECK}s on other columns. Declared keys and foreign
+  keys over several columns are supported. In the reference pool $P_4$, keys over two columns never give an additional or a
+  smaller answer (Section~\ref{sec:res-llm-pools}).
+\item[Benchmarks.] The LeetCode pairs come from 56 problems with very different numbers of pairs. One problem contributes 259 of the
+  294 answers that fail at $N=3$, and five problems contribute 53\% of the changed labels (Section~\ref{sec:res-relabel}).
+\item[Dialects.] Each benchmark is validated in one dialect. Some flips depend on it, such as those caused by MySQL's rule for
+  \sql{GROUP BY}.
+\item[LLM.] The LLM results are for one open-weight model, one seed and fixed prompts. LeetCode and BIRD are public and may be
+  in its training data. This can only inflate its success, because every answer is verified.
+\item[Weights.] All experiments use unit weights. The guarantees hold for all positive weights, but the statistics on the size
+  of the answers do not carry over.
+\end{description}
