@@ -234,8 +234,10 @@ $N=3$; a pair counts as a timeout only if both runs time out.
 \item \emph{Rows.} On 30 random databases per pair, the rows of the formula agree with those of the DBMS in
   1{,}415{,}846 comparisons over 23{,}645 pairs and differ in 8, all for two LeetCode queries that MySQL evaluates wrongly (see below)
   (\fpath{scripts/output\_check.py}).
+\item \emph{Witnesses.} The DBMS confirms 28{,}697 witnesses, 10{,}834 at $N=2$ and 9{,}661 at $N=3$ on LeetCode, 26 on
+  Calcite and 8{,}176 on BIRD, and it refutes no reported answer.
 \item \emph{Answers.} We ran both queries of every pair that is reported as equivalent on up to 600 random
-  databases that satisfy the constraints of the answer (\fpath{scripts/random\_check.py}). There are
+  databases that satisfy the constraints of the answer, 400 with at most two rows per table and 200 larger ones (\fpath{scripts/random\_check.py}). There are
   22{,}961 such answers, counting BIRD pairs that are equivalent without constraints once. The DBMS
   rejects a query of 247 of them, mostly LeetCode queries with a non-grouped column (MySQL
   errors 1055 and 1140). None of the other 22{,}714 is refuted by a database with at most two

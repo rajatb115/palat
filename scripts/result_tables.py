@@ -86,9 +86,9 @@ def relax_table():
     ms = [mcs(c) for c in cols]
     has = lambda m, *ks: bool({a.split('(')[0] for a in m['removed']} & set(ks))  # noqa: E731
     rows += [('Minimal relaxations (all enumerated)', [n(len(m)) for m in ms]),
-             ('\\quad of size 1', [pct(sum(len(x['removed']) == 1 for x in m), len(m)) for m in ms]),
-             ('\\quad containing $\\NN$ / $\\UQ$ / $\\IND$ / $\\CHK$',
-              [' / '.join(n(sum(has(x, *k) for x in m)) for k in (('NN',), ('UQ', 'UQ='), ('IND',), ('CHK',))) for m in ms])]
+             ('\\quad of size 1', [pct(sum(len(x['removed']) == 1 for x in m), len(m)) for m in ms])]
+    rows += [(f'\\quad containing $\\{k[0]}$', [n(sum(has(x, *k) for x in m)) for m in ms])
+             for k in (('NN',), ('UQ', 'UQ='), ('IND',), ('CHK',))]
     assert all(r.get('mcs_complete', True) for c in cols for r in c), 'an enumeration hit its limit'
     return 'evaluation', 'Relaxed (equivalent only under', rows
 
@@ -135,15 +135,15 @@ def qed_table():
     for name, b in (('LeetCode', 'leetcode'), ('Calcite', 'calcite'), ('BIRD, declared keys', 'bird_declared'), ('BIRD, SpotIt+ constraints', 'bird_spotit')):
         bad = {r['line'] for r in at(load(f'{b}_relax'), 2) if r['status'] == 'unsupported_query'} if b == 'calcite' else ()
         rs = [r for r in load(f'{b}_prover') if r['line'] not in bad]
-        for label, kinds in (('\\textsf{eq0}', ('eq0',)), ('\\textsf{eq\\_sigma}', ('eq_sigma',)), ('\\textsf{eq\\_str}', ('eq_str',)),
+        for label, kinds in (('without constraints', ('eq0',)), ('relaxed', ('eq_sigma',)), ('strengthened', ('eq_str',)),
                              ('calibration', ('neg_sigma', 'neg_mcs'))):
             xs = [r['result'].split(':')[0] for r in rs if r['kind'] in kinds]
-            if not xs or (b == 'calcite' and label.startswith('\\textsf{eq\\_str}')):
+            if not xs or (b == 'calcite' and label == 'strengthened'):
                 continue
             proved, checked = xs.count('proved'), xs.count('proved') + xs.count('not_proved')
             cal = label == 'calibration'
             rows.append(((name, label), [n(len(xs)), n(checked), f'\\textbf{{{proved}}}' if cal else n(proved), '--' if cal else pct(proved, checked)]))
-    return 'evaluation', '\\textsf{eq\\_sigma}', rows
+    return 'evaluation', 'Kind & Cases & Checked', rows
 
 
 def protects_table():
@@ -321,13 +321,14 @@ TABLES = [relax_table, e2_relax_table, e2_strengthen_table, qed_table, protects_
 
 
 def phrases():
-    """Numbers in captions: (file, text before, value, text after)."""
+    """Numbers in captions and next to tables: (file, text before, value, text after)."""
     rs, opt = load('leetcode_e2_strengthen'), optimum(load('leetcode_e2_strengthen'))
     beyond = [n(sum(st(r, m) == 'found' and r['line'] not in opt for r in rs)) for m in ('b2_greedy', 'b5_add_all')]
     return [('evaluation', '\\caption{Relaxation on the ', n(len(load('leetcode_e2_relax'))), ' relaxed LeetCode pairs'),
             ('evaluation', '\\caption{Strengthening on the ', n(len(rs)), ' LeetCode pairs that are not'),
-            ('evaluation', 'relative to the optimum (Algorithm~2 = B1) on the ', n(len(opt)), ' pairs that have'),
-            ('evaluation', 'B2 and B5 also find answers on ', f'{beyond[0]} and {beyond[1]}', ' pairs where Algorithm~2 and')]
+            ('evaluation', 'an answer (p90: 90th percentile). Quality: on the ', n(len(opt)), ' pairs with a known optimum'),
+            ('part4_extra', 'On LeetCode, the optimum is known for ', n(len(opt)), ' pairs, i.e.,'),
+            ('part4_extra', 'B2 and B5 also find answers on ', f'{beyond[0]} and {beyond[1]}', ' LeetCode pairs on which')]
 
 
 # ---------------------------------------------------------------- compare with, or write to, the .tex files
@@ -346,7 +347,7 @@ def update(text, marker, rows, report):
     lines, group, used, out = re.split(r'(\\\\(?:\[[^\]]*\])?)', env.group(0)), '', set(), []
     want = [(k if isinstance(k, tuple) else (None, k), cells) for k, cells in rows]
     for part in lines:
-        if '\\toprule' in part and '\\midrule' not in part:  # the header
+        if ('\\toprule' in part and '\\midrule' not in part) or '\\cmidrule' in part:  # the header
             out.append(part)
             continue
         head = re.match(r'(?s)((?:.*\\(?:midrule|toprule|endhead)\b\s*)|\s*)(.*)$', part)
@@ -357,7 +358,7 @@ def update(text, marker, rows, report):
             if k in used or len(cells) < 2:
                 continue
             old = cells[2:] if g is not None else cells[1:]
-            if (g is None and cells[0] == label) or (g is not None and cells[1] == label and (group == g or GROUPS.get(group) == g)):
+            if (g is None and cells[0] == label) or (g is not None and cells[1] == label and (group == g or g in GROUPS.get(group, ()))):
                 used.add(k)
                 if old[:len(new)] != new:
                     for i, v in enumerate(new):
@@ -377,8 +378,10 @@ def update(text, marker, rows, report):
     return text[:env.start()] + ''.join(out) + text[env.end():]
 
 
-# second lines of a group's name in tab:e3-largest
-GROUPS = {'32 sets, 24 elements': 'Set cover', '$k=4$, $p=8$ (12 atoms)': 'Join chain, strengthen', '16 variables': '2CNF deletion'}
+# parts of a group's name that is split over several rows (tab:e3-largest, tab:qed)
+GROUPS = {'32 sets, 24 elements': ('Set cover',), '$k=4$, $p=8$ (12 atoms)': ('Join chain, strengthen',), '16 variables': ('2CNF deletion',),
+          'BIRD,': ('BIRD, declared keys', 'BIRD, SpotIt+ constraints'), 'declared keys': ('BIRD, declared keys',),
+          'SpotIt+': ('BIRD, SpotIt+ constraints',), 'constraints': ('BIRD, SpotIt+ constraints',)}
 
 
 def main(results, paper, write=False):

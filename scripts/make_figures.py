@@ -80,7 +80,6 @@ def end_labels(ax, ends, xpad, size=6):
 
 
 def cactus(ax, rs, methods, title):
-    ends = []
     for key, m in methods:
         secs = sorted(r[m]['secs'] for r in rs if isinstance(r.get(m), dict) and r[m].get('status') == 'found'
                       and r[m].get('secs') is not None)
@@ -90,13 +89,11 @@ def cactus(ax, rs, methods, title):
                 solid_capstyle='round')
         ax.plot([len(secs)], [secs[-1]], marker=mk, color=col, markersize=4, markeredgecolor=SURFACE,
                 markeredgewidth=1)
-        ends.append((len(secs), secs[-1], f'{lab} ({len(secs):,})'))
     ax.set_yscale('log')
     ax.set_xlabel('pairs solved')
     ax.set_ylabel('seconds per pair')
     ax.set_title(title, loc='left')
     style(ax)
-    end_labels(ax, ends, 1.08, size=5.3)
 
 
 def scaling(ax, rows, xkey, series, xlabel, title):
@@ -169,9 +166,8 @@ scaling(axes[3], cn, 'v', [('ours', 'alg1'), ('maxsmt', 'maxsmt'), ('enum', 'enu
         'variables $v$', '(d) Relaxation, 2CNF')
 for ax in axes:
     ax.margins(x=0.02)
-for i, ax in enumerate(axes):
-    if i:
-        ax.set_xlim(right=ax.get_xlim()[1] * (2.0 if i < 2 else 1.75))
+for ax in axes[2:]:  # room for the labels
+    ax.set_xlim(right=ax.get_xlim()[1] * 1.75)
 handles = {}
 for ax in axes:
     for h, l in zip(*ax.get_legend_handles_labels()):

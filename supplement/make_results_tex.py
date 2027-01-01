@@ -312,6 +312,14 @@ for b, lab in [('leetcode_relabels_n2', '$N=2$'), ('leetcode_relabels_n3', '$N=3
     for k, v in c.most_common():
         w(f'\\item {n(v)}: {re.sub(r" [(]F[0-9]+[)]$", "", k).replace("&", "and").replace("than N in", "than $N$ in").replace("(Neq with", "(not equivalent with")}')
     w('\\end{itemize}')
+eqv = [r for r in base('leetcode_relax') if int(r['bound']) == 2 and r.get('verieql') == 'EQU'
+       and r['status'] in ('eq_without_constraints', 'relaxed', 'neq_under_sigma')]
+per, chg = collections.Counter(r['file'] for r in eqv), collections.Counter(r['file'] for r in eqv if r['status'] == 'neq_under_sigma')
+assert sum(chg.values()) == len(load('leetcode_relabels_n2'))
+top = chg.most_common(5)
+w(f'\\noindent Of the {n(len(per))} problems with a pair that we can check and that VeriEQL labels equivalent, {n(len(chg))} have a label that '
+  f'changes at $N=2$. Five problems contribute {round(100 * sum(v for _, v in top) / sum(chg.values()))}\\% of the changes; in the '
+  f'first of them, {n(top[0][1])} of {n(per[top[0][0]])} labels change.\n')
 
 # ---------------------------------------------------------------- E6 and repair
 w('\\section{Cost versus strength and the repair step (RQ7)}\\label{sec:res-e6}\n')
@@ -330,8 +338,7 @@ row('\\quad incomparable answers', lambda l: pct(sum(r['incomparable'] > 0 for r
 row('\\quad Pareto front $\\ge2$ classes', lambda l: pct(sum(r['pareto_classes'] >= 2 for r in multi[l]), len(multi[l])))
 row('\\quad heavier answer strictly weaker than some min.-weight one', lambda l: pct(sum(r['conflict'] for r in multi[l]), len(multi[l])))
 row('\\quad \\dots than every min.-weight one', lambda l: pct(sum(r['conflict_all'] for r in multi[l]), len(multi[l])))
-row('\\quad Alg.~2 needlessly strong', lambda l: pct(sum(bool(r.get('alg2_needlessly_strong')) for r in multi[l]),
-                                                    sum(r.get('alg2_needlessly_strong') is not None for r in multi[l])))
+row('\\quad Alg.~2 needlessly strong', lambda l: pct(sum(bool(r.get('alg2_needlessly_strong')) for r in multi[l]), len(multi[l])))
 w('\\midrule')
 row('repair: several min.-weight answers', lambda l: pct(sum(r['n_candidates'] > 1 for r in rf[l]), len(rf[l])))
 row('\\quad tie-break replaced the answer', lambda l: pct(sum(r['tie_break_changed'] for r in rf[l]), len(rf[l])))
@@ -339,6 +346,10 @@ row('\\quad threshold moved afterwards', lambda l: f"{n(sum(any(m[2] != 0 for m 
                                                     f"{n(sum(bool(r['moves']) for r in rf[l]))}")
 row('\\quad seconds per pair (median)', lambda l: fmt(med([r['secs'] for r in rf[l]]), 3))
 w('\\bottomrule\\end{tabular}\\end{center}\n')
+unk = {l: sum(r.get('alg2_needlessly_strong') is None for r in multi[l]) for l, _ in E}
+w('\\noindent ``Needlessly strong\'\' means that another enumerated answer of the same weight is strictly weaker. For '
+  + ', '.join(f'{n(k)} {l}' for l, k in unk.items() if k)
+  + ' pairs, Algorithm~2\'s answer is not among the enumerated ones; they do not count as needlessly strong.\n')
 gone = {l: [r for r in load(f'{b}_e6') or [] if r.get('status') != 'ok'] for l, b in E}
 slow = {l: sum(r['status'] == 'timeout' or 'TimeoutError' in str(r.get('error')) for r in rs) for l, rs in gone.items()}
 if any(gone.values()):

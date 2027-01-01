@@ -121,6 +121,44 @@ strengthens only 79 / 118 BIRD pairs; $P_1\cup P_3$ adds 8 / 6 beyond
 $P_1$ but, being larger, times out more often and strengthens 306 / 311
 pairs in all.
 
+\section{Algorithm 2 and exhaustive search (RQ2)}\label{sec:res-alg2-b1}
+% =====================================================================
+
+The table compares Algorithm~2 and the exhaustive search B1 pair by pair, on the pairs that are not
+equivalent under $\Sigma$ ($N=M=2$, 300\,s per method and pair; \fpath{results/*\_e2\_strengthen.jsonl.gz}).
+A method \emph{decides} a pair if it finds an answer or shows that the pool has none. The last column
+counts the pairs that both decide and on which B1 needs less time, without the time to build the
+solver; its percentage refers to the pairs that both decide.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+ & Pairs & Both decide & Only Algorithm~2 & Only B1 & Neither & B1 faster\\
+\midrule
+LeetCode & 5{,}862 & 5{,}604 & 60 & 58 & 140 & 3{,}904 (70\%)\\
+BIRD, declared & 3{,}337 & 3{,}017 & 265 & 37 & 18 & 2{,}329 (77\%)\\
+BIRD, SpotIt+ & 3{,}245 & 2{,}938 & 252 & 37 & 18 & 2{,}493 (85\%)\\
+\midrule
+All & 12{,}444 & 11{,}559 & 577 & 132 & 176 & 8{,}726 (75\%)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Both return an answer on 7{,}608 pairs, and the two answers have the same size on every one of them.
+On LeetCode, the optimum is known for 4{,}106 pairs, i.e., Algorithm~2 or B1 returns an answer. B2 and B5
+also find answers on 9 and 113 LeetCode pairs on which Algorithm~2 and B1 both time out; the answer quality in
+the paper leaves these pairs out.
+
+Algorithm~2's advantage comes from large pools. The paper's figure on scaling groups all 12{,}444 pairs by the
+number of candidates: 1{,}611 pairs have at most 8, 5{,}812 have 9--15, 3{,}207 have 16--25, and 1{,}814
+have more than 25. On the 1{,}601 BIRD pairs with more than 25
+candidates (both constraint sets), B1 leaves 461 undecided within 300\,s and Algorithm~2 leaves 54.
+LeetCode has only 213 such pairs, and there B1 decides more: it leaves 33 undecided and
+Algorithm~2 leaves 52. The reason is B1's first check, whether the whole pool is
+sufficient. It is not for 25 pairs of one problem (LeetCode 1364), which B1 therefore settles with one solver call,
+while Algorithm~2 times out on them.
+
+% =====================================================================
 \section{Runtime of the LLM baselines}\label{sec:res-llm-time}
 % =====================================================================
 
@@ -193,6 +231,41 @@ $k=4$, $p=8$ (12 atoms) & \quad no bound doubling & 1/1 & 225 & 49.5, opt.\\
 \bottomrule
 \end{tabular}
 \end{table}
+
+% =====================================================================
+\section{Constraint-dependent answers that need a key}\label{sec:res-needkey}
+% =====================================================================
+
+QED receives only \sql{NOT NULL} and \sql{CHECK} constraints (Section~\ref{sec:impl-qed}), including the
+\sql{NOT NULL} half of a primary key. We say that a relaxed pair \emph{needs a key or a foreign key} if its queries are no longer
+equivalent at $N=2$ once all its uniqueness and inclusion atoms are dropped. This holds exactly
+when at least one minimal relaxation consists \emph{only} of such atoms, so the numbers follow from the minimal
+relaxations of RQ1 (field \texttt{mcs} of the result files) without new solver runs. It is not enough that a minimal
+relaxation \emph{contains} such an atom. QED cannot prove such a pair without keys, because the pair is
+not equivalent under the constraints that QED receives.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+ & LeetCode & Calcite & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Relaxed pairs & 3{,}902 & 17 & 627 & 716\\
+\quad need a key or a foreign key & 2{,}897 (74\%) & 12 (71\%) & 302 (48\%) & 263 (37\%)\\
+\quad\quad with a confirmed witness & 1{,}689 & 12 & 293 & 260\\
+\quad\quad only with a query that MySQL rejects (error 1055) & 1{,}142 & 0 & 0 & 0\\
+\quad\quad only with an inconclusive or nondeterministic witness & 66 & 0 & 9 & 3\\
+\midrule
+Checked by QED (proved or not proved) & 1{,}278 & 15 & 527 & 586\\
+\quad need a key or a foreign key: proved / checked & 0 / 1{,}004 & 0 / 11 & 7 / 243 & 2 / 221\\
+\quad the others: proved / checked & 110 / 274 & 3 / 4 & 264 / 284 & 283 / 365\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+The seven and two proved pairs that need a key do not contradict this. Their only minimal relaxation has a nondeterministic witness: both
+queries end in \sql{ORDER BY \dots\ LIMIT 1} and join the same tables in another order, so the witness shows a tie and not a
+difference. The table explains much of the low share of proved \textsf{eq\_sigma} answers: among the pairs that do not need a
+key, QED proves 40\% on LeetCode and 93\% / 78\% on BIRD.
 
 % =====================================================================
 \section{Realizable flips}\label{sec:res-realizable}
