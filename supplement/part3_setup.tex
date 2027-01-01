@@ -7,7 +7,7 @@ hardware threads in total), 1\,TB of RAM, and two NVIDIA RTX PRO 6000 GPUs (96\,
 only for the LLM experiments). Every run uses one forked process per pair and the timeouts below.
 The experiments whose times we compare, the baselines and the synthetic families of RQ2, ran with at most 30 processes
 at a time, so that each had a core, while the machine was otherwise almost idle (at most 36 hardware threads were busy during the
-baselines). All other runs shared the machine, so their wall-clock times are indicative. Solver calls are the machine-independent measure.
+baselines). All other runs shared the machine, so their wall-clock times are indicative. The number of solver calls does not depend on the machine.
 
 \begin{center}\small
 \begin{tabular}{@{}ll@{}}
@@ -64,19 +64,19 @@ LLM (RQ2, RQ8) & model asked on 18--19 October; answers checked with the final v
 
 \begin{description}
 \item[Calcite] 397 pairs over the EMP/DEPT schema from VeriEQL's benchmark
-  (\fpath{calcite2.jsonlines}), derived from Calcite's rule tests; keys, \sql{NOT NULL} and
-  foreign keys on every pair. Validation on PostgreSQL. We use the benchmark as published: 388 of the pairs are distinct, and six
+  (\fpath{calcite2.jsonlines}), derived from Calcite's rule tests. Every pair has keys, \sql{NOT NULL} and
+  foreign keys. We validate on PostgreSQL. We use the benchmark as published: 388 of the pairs are distinct, and six
   consist of two identical queries (five of them are unsupported, and one is equivalent without constraints).
 \item[LeetCode] 23{,}994 pairs of accepted solutions to 56 LeetCode SQL problems from
   VeriEQL's benchmark, with VeriEQL's published labels (\fpath{experiments/2025\_10\_31}).
-  Validation on MySQL (the problems are written for MySQL).
+  We validate on MySQL, because the problems are written for MySQL.
 \item[BIRD] 11{,}606 text-to-SQL pairs (gold query versus prediction) from SpotIt and
   SpotIt+, built with \fpath{scripts/build\_bird.py}, each with two constraint sets: the keys
   declared in BIRD's schemas, and SpotIt+'s constraints mined from the example databases
-  and filtered by an LLM. Validation on SQLite (BIRD's databases are SQLite). Queries are
+  and filtered by an LLM. We validate on SQLite, because BIRD's databases are SQLite databases. Queries are
   normalized as in SpotIt (string literals upper-cased consistently in both queries).
 \item[TPC-H pilot] 261 pairs produced by Calcite's rules on the 22 TPC-H queries
-  (Section~\ref{sec:res-tpch}); validation on PostgreSQL.
+  (Section~\ref{sec:res-tpch}). We validate on PostgreSQL.
 \end{description}
 
 % =====================================================================
@@ -276,7 +276,7 @@ depends on an error of MySQL. For the changed labels of RQ4 at $N=2$, a second D
 \section{The fresh-solver fallback}\label{sec:setup-retry}
 % =====================================================================
 
-\paragraph{Why.} Each method keeps one incremental Z3 solver per bound and asks queries with
+\paragraph{Motivation.} Each method keeps one incremental Z3 solver per bound and asks queries with
 selector assumptions. A few queries stall on this solver although a
 fresh solver with the same assertions answers them at once. With an earlier version of the encoding, for example, the
 query $\{\UQ,\NN\}$ of LeetCode pair 20630 was unsatisfiable in 0.24\,s on a fresh solver and ran for more than 30\,s
@@ -285,7 +285,7 @@ are deterministic for a given pair, method and version, and soundness is unaffec
 raises a timeout and is never read as unsatisfiable), but they cause timeouts on pairs that
 the other methods solve in under 2\,s.
 
-\paragraph{What.} With \fpath{FlipChecker(fresh\_retry\_ms=10000)} (\fpath{--fresh-retry 10}
+\paragraph{Mechanism.} With \fpath{FlipChecker(fresh\_retry\_ms=10000)} (\fpath{--fresh-retry 10}
 in the run scripts), a query that is still running on the shared solver after 10\,s is tried
 on a fresh solver with the same assertions for at most 10\,s; if that also does not answer,
 a second fresh solver runs the query for the rest of the time limit. An interrupted solver is never
@@ -304,8 +304,8 @@ assumptions and turns an invalid one into a timeout (\fpath{FlipChecker.\_model\
 
 \paragraph{Minimum relaxation in RQ1.} The enumeration of minimal relaxations is
 complete for every relaxed pair, and a minimum relaxation is a smallest minimal one. RQ1 therefore takes the
-smallest enumerated relaxation and would call MaxSMT only if the enumeration hit its limit of 64
-(never). The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.
+smallest enumerated relaxation and would call MaxSMT only if the enumeration hit its limit of 64,
+which never happens. The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.
 
 % =====================================================================
 \section{Trusted components}\label{sec:setup-trust}
@@ -344,8 +344,8 @@ No lighter answer exists in the pool
 \end{center}
 
 \noindent The first row holds for witnesses that the DBMS confirms. RQ1 executes every witness, also those of Algorithm~2's loop;
-RQ2 and RQ8 skip the loop's witnesses. In short, that two queries \emph{differ} under some constraints is checked without the
-encoding, whereas that they \emph{agree} is only as reliable as the encoding and holds up to the bound, unless QED proves it.
+RQ2 and RQ8 skip the loop's witnesses. To summarize, a claim that two queries \emph{differ} under some constraints is checked without the
+encoding. A claim that they \emph{agree} is only as reliable as the encoding, and it holds only up to the bound unless QED proves it.
 
 % =====================================================================
 \section{Limitations}\label{sec:setup-limits}
@@ -409,7 +409,7 @@ agree \emph{if} certain constraints hold, not that these constraints do hold or 
   and the queries probably ask different questions.
 \end{description}
 
-\noindent \tool{} excludes only constraints that make the comparison vacuous, and not all of them (Section~\ref{sec:res-vacuous}). It cannot tell a constraint that is merely sufficient
+\noindent \tool{} excludes constraints that make the comparison vacuous, except in the case that Section~\ref{sec:res-vacuous} describes. It cannot tell a constraint that is merely sufficient
 from one that is true in the application. Three things help to tell them apart: \tool{} can list all minimal answers instead of
 one; the weights can express which constraints are plausible, for example with a lower weight for constraints that hold in example
 data, such as those that SpotIt+~\cite{tremante2026spotitplus} mines; and the tie-break of RQ7 avoids constraints that are stronger
@@ -435,6 +435,6 @@ templates, and SeQLean takes hypotheses written in Lean. Instead, we compare wha
   \tool{}, a database shows that each constraint of an answer is needed.
 \end{description}
 
-\noindent What is established and what is new: the duality of correction sets and unsatisfiable subsets, implicit hitting sets, and
-example-driven inference are known. New are the formulation for SQL with \sql{NULL}s, bags and DDL constraints, result-admissibility
+\noindent The duality of correction sets and unsatisfiable subsets, implicit hitting sets, and
+example-driven inference were known before. The new parts are the formulation for SQL with \sql{NULL}s, bags and DDL constraints, result-admissibility
 with its own bound, realizable edits, the hardness results, and the evidence that each answer carries.

@@ -127,9 +127,9 @@ by running both queries on a single large database instance designed to
 cover corner cases, and the Spider-derived pairs were labeled with
 test-suite evaluation~\cite{singh2024}. SpotIt shows that test-based
 evaluation can miss real differences between
-queries~\cite{klopfenstein2026}. Flipping an incorrect \textsf{Eq} label
-is meaningless. Any pipeline must therefore first re-establish the label
-formally: a validated counterexample for \textsf{Neq}, and an unbounded
+queries~\cite{klopfenstein2026}. If an \textsf{Eq} label is wrong, flipping it has no
+meaning. Any pipeline must therefore first check the label
+formally: with a validated counterexample for \textsf{Neq}, and with an unbounded
 proof (or at least a bounded proof, reported as such) for \textsf{Eq};
 pairs that no tool can decide are set aside.
 
@@ -201,9 +201,10 @@ For an integer column \sql{b} and \sql{SELECT a FROM R UNION ALL SELECT b FROM S
 same query with \sql{b > 6}, the constraint $\CHK(S,b\le 5)$ is
 result-admissible (the first branch can be non-empty), yet the weaker
 $\CHK(S,b\ne 6)$ also suffices. Only semantic minimality
-(Definition~\ref{def:semmin}) addresses this properly. Nor does it exclude flips that
-empty the input of an aggregate without \sql{GROUP BY}, whose result is never empty;
-Section~\ref{sec:res-vacuous} counts these answers in our experiments.
+(Definition~\ref{def:semmin}) addresses this properly. Result-admissibility also does not
+exclude flips that empty the input of an aggregate without \sql{GROUP BY}, because such an
+aggregate returns a row even on empty input. Section~\ref{sec:res-vacuous} counts these
+answers in our experiments.
 \end{remark}
 
 \begin{example}[Admissibility is not a local property]\label{ex:global}
@@ -605,7 +606,7 @@ dropping conjuncts preserves satisfiability.
 
 \paragraph{Consequences.}
 Tagging each constraint with a selector literal is a small change to
-existing encoders. Off-the-shelf machinery then applies: unsat cores from
+existing encoders. Existing tools can then be used: unsat cores from
 an SMT solver such as Z3~\cite{demoura2008} give sufficient sets that
 deletion-based shrinking makes minimal; MARCO~\cite{liffiton2016}
 enumerates all MUSes and MCSes; partial MaxSMT gives minimum
@@ -816,8 +817,8 @@ The one-row instance $\{x=j\}$ violates exactly those
 Proposition~\ref{prop:viol}(c).
 \end{proof}
 
-Corollary~\ref{cor:relax-easy} does not reflect an asymmetry between the
-two directions in general. Let $F=C_1\wedge\dots\wedge C_m$ be a 2-CNF
+Corollary~\ref{cor:relax-easy} could suggest that relaxation is always easier than
+strengthening. This is not the case. Let $F=C_1\wedge\dots\wedge C_m$ be a 2-CNF
 formula over variables $v_1,\dots,v_n$, with $C_j=\ell_{j,1}\vee\ell_{j,2}$;
 a unit clause $\ell$ is written $\ell\vee\ell$, and clauses may repeat.
 Let $\mindel(F)$ be the minimum number of clauses whose deletion makes $F$
@@ -938,8 +939,9 @@ unsatisfiable formulas does not change its approximability, because
 satisfiable inputs are recognized by a 2-SAT test and solved exactly.
 \end{proof}
 
-In Theorem~\ref{thm:relax-hard} the queries follow a fixed pattern and the constraints carry the
-instance. The next result is the opposite case: with the simplest constraints, the queries carry it.
+In Theorem~\ref{thm:relax-hard}, the queries follow a fixed pattern, and the source problem is encoded in the
+constraints. The next theorem covers the opposite case: the constraints are as simple as possible, and the source
+problem is encoded in the queries.
 
 \begin{theorem}[\sql{NOT NULL} only]\label{thm:nn-hard}
 Minimum strengthening and minimum relaxation are NP-hard even when $\Sch$ has a single relation, $Q_1$ and
@@ -1618,7 +1620,7 @@ further sources below, the evaluation uses counterexample-driven proposals
 ($P_2$) and LLM proposals ($P_3$); mined constraints are used only as
 $\Sigma$, not as candidates.
 
-Three further sources complement templates. \emph{Counterexample-driven
+Three further sources complement the templates. \emph{Counterexample-driven
 proposals} inspect which feature of a counterexample causes the difference
 (a \sql{NULL}, a duplicate, a dangling reference, a boundary value) and
 propose constraints that forbid exactly that feature, much as Alive-Infer
@@ -1765,7 +1767,7 @@ At a fixed bound, the minimal sets found are minimal with respect to
 sufficiency \emph{at that bound}, which can differ from unbounded
 minimality: a proper subset of an unboundedly minimal set may be
 sufficient at bound $N$ without being sufficient. The next corollary
-states exactly what survives.
+states which of the unbounded answers the enumeration still finds.
 
 \begin{corollary}[Unbounded answers]\label{cor:enum-unbounded}
 Run Algorithm~\ref{alg:enum} with $N=N_{\max}$ and label each output set
@@ -1802,19 +1804,19 @@ $M\ge M^\star$, then $\Wfam_M=\Wfam$ by Lemma~\ref{lem:families}(c).
 \end{proof}
 
 \begin{remark}[Raising the bound during enumeration]\label{rem:enum-raise}
-By Corollary~\ref{cor:enum-unbounded}(b), unbounded answers are lost only
-behind \textsf{Bounded} answers whose separating instances exceed
-$N_{\max}$. To recover them, rerun Algorithm~\ref{alg:enum} at a larger
+By Corollary~\ref{cor:enum-unbounded}(b), an unbounded answer
+is missed only if it strictly contains a \textsf{Bounded} answer whose separating instances
+all have more than $N_{\max}$ tuples in some relation. To recover such answers, rerun Algorithm~\ref{alg:enum} at a larger
 bound $N'$ and keep $\mathcal K$ and $\mathcal B$, which remain valid by
 (I1) and (I2). Also keep the \textsf{Confirmed} members of $\mathcal F$: a
 confirmed $Y$ lies in $\Wfam^{N',M}$ and, by Lemma~\ref{lem:families}(b), is
 still subset-minimal there. Remove the unconfirmed members of $\mathcal F$,
 since they may violate (I3) at bound $N'$ and would otherwise keep blocking
-their supersets. This recovers a lost answer $Z$ once $N'$ is large enough
+their supersets. This recovers a missed answer $Z$ once $N'$ is large enough
 for the bounded answer $Y\subsetneq Z$ that hid it to have a separating
 instance within $N'$; then Corollary~\ref{cor:enum-unbounded} applies again
-at bound $N'$. If $Y$ is still sufficient at $N'$, it is output again and
-$Z$ stays behind it.
+at bound $N'$. If $Y$ is still sufficient at $N'$, it is output again,
+and $Z$ is still missed.
 \end{remark}
 
 \begin{remark}[Choosing a minimum-weight answer when labels differ]\label{rem:prefer-confirmed}

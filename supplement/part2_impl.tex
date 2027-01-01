@@ -47,7 +47,7 @@ confirms them.
 A witness is loaded into a fresh database of the benchmark's dialect (PostgreSQL~17.3 for
 Calcite and TPC-H, MySQL~8.0.33 for LeetCode, SQLite~3.53 for BIRD), with the active
 constraints declared as DDL where the DBMS supports them (otherwise they are checked in
-Python), and both queries are executed. Outcomes:
+Python), and both queries are executed. The validation has one of these outcomes:
 \begin{description}
 \item[confirmed] the instance satisfies the active constraints and the outcomes of the queries differ. An outcome is the
   result (a bag, or a list when both queries have a top-level \sql{ORDER BY}) or a runtime error, such as a
@@ -67,8 +67,8 @@ Python), and both queries are executed. Outcomes:
   type errors);
 \item[invalid after relaxation] for a relaxation witness: dropping the constraint makes
   MySQL reject a query (a key no longer determines a selected column under
-  \sql{GROUP BY}); such relaxations change legality, not results, and
-  Section~\ref{sec:res-relax} counts them in a row of their own.
+  \sql{GROUP BY}); the query is then invalid and has no result to compare, so
+  Section~\ref{sec:res-relax} counts these relaxations in a row of their own.
 \end{description}
 MySQL databases use the collation \sql{utf8mb4\_0900\_ai\_ci} (\sql{NO PAD}, so trailing
 spaces are significant, as MySQL~8.0's default). String literals keep the spelling used in
@@ -155,10 +155,10 @@ Section~\ref{sec:res-loopval}.
 
 For unbounded confirmation, \tool{} translates each pair and constraint set into QED's
 input (Calcite SQL). MySQL spellings such as \sql{IFNULL}, \sql{IF} and \sql{!=} are rewritten; other MySQL constructs, such as
-its permissive \sql{GROUP BY}, are rejected by QED's parser and count as parse errors. Guards: no keys are passed (QED's parser can move a key to another
-column, which makes non-equivalent pairs provable, defect X1; for the comparison run of RQ3 that passes them, nullable \sql{UNIQUE} constraints are still dropped, X2a);
-\sql{COUNT} over a possibly-\sql{NULL} expression makes the case unsupported (X2b);
-foreign keys are not supported by QED and are dropped. We write \sql{CHECK} constraints into the input, but QED's parser (commit \texttt{684daf2}) fails to
+its permissive \sql{GROUP BY}, are rejected by QED's parser and count as parse errors. We use three guards. First, no keys are passed, because QED's parser can move a key to another
+column, which makes non-equivalent pairs provable (defect X1). One comparison run of RQ3 does pass keys, but still drops nullable \sql{UNIQUE} constraints (X2a).
+Second, a \sql{COUNT} over a possibly-\sql{NULL} expression makes the case unsupported (X2b).
+Third, foreign keys are dropped, because QED does not support them. We write \sql{CHECK} constraints into the input, but QED's parser (commit \texttt{684daf2}) fails to
 translate them and ignores them without a message: for the 3{,}565 inputs with \sql{CHECK}s that we kept, its output contains none.
 In effect, the prover therefore receives only \sql{NOT NULL} constraints. Missing constraints only weaken
 the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the

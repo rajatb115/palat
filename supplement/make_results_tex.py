@@ -59,7 +59,7 @@ w = out.append
 
 # ---------------------------------------------------------------- relaxation
 w('\\section{Relaxation (RQ1)}\\label{sec:res-relax}\n')
-w('Status of every pair under its declared constraints $\\Sigma$, per benchmark and bound. '
+w('The table gives the status of every pair under its declared constraints $\\Sigma$, per benchmark and bound. '
   '``Relaxed\'\' means equivalent under $\\Sigma$ but not without it. Witness validation is '
   'counted per witness (non-equivalence witnesses of \\textsf{neq} pairs; one witness per '
   'minimal relaxation of relaxed pairs).\n')
@@ -137,7 +137,7 @@ def raw_reason(error):
     return e[:90]
 
 
-w('\\paragraph{Why pairs are unsupported.} The most frequent reasons, per benchmark (at the '
+w('\\paragraph{Why pairs are unsupported.} The lists give the most frequent reasons per benchmark and the number of pairs (at the '
   'largest bound run for all pairs).\n')
 for label, f, b in [('Calcite', 'calcite_relax', 2), ('LeetCode', 'leetcode_relax', 2),
                     ('BIRD (both constraint sets)', 'bird_declared_relax', 2), ('TPC-H', 'tpch_calcite_relax', 2)]:
@@ -151,7 +151,7 @@ for label, f, b in [('Calcite', 'calcite_relax', 2), ('LeetCode', 'leetcode_rela
 
 # ---------------------------------------------------------------- strengthening
 w('\\section{Strengthening (RQ1)}\\label{sec:res-strengthen}\n')
-w('Pairs not equivalent under $\\Sigma$ at $N=2$, template pool $P_1$, $M=2$.\n')
+w('The table covers the pairs that are not equivalent under $\\Sigma$ at $N=2$, with the template pool $P_1$ and $M=2$.\n')
 w('\\begin{center}\\small\\begin{tabular}{@{}lrrrr@{}}\\toprule')
 S = [('Calcite', 'calcite_strengthen'), ('LeetCode', 'leetcode_strengthen'), ('BIRD decl.', 'bird_declared_strengthen'),
      ('BIRD SpotIt+', 'bird_spotit_strengthen')]
@@ -185,7 +185,7 @@ for k, lab in (('confirmed', 'confirmed'), ('nondeterministic', 'nondeterministi
     w(f'\\quad {lab} & ' + ' & '.join(n(loopval(SD[l], k)) for l, _ in S) + '\\\\')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
 w('\\noindent Pairs that reached the time limit or stopped with a refuted witness have no record of their loop witnesses, so the last rows do not count them.\n')
-w('\\noindent Kinds of Algorithm~2\'s answers (top six per benchmark):')
+w('\\noindent The six most frequent kinds of Algorithm~2\'s answers per benchmark are:')
 w('\\begin{itemize}\\itemsep0pt\\small')
 for l, _ in S:
     c = collections.Counter('+'.join(sorted(set(a.split('(')[0] for a in r['alg2']['add']))) for r in SD[l]
@@ -200,8 +200,8 @@ w('\\section{Comparison with baselines (RQ2, E2)}\\label{sec:res-e2}\n')
 for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaustive'], 'Relaxation (relaxed pairs)'),
                              ('strengthen', ['alg2', 'alg2_fixed', 'b1_exhaustive', 'b2_greedy', 'b5_add_all'],
                               'Strengthening (pairs not equivalent under $\\Sigma$)')]:
-    w(f'\\paragraph{{{title}.}} Per method: pairs found, timeouts (including solver timeouts), median '
-      'solver calls and seconds over found pairs.\n')
+    w(f'\\paragraph{{{title}.}} For each method, the table gives the number of pairs with an answer, the timeouts (including solver '
+      'timeouts), and the median number of solver calls and seconds over the pairs with an answer.\n')
     w('\\begin{center}\\scriptsize\\begin{tabular}{@{}ll' + 'r' * 4 + '@{}}\\toprule')
     w('Benchmark & Method & Found & Timeouts & Calls & Seconds\\\\\\midrule')
     for lab, b in [('Calcite', 'calcite'), ('LeetCode', 'leetcode'), ('BIRD decl.', 'bird_declared'), ('BIRD SpotIt+', 'bird_spotit')]:
@@ -223,8 +223,8 @@ for mode, methods, title in [('relax', ['alg1', 'maxsmt', 'mcs_enum', 'b1_exhaus
 
 # ---------------------------------------------------------------- E3
 w('\\section{Scalability and ablations (RQ2, E3)}\\label{sec:res-e3}\n')
-w('Every instance of the synthetic families, per parameter setting and method: solved runs, '
-  'median seconds and solver calls over solved runs, and mean ratio of the answer size to the '
+w('The table lists every instance of the synthetic families, per parameter setting and method. It gives the solved runs, the '
+  'median seconds and solver calls over these runs, and the mean ratio of the answer size to the '
   'independently computed optimum. \\texttt{enum} stops after 500 minimal relaxations ('
   + ('reached at ' + ', '.join(f'$v={v}$ by {k} of 3 instances' for v, k in sorted(collections.Counter(
       r['params']['v'] for r in load('e3') or [] if r['method'] == 'enum' and r.get('n_mcs') == 500 and 'v' in r['params']).items())))
@@ -254,7 +254,7 @@ w('\\section{Strength of the guarantees (RQ3)}\\label{sec:res-guarantees}\n')
 stale = {r['line'] for r in load('calcite_relax') if int(r['bound']) == 2 and r['status'] == 'unsupported_query'} & \
     {r['line'] for b in ('calcite_prover', 'calcite_bounds') for r in load(b) or []}
 left_out = '' if not stale else ' Calcite pair ' + ', '.join(map(str, sorted(stale))) + ' is left out: RQ1 rejects it as unsupported.'
-w('\\paragraph{Unbounded confirmation with QED.} Kinds: \\textsf{eq0} (equivalent without '
+w('\\paragraph{Unbounded confirmation with QED.} The table distinguishes these kinds of cases: \\textsf{eq0} (equivalent without '
   'constraints), \\textsf{eq\\_sigma} (relaxed pairs under $\\Sigma$), \\textsf{eq\\_str} '
   '(Algorithm~2\'s answer added), and the calibration kinds \\textsf{neg\\_sigma} and '
   '\\textsf{neg\\_mcs} (known non-equivalent cases, which must never be proved).' + left_out + ' ``Other\'\' is a QED crash or timeout.\n')
@@ -278,9 +278,9 @@ for lab, bs in (('LeetCode', ('leetcode',)), ('BIRD', ('bird_declared', 'bird_sp
         sum(m.get('validation') == 'confirmed' for b in bs for r in base(f'{b}_relax') if int(r['bound']) == 2 for m in r.get('mcs', []))
     w(f'\\noindent The {n(len(cal))} {lab} calibration cases are the {n(wit)} confirmed witnesses of RQ5 at $N=2$'
       + ('.' if len(cal) == wit else f' and {n(len(cal) - wit)} whose witness a later revalidation no longer confirms.')
-      + f' QED proves {n(sum(r["result"] == "proved" for r in cal))} of them.\n')
-w('\\paragraph{Bound sensitivity.} Bounded ``equivalent\'\' answers rechecked at the bounds $N=3$ and $N=4$ '
-  '(two checks per answer):' + left_out.replace(' Calcite', ' Calcite', 1).rstrip('.') + (';' if left_out else '') + ' a refutation needs a DBMS-confirmed witness.\n')
+      + f' QED proves {n(sum(r["result"] == "proved" for r in cal)) if any(r["result"] == "proved" for r in cal) else "none"} of them.\n')
+w('\\paragraph{Bound sensitivity.} We rechecked bounded ``equivalent\'\' answers at the bounds $N=3$ and $N=4$ '
+  '(two checks per answer).' + left_out + ' An answer counts as refuted only if the DBMS confirms the witness.\n')
 w('\\begin{center}\\small\\begin{tabular}{@{}lrrrr@{}}\\toprule Benchmark & Answer$\\times$bound checks & Refuted (confirmed) & Timeout & Other neq\\\\\\midrule')
 for lab, b in [('Calcite (all)', 'calcite_bounds'), ('LeetCode (sample of 300)', 'leetcode_bounds_sample'),
                ('BIRD decl. (sample)', 'bird_declared_bounds_sample'), ('BIRD SpotIt+ (sample)', 'bird_spotit_bounds_sample')]:
@@ -292,8 +292,8 @@ w('\\bottomrule\\end{tabular}\\end{center}\n')
 _two = {b: sorted({r['line'] for r in (load(f'{b}_bounds_sample') or []) if r.get('result') == 'neq'}) for b in ('bird_declared', 'bird_spotit')}
 assert _two['bird_declared'] == _two['bird_spotit'] == [445, 2113], _two  # the text below is about these two pairs
 w(r'''\noindent The ``other'' separating instances for BIRD belong to two answers, the pairs at lines 445 and 2113, which are in the samples of both
-settings (both are equivalent at $N=2$ without constraints). On these instances the result depends on how a tie in \sql{ORDER BY} is broken, so they refute nothing. Both answers are wrong all the same: we built
-databases without ties by hand, and SQLite confirms that the queries differ on them.
+settings (both are equivalent at $N=2$ without constraints). On these instances the result depends on how a tie in \sql{ORDER BY} is broken, so they do not refute the answers. Both answers are nevertheless wrong: on
+databases without ties that we built by hand, SQLite confirms that the queries differ.
 \begin{itemize}\itemsep0pt\small
 \item Line 445 (\sql{MAILSTREET} against \sql{STREET}, seventh row of a join) needs three rows per table: \sql{SATSCORES} with the same \sql{CDS} and three different \sql{AVGSCRMATH}, and three equal rows of \sql{SCHOOLS} for this \sql{CDS} whose \sql{MAILSTREET} and \sql{STREET} differ.
 \item Line 2113 (the element with the smallest \sql{COUNT(DISTINCT MOLECULE\_ID)} against the smallest \sql{COUNT(*)}) differs with four rows per table: \sql{MOLECULE} with $m_1,m_1,m_2,m_3$, all labeled \sql{'+'}, and \sql{ATOM} with two atoms \sql{c} of $m_1$, one atom \sql{h} of $m_2$ and one of $m_3$.
@@ -304,7 +304,7 @@ n2 = {r['line']: r for r in base('leetcode_relax') if int(r['bound']) == 2}
 n3 = {r['line']: r for r in (load('leetcode_relax_n3') or [])}
 eq2 = [i for i in n3 if n2[i]['status'] in ('eq_without_constraints', 'relaxed')]
 fl = [i for i in eq2 if n3[i]['status'] == 'neq_under_sigma']
-w(f'\\noindent Full LeetCode run at $N=3$: of the {n(len(eq2))} pairs equivalent under $\\Sigma$ at $N=2$, '
+w(f'\\noindent In the full LeetCode run at $N=3$, of the {n(len(eq2))} pairs equivalent under $\\Sigma$ at $N=2$, '
   f'{n(len(fl))} are not equivalent at $N=3$ ({n(sum(n3[i].get("validation") == "confirmed" for i in fl))} with a confirmed '
   f'witness), {n(sum(n3[i]["status"] == "timeout" for i in eq2))} time out, and '
   f'{n(sum(n2[i]["status"] == "eq_without_constraints" and n3[i]["status"] == "relaxed" for i in n3))} pairs move from '
@@ -339,8 +339,8 @@ w("\\noindent Of the 13{,}932 labels ``equivalent'' that we check, VeriEQL's run
 for b, lab in [('leetcode_relabels_n2', '$N=2$'), ('leetcode_relabels_n3', '$N=3$ (labels that change only at $N=3$)')]:
     rs = load(b) or []
     c = collections.Counter(r['cause'] for r in rs)
-    w(f'\\paragraph{{Causes at {lab}.}} {n(len(rs))} changed labels; validation: ' +
-      ', '.join(f'{k} {n(v)}' for k, v in collections.Counter(r.get("validation") for r in rs).most_common()) + '.')
+    w(f'\\paragraph{{Causes at {lab}.}} {n(len(rs))} labels change. On the DBMS, ' +
+      ' and '.join(f'{n(v)} witnesses are {k}' for k, v in collections.Counter(r.get("validation") for r in rs).most_common()) + '. The causes are:')
     w('\\begin{itemize}\\itemsep0pt\\small')
     for k, v in c.most_common():
         w(f'\\item {n(v)}: {re.sub(r" [(]F[0-9]+[)]$", "", k).replace("&", "and").replace("than N in", "than $N$ in").replace("(Neq with", "(not equivalent with")}')
@@ -389,7 +389,7 @@ if any(gone.values()):
     w('\\noindent The upper part leaves out ' + ', '.join(f'{len(rs)} {l} pair{"s" * (len(rs) > 1)}' for l, rs in gone.items() if rs)
       + ' whose comparison reached the time limit'
       + (f' or failed ({sum(map(len, gone.values())) - sum(slow.values())})' if sum(slow.values()) < sum(map(len, gone.values())) else '') + '.\n')
-w('\\noindent Most frequent replacements by the tie-break (all benchmarks):')
+w('\\noindent The most frequent replacements by the tie-break over all benchmarks are:')
 c = collections.Counter((tuple(sorted(set(r['alg2']) - set(r['refined']))), tuple(sorted(set(r['refined']) - set(r['alg2']))))
                         for l, _ in E for r in rf[l] if r['tie_break_changed'])
 w('\\begin{itemize}\\itemsep0pt\\scriptsize')
@@ -399,10 +399,11 @@ w('\\end{itemize}')
 
 # ---------------------------------------------------------------- E4
 w('\\section{Candidate pools (RQ8, E4)}\\label{sec:res-pools}\n')
-w('$P_2$ starts empty; each separating instance proposes the atoms it violates: $\\NN$ for its '
+w('The pool $P_2$ starts empty. Each separating instance proposes the atoms it violates: $\\NN$ for its '
   '\\sql{NULL}s, $\\UQ$ and $\\UQ_=$ for its duplicates, \\sql{CHECK} comparisons ($\\neq$, $>$, $<$) '
-  'with its integer values, and the inclusions it violates; Algorithm~2 is re-run on the grown '
-  'pool, up to 200 rounds.\n')
+  'with its integer values, and the inclusions it violates. Algorithm~2 is then run again on the grown '
+  'pool, for up to 200 rounds.\n')
+pools = []
 for lab, b, s in [('LeetCode', 'leetcode_e4', 'leetcode_strengthen'), ('BIRD decl.', 'bird_declared_e4', 'bird_declared_strengthen')]:
     rs = load(b) or []
     p1 = {r['line']: r for r in base(s)}
@@ -415,13 +416,18 @@ for lab, b, s in [('LeetCode', 'leetcode_e4', 'leetcode_strengthen'), ('BIRD dec
     f4 = {i for i in lines if found(by[i].get('P4'))}
     f2 = {i for i in lines if found(by[i].get('P2'))}
     smaller = sum(1 for i in f1 & f4 if len(by[i]['P4']['alg2']['add']) < len(p1[i]['alg2']['add']))
-    w(f'\\paragraph{{{lab}}} ({n(len(lines))} sampled pairs): strengthened with $P_1$ {n(len(f1))}, $P_4$ {n(len(f4))}, '
-      f'$P_2$ {n(len(f2))}; $P_4$ only {n(len(f4 - f1))}, $P_1$ only {n(len(f1 - f4))}; $P_2$ beyond $P_1$ {n(len(f2 - f1))}; '
-      f'same minimum size with $P_1$ and $P_4$ in {pct(len(f1 & f4) - smaller - sum(1 for i in f1 & f4 if len(by[i]["P4"]["alg2"]["add"]) > len(p1[i]["alg2"]["add"])), len(f1 & f4))} '
-      f'of the pairs both strengthen, $P_4$ smaller in {n(smaller)}; median pool size $P_1$ '
-      f'{fmt(med([p1[i].get("n_pool") for i in lines if i in p1]))}, $P_4$ {fmt(med([by[i]["P4"].get("n_pool") for i in lines if "P4" in by[i]]))}, '
-      f'$P_2$ {med([by[i]["P2"].get("n_pool") for i in lines if "P2" in by[i]]):g}; $P_2$ hit the round limit on '
-      f'{n(sum(by[i].get("P2", {}).get("alg2", {}).get("status") == "limit" for i in lines))}.\n')
+    larger = sum(1 for i in f1 & f4 if len(by[i]['P4']['alg2']['add']) > len(p1[i]['alg2']['add']))
+    pools.append([n(len(lines)), n(len(f1)), n(len(f4)), n(len(f2)), n(len(f4 - f1)), n(len(f1 - f4)), n(len(f2 - f1)),
+                  pct(len(f1 & f4) - smaller - larger, len(f1 & f4)), n(smaller),
+                  f'{fmt(med([p1[i].get("n_pool") for i in lines if i in p1]))} / {fmt(med([by[i]["P4"].get("n_pool") for i in lines if "P4" in by[i]]))} / '
+                  f'{med([by[i]["P2"].get("n_pool") for i in lines if "P2" in by[i]]):g}',
+                  n(sum(by[i].get("P2", {}).get("alg2", {}).get("status") == "limit" for i in lines))])
+w('\\begin{center}\\small\n\\begin{tabular}{@{}lrr@{}}\n\\toprule\n & LeetCode & BIRD, declared\\\\\n\\midrule')
+for lab, row_ in zip(('Sampled pairs', 'Strengthened with $P_1$', 'Strengthened with $P_4$', 'Strengthened with $P_2$', 'With $P_4$ but not with $P_1$', 'With $P_1$ but not with $P_4$',
+                      'With $P_2$ but not with $P_1$', 'Same minimum size with $P_1$ and $P_4$ (pairs that both strengthen)', 'Smaller answer with $P_4$',
+                      'Candidates, median: $P_1$ / $P_4$ / $P_2$', 'Pairs on which $P_2$ reaches the limit of 200 rounds'), zip(*pools)):
+    w(f'{lab} & ' + ' & '.join(row_) + '\\\\')
+w('\\bottomrule\n\\end{tabular}\n\\end{center}\n')
 
 # ---------------------------------------------------------------- TPC-H
 w('\\section{TPC-H pilot (RQ6)}\\label{sec:res-tpch}\n')
@@ -433,7 +439,7 @@ w('Each of Calcite\'s 119 \\sql{CoreRules} rules was applied alone to the 22 TPC
   'the 9 single-column foreign keys of the TPC-H specification (the composite key from '
   '\\sql{LINEITEM} to \\sql{PARTSUPP} is not expressible in the constraint format) and \\sql{NOT NULL} '
   'on all 61 columns; \\sql{DECIMAL} is encoded as \\sql{REAL} and \\sql{CHAR} as \\sql{VARCHAR}. '
-  'Rule-fired pairs per rule and status:\n')
+  'The table gives the number of pairs on which each rule fired, by status.\n')
 rs = load('tpch_calcite_relax') or []
 pairs = {}
 pb = os.path.join(os.path.dirname(R), 'data', 'tpch', 'tpch_calcite.jsonlines')
@@ -503,17 +509,17 @@ if any(v for v in llm.values()):
     w('\\bottomrule\\end{tabular}\\end{center}\n')
     bad = [r for rs in llm.values() for r in rs or [] if any(isinstance(x, dict) and x.get('status') == 'encoding_mismatch' for x in r.get('p3', {}).values())]
     mismatch = f'{len(bad)} records hit an encoding mismatch in the $P_3$ check and count as not strengthened. ' if bad else ''
-    w('Model: Qwen3.5-35B-A3B (snapshot \\texttt{59d61f3c}, bf16) served by vLLM~0.25.1 on one GPU; thinking off '
+    w('The model is Qwen3.5-35B-A3B (snapshot \\texttt{59d61f3c}, bf16), served by vLLM~0.25.1 on one GPU. We ran it with thinking off '
       '(greedy decoding, at most 2{,}048 output tokens) and on (temperature 0.6, top-$p$ 0.95, top-$k$ 20, at most '
-      '16{,}384 tokens), seed 0. Samples: the 600-pair LeetCode and BIRD samples of Section~\\ref{sec:res-pools} '
-      f'and the {len({r["line"] for r in llm["Calcite"] or []})} non-equivalent Calcite pairs. '
-      '``Alg.~2\'\': pairs Algorithm~\\ref{alg:strengthen} strengthens '
-      'with $P_1$. ``B3 corr.\'\': the first answer, unverified, is sufficient and result-admissible. ``no JSON\'\': '
-      'the answer contains no usable JSON object; with thinking, every such answer stopped at the token limit. '
-      '``B4 on Alg.~2\'\': share of the Alg.~2 pairs that B4 solves (verified answer, minimized by deletion, at most '
-      'three answers with counterexample feedback); ``B4 = opt.\'\': of those, the answer has the size of '
-      'Algorithm~\\ref{alg:strengthen}\'s. $P_3$: the model\'s pool of up to 20 constraints; ``beyond $P_1$\'\': '
-      'pairs $P_1$ cannot strengthen. ' + mismatch + 'Result files \\fpath{results/*\\_llm.jsonl.gz}; summaries '
+      '16{,}384 tokens), with seed 0. The samples are the 600-pair LeetCode and BIRD samples of Section~\\ref{sec:res-pools} '
+      f'and the {len({r["line"] for r in llm["Calcite"] or []})} non-equivalent Calcite pairs.\n\n'
+      'The columns of the table have the following meaning. ``Alg.~2\'\' counts the pairs that Algorithm~\\ref{alg:strengthen} strengthens '
+      'with $P_1$. ``B3 corr.\'\' is the share of pairs for which the first answer, unverified, is sufficient and result-admissible. ``no JSON\'\' is '
+      'the share of answers without a usable JSON object; with thinking, every such answer stopped at the token limit. '
+      '``B4 solved\'\' and ``B4 on Alg.~2\'\' are the shares of all pairs and of the Alg.~2 pairs that B4 solves (with a verified answer, minimized by deletion, after at most '
+      'three answers with counterexample feedback), and ``B4 = opt.\'\' is the share of the latter whose answer has the size of '
+      'Algorithm~\\ref{alg:strengthen}\'s. $P_3$ is the model\'s pool of up to 20 constraints, and ``beyond $P_1$\'\' counts the '
+      'pairs that $P_1$ cannot strengthen. ' + mismatch + 'The result files are \\fpath{results/*\\_llm.jsonl.gz}, and the summaries are '
       '\\fpath{results/summaries/*\\_llm.txt}.\n')
 else:
     sys.exit('no LLM results')

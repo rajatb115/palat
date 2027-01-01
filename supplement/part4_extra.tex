@@ -92,12 +92,12 @@ unchanged. We have not repeated the experiments with it.
 
 % =====================================================================
 \section{LLM baselines and candidate pools}\label{sec:res-llm-pools}
-The paper (RQ2 and RQ8) summarizes these results; this is the full account.
+The paper summarizes these results in RQ2 and RQ8. This section gives the full account.
 
 \paragraph{LLM baselines (RQ2).} We asked Qwen3.5-35B-A3B (open weights,
 served locally, thinking off and on) for constraints that make each pair
-of the 600-pair samples of RQ8 equivalent. Unverified (\emph{B3}), its
-first answer is sufficient and admissible for 21\% / 51\% (off / on) of
+of the 600-pair samples of RQ8 equivalent. \emph{B3} takes the
+first answer without checking it. This answer is sufficient and admissible for 21\% / 51\% (off / on) of
 the LeetCode pairs and 6\% / 35\% of the BIRD pairs; with thinking,
 19--25\% of the answers do not finish within 16{,}384 tokens. \emph{B4}
 checks each answer with our oracle, shows the model the separating
@@ -106,11 +106,11 @@ sufficient, admissible answer by one pass of deletion with the same
 oracle, which yields a subset-minimal answer. It strengthens 76\% / 72\% of the LeetCode pairs that
 Algorithm~2 strengthens and 23\% / 72\% of the BIRD ones; its answer has
 the optimal size for 95\% of these LeetCode pairs but for only 67\% of
-the BIRD pairs with thinking. It is slow: with thinking, a median of
-13--16k output tokens and 13--14\,min per pair (21--32\,s without). These
+the BIRD pairs with thinking. B4 is slow: with thinking, it needs a median of
+13--16k output tokens and 13--14\,min per pair (21--32\,s without thinking). These
 are total times per pair and thus upper bounds: they include RQ8's pool
 prompt and its strengthening runs, and queueing for one GPU shared by 16
-workers. Algorithm~2 needs 0.09\,s on LeetCode (median). With thinking, it also strengthens 33 LeetCode and 24 BIRD
+workers. Algorithm~2 needs 0.09\,s on LeetCode (median). With thinking, B4 also strengthens 33 LeetCode and 24 BIRD
 pairs for which the template pool has no admissible answer, and 5 and 9 on which Algorithm~2 times out, mostly with constraints
 outside the templates, so an LLM is a source of candidates (RQ8) rather
 than a replacement for the search.
@@ -135,7 +135,9 @@ strengthens are all $P_4$ timeouts. Of the 55 pairs only $P_4$
 strengthens, two are $P_1$ timeouts and the other 53 have no admissible answer in $P_1$; 54 of the 55 answers use
 a \sql{CHECK} (44 pairs) or an inclusion (40) that the templates do not
 propose; for the last pair, $P_1$ times out. Where both pools give an answer, the minimum size is the same
-in 99.5\% of the pairs; $P_4$ gives a smaller answer in two. $P_4$ has
+in 99.5\% of the pairs; $P_4$ gives a smaller answer in two.
+
+$P_4$ has
 many more answers of the same size, though: only 13\% of the enumerated
 $P_4$ answers use only $P_1$ atoms, but 86\% of the pairs have at least
 one such answer. Composite keys never give $P_4$ an extra or a smaller
@@ -144,19 +146,24 @@ one, and where $P_4$'s minimum answer does (3 LeetCode and 7 BIRD
 pairs), $P_1$ has an answer of the same size with single-column keys,
 e.g.\ $\UQ(\sql{ORDERS.PRODUCT\_NAME})$ where $P_4$
 has $\UQ(\sql{ORDERS.CUSTOMER\_ID},\sql{PRODUCT\_NAME})$. The composite
-key is weaker and closer to what a designer would declare, so its
-absence costs naturalness, not answers. The inclusions $P_1$ misses
+key is weaker and closer to what a designer would declare, so leaving it out makes some answers less
+natural, but no answer is lost.
+
+The inclusions $P_1$ misses
 include joins it does not recognize: one pair joins \sql{SALES} through
 \sql{USING} and a derived table and needs
 $\IND(\sql{PRODUCT.PRODUCT\_ID}\subseteq\sql{SALES.PRODUCT\_ID})$, which
 $P_1$ proposes only for an explicit equality. Since $P_1$, $P_4$ and
 $P_2$ propose \sql{CHECK}s only on integer columns, this comparison
-cannot show what \sql{CHECK}s on other columns would add. $P_2$ strengthens 342 pairs and adds 16 that $P_1$
+cannot show what \sql{CHECK}s on other columns would add.
+
+$P_2$ strengthens 342 pairs and adds 16 that $P_1$
 misses; it hits the round limit on 183 pairs, because the constants of
 one witness rarely generalize (each round rules out a single value).
 An LLM-proposed pool $P_3$ (up to 20 constraints per pair from the model
 of RQ2) strengthens 408 / 403 pairs (thinking off / on), and $P_1\cup
 P_3$ adds 12 / 19 pairs that $P_1$ misses; on 6 / 8 of them $P_1$ times out.
+
 On the BIRD sample (579 pairs, declared keys; $P_1$ median 16 atoms,
 $P_4$ 45), the picture is similar: $P_4$ strengthens 329 pairs and $P_1$
 310, $P_1$ strengthens 90\% of the pairs $P_4$ does, the 15 pairs only
@@ -166,8 +173,8 @@ $P_1$ stopped at a refuted instance (Section~\ref{sec:res-loopval}). Here $P_4$
 gives a smaller answer in 17 pairs (5.8\%), but mostly by an inclusion
 between unrelated columns of the same type, e.g.\
 $\IND(\sql{USERS.ID}\subseteq\sql{USERS.REPUTATION})$ in place of
-$\NN$ and $\UQ$ on \sql{REPUTATION}: cheaper under unit weights, but
-not a constraint a designer would declare. $P_2$ strengthens 236 pairs,
+$\NN$ and $\UQ$ on \sql{REPUTATION}. This answer is cheaper under unit weights, but it would be
+implausible in a typical schema. $P_2$ strengthens 236 pairs,
 10 of them beyond $P_1$, and hits the round limit on 192. $P_3$
 strengthens only 79 / 118 BIRD pairs; $P_1\cup P_3$ adds 8 / 6 beyond
 $P_1$ but, being larger, times out more often and strengthens 306 / 311
@@ -405,8 +412,8 @@ Pairs confirmed after the tie-break & 371 & 219 & 167\\
 The tie-break confirms 14 more pairs in total. In each, the confirmed answer consists of
 $\NN$ atoms only, and Algorithm~2's answer contained a uniqueness or a \sql{CHECK} atom, which the prover does not
 receive. Most equal-weight alternatives contain a
-key or an inclusion atom and are skipped, so the share of confirmed answers stays low; it is
-limited by what the prover can use, not by the choice among answers. In the capped pairs the
+key or an inclusion atom and are skipped, so the share of confirmed answers stays low: the
+prover cannot use these constraints. In the capped pairs the
 enumeration stopped at 20 answers that all have the minimum weight, so further equal-weight
 answers may exist that were not tried.
 
@@ -438,5 +445,5 @@ queries may break the tie differently. In floating-point arithmetic the quotient
 last bit, there is no tie, and SQLite returns the same row for both queries. The seventh pair
 (\fpath{thrombosis\_prediction}, q1189; line 8970, declared keys) compares a column by \sql{>} and by
 \sql{>=} with 1.2 times its average. For the values $-1/2$ and $-1/3$ this product is exactly $-1/2$, so only
-the second query counts the first row; in floating-point arithmetic the product is not $-1/2$. Both cases
-are a limit of exact arithmetic and not an error in the encoding of the queries.
+the second query counts the first row; in floating-point arithmetic the product is not $-1/2$. In both cases, the
+solver computes exactly and SQLite rounds, so this is a difference in arithmetic and not an error in the encoding of the queries.
