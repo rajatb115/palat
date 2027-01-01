@@ -2,7 +2,7 @@
 """Sound rewrites of [NOT] EXISTS into IN / NOT IN on VeriEQL's parsed AST.
 
 Upstream VeriEQL rejects EXISTS and SpotIt's fork encodes correlated EXISTS incorrectly
-(research log, finding F5). For the fragment below the rewrite is exact under SQL
+(supplement, Part V: X5). For the fragment below the rewrite is exact under SQL
 three-valued logic, in every context (both sides are two-valued):
 
   EXISTS (SELECT .. FROM F WHERE i = o AND p)          (i inner column, o outer column,
@@ -431,7 +431,7 @@ def bare_columns(ast, atoms=(), schema=None):
     (UNIQUE with NOT NULL on its columns, or UNIQUE NULLS NOT DISTINCT) whose columns are
     all grouped. SQLite accepts such a column and takes its value from an arbitrary row
     of the group (from the MIN/MAX row if there is one), so the query is not
-    deterministic in the sense of the note; MySQL and PostgreSQL reject it.
+    deterministic (Assumption 1 of the paper); MySQL and PostgreSQL reject it.
     Returns a reason or None."""
     from .atoms import NotNull, Unique
     nn = {(a.table, a.column) for a in atoms if isinstance(a, NotNull)}
@@ -514,7 +514,7 @@ _NULLSAFE = re.compile(r'(?:<=>|IS\s+(?P<not>NOT\s+)?DISTINCT\s+FROM\b'
 def nullsafe_eq(sql):
     """MySQL's null-safe equality a <=> b, spelled IS NOT DISTINCT FROM for the parser:
     mo_sql_parsing maps both <=> and IS DISTINCT FROM to the same node, which VeriEQL
-    encodes as IS DISTINCT FROM, i.e. the negation of <=> (finding F13). The two
+    encodes as IS DISTINCT FROM, i.e. the negation of <=> (defect X4a). The two
     operators have the same precedence. A NULL operand needs its own rule, because the
     parser reads x IS NOT DISTINCT FROM NULL as x IS NOT NULL (and x IS DISTINCT FROM NULL
     as x IS NULL): with NULL on the right the comparison is spelled IS [NOT] NULL, and with
@@ -1099,7 +1099,7 @@ def reject_misencoded(ast, schema=None):
     """Constructs VeriEQL accepts but encodes differently from the DBMS; a reason or None.
     COALESCE with a Boolean argument: VeriEQL converts mixed Boolean/integer arguments
     with an expression that ignores the argument values. A name in ORDER BY
-    that is both an alias and a column: see _shadowing_alias (finding F13). Comparisons
+    that is both an alias and a column: see _shadowing_alias (defect X4e). Comparisons
     with literals that VeriEQL types differently from SQL: see _literal_mismatch.
     (A grouped query with LIMIT, bug X6, is fixed in _patches, item 2.)"""
     columns = {c for cols in (schema or {}).values() for c in cols}

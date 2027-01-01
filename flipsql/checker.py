@@ -323,7 +323,7 @@ class FlipChecker:
     def _usable(self, solver):
         """``solver``, or a new one with the same assertions if a check on it ran into the time limit. After
         such an interruption Z3 4.12.1 can answer sat with a model that violates the assertions (LeetCode
-        1364, research log R37; tests/test_edge_constraints.py), so no solver is asked again."""
+        1364; tests/test_edge_constraints.py), so no solver is asked again."""
         if not getattr(solver, 'interrupted', False):
             return solver
         new = Solver(ctx=Z3_CONTEXT)
@@ -403,7 +403,7 @@ class FlipChecker:
         return model
 
     def admissible(self, active, result=True, tables=None):
-        """(Result-)admissibility within this checker's bound (Definition 4 of the note):
+        """(Result-)admissibility within this checker's bound (Definition 2.3 of the paper):
         an instance satisfying ``active`` in which every relation in ``tables`` (default:
         those the queries reference) is non-empty and, if ``result``, Q1 or Q2 returns a
         non-empty result. Returns a witness instance or None."""

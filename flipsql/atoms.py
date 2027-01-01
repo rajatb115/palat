@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Atomic integrity constraints with SQL semantics (Definition 1 of the rev3 note).
+"""Atomic integrity constraints with SQL semantics (Definition 2.1 of the paper).
 
 Each atom can
   * describe itself (``str``) and render DDL (``ddl``),

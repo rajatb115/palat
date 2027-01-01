@@ -1,14 +1,14 @@
 # SPDX-License-Identifier: MIT
 """For pairs VeriEQL labels EQU but we find non-equivalent under Sigma (SQL semantics),
 attribute the difference: rerun our checker with VeriEQL's conventions switched on one at a time.
-  1. every relation has exactly N rows (VeriEQL's bound, finding F4). No difference left: cause F4.
-  2. idem, and Sigma has the NOT NULLs that VeriEQL's constraint encoding implies (finding F2): a column
+  1. every relation has exactly N rows (VeriEQL's bound). No difference left: cause F4.
+  2. idem, and Sigma has the NOT NULLs that VeriEQL's constraint encoding implies: a column
      of a CHECK and a referencing column. No difference left: cause F2.
      Otherwise VeriEQL's label is wrong under its own reading of the constraints and of the bound, so the
      cause is its query encoding; the separating instance is executed on MySQL as proof.
 Until 2026-12-26 step 2 ran VeriEQL with its constraint encoding and those of our corrections that
 are applied to VeriEQL itself (_patches.py), but without those in FlipChecker and rewrite.py
-(non-integer values, text order, DISTINCT with LIMIT), and so counted some encoding defects as F2.
+(non-integer values, text order, DISTINCT with LIMIT), and so counted some encoding defects as F2. (F2 and F4 are only the labels used in the result files.)
 Usage: python scripts/explain_relabels.py BENCH RELAX.jsonl BOUND [WORKERS [OUT.jsonl [TIMEOUT_S]]] [--shard K/N]
 With OUT.jsonl existing, already explained pairs are skipped (resume)."""
 import collections

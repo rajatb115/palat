@@ -2,8 +2,8 @@
 # Adapted from VeriEQL (https://github.com/VeriEQL/VeriEQL), CC BY-NC-SA 4.0; see LICENSING.md.
 """Corrections to VeriEQL's query encoding, applied when flipsql loads VeriEQL.
 
-Each one fixes a defect that MySQL validation exposed as a refuted witness (research
-log, finding F13). Upstream VeriEQL itself stays unmodified (pinned commit).
+Each one fixes a defect that our tests against the DBMSs exposed (supplement, Parts II and V).
+Upstream VeriEQL itself stays unmodified (pinned commit).
 
 1. [NOT] IN against a subquery, with a row value (a, b, ...) on the left. VeriEQL makes
    the predicate NULL whenever any left component is NULL (IN) or only when a whole row

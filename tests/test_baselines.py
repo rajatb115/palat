@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Baselines of experiment E2 agree with the algorithms on the note's worked examples."""
+"""The baselines of RQ2 agree with the algorithms on the worked examples."""
 import os
 import sys
 import time

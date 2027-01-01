@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""QED translation guards (finding F15): QED must never prove a pair that is
+"""QED translation guards: QED must never prove a pair that is
 non-equivalent under SQL semantics, and must still prove simple equivalent pairs."""
 import os
 import sys

@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Targeted re-runs of experiments downstream of relaxation after revalidation (D29).
+"""Targeted re-runs of experiments downstream of relaxation after revalidation.
 
 A line is re-run when its relaxation record changed (status, witness validations,
 minimal relaxations) or its encoding is affected by the fixes X6-X8

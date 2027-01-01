@@ -2,7 +2,7 @@
 """Unbounded confirmation of equivalence answers with QED (experiment E5).
 
 QED (Wang et al., VLDB 2024) proves equivalence for all database sizes; it never proves
-non-equivalence. Probing it on pairs with known answers (research log, finding F15) shows
+non-equivalence. Probing it on pairs with known answers (supplement, Part V: X2a, X2b) shows
 two places where its semantics differ from SQL, so the translation is guarded:
 
   * UNIQUE is treated as a key even on nullable columns (DISTINCT on a nullable UNIQUE

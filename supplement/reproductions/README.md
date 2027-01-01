@@ -55,14 +55,16 @@ its syntax does not list `<=>`, `IS NOT DISTINCT FROM`, `COALESCE`, `IS NOT TRUE
 subqueries (X4a, X4b, X4d, X15, X16). It has only integers and Booleans (X14, X17), but does not say
 that dates start in 1970. X12, X13, X18, X19, X20 and X21 use only constructs that it lists.
 SQLSolver's README says that it may answer NEQ for equivalent pairs (X3b, column level).
-C1-C6 come from hand-written corner cases (`scripts/edge_cases.py`) and are not among the 23 encoding defects that
-the paper counts.
-They are included because the tools accept these queries and return a verdict. The VeriEQL
+All these cases are included because the tools accept the queries and return a verdict. The VeriEQL
 cases also reproduce on its stable release (tag `v1.0`, commit 3b99928).
 VeriEQL's development branch is work in progress and is not evaluated here; it has fixes for X6 and X11.
 
-Not included: VeriEQL's constraint semantics (F2) and exact-size bound (F4), which are
-design choices rather than bugs, and the unconfirmed observation about `HAVING` without
+The paper counts 23 encoding defects in VeriEQL and SpotIt+'s fork: X4a to X23 without X17 (a limit of the
+value domain), with X9a-X9d counted as one. C1-C6 come from hand-written corner cases
+(`scripts/edge_cases.py`) and are not among the 23.
+
+Not included: how VeriEQL's constraints treat NULL and its bound of exactly N rows per table (Section 5 of the
+paper), which are conventions rather than bugs, and the unconfirmed observation about `HAVING` without
 `GROUP BY` on an empty table, which no benchmark result exercises.
 
 ## Re-running

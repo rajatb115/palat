@@ -25,4 +25,4 @@ Or = vq_constants.Or
 Not = vq_constants.Not
 Implies = vq_constants.Implies
 
-from . import _patches  # noqa: E402,F401  (corrections to the query encoding, finding F13)
+from . import _patches  # noqa: E402,F401  (corrections to the query encoding)

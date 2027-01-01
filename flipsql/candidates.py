@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
-"""Query-driven candidate pools for strengthening (note, Section "Candidate generation").
+"""Query-driven candidate pools for strengthening (Section 4.3 of the paper).
 
-A lightweight, syntactic version of the note's template table:
+A lightweight, syntactic version of the paper's Table 3:
   every column the queries reference      -> NN, UQ, UQ=
   join equality  A.x = B.y                -> IND(A[x] <= B[y]), IND(B[y] <= A[x])
   comparison     col op c (integer c)     -> CHK(col op' c') for op' in {<>, >, >=, <, <=},

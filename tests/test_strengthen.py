@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Strengthening direction on the rev3 note's worked examples (Algorithms 2 and 3)."""
+"""Strengthening direction on the worked examples: Algorithm 2 of the paper and Algorithm 3 of the supplement."""
 import os
 import sys
 

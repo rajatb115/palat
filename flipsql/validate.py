@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Validate witnesses by executing both queries on a real DBMS.
 
-Backends: PostgreSQL 17 (default; Calcite, the note's examples), MySQL 8.0 (LeetCode,
+Backends: PostgreSQL 17 (default; Calcite, the worked examples), MySQL 8.0 (LeetCode,
 whose queries are written for MySQL) and SQLite (BIRD). The target dialect must match the
 benchmark. SQLite cannot add constraints to a filled table, so only UNIQUE is declared
 there (as a unique index); every atom is still checked in Python.
@@ -14,7 +14,7 @@ Status of a witness:
                 SMT encoding, and by the DBMS where the atom is declarable)
   nondeterministic  a query has LIMIT and its outcome on the witness changes under another
                 legal tie-breaking of its ORDER BY (random tie-breakers, several runs),
-                so the witness does not determine the outcome (Assumption 1 of the note)
+                so the witness does not determine the outcome (Assumption 1 of the paper)
   inconclusive  the DBMS cannot run a query (syntax, unknown function, typing, ...);
                 ``error`` holds the first such message. On MySQL, error 1055
                 (ONLY_FULL_GROUP_BY) can depend on the declared keys: see static_errors.
@@ -166,7 +166,7 @@ class _MySQL:
         self.cur.execute("SET NAMES utf8mb4 COLLATE utf8mb4_0900_ai_ci")
         self.db = 'w_' + uuid.uuid4().hex[:16]
         # MySQL 8.0's default: case-insensitive, trailing spaces significant (NO PAD);
-        # the server here defaults to utf8mb3_general_ci (PAD SPACE). Decision D19.
+        # the server here defaults to utf8mb3_general_ci (PAD SPACE).
         self.cur.execute(f'CREATE DATABASE {self.db} CHARACTER SET utf8mb4 COLLATE utf8mb4_0900_ai_ci')
         self.cur.execute(f'USE {self.db}')
         return self

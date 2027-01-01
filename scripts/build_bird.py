@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Build the BIRD benchmark (third E1 source, decision D24) in VeriEQL's jsonlines format.
+"""Build the BIRD benchmark in VeriEQL's jsonlines format.
 
 Pairs: for every BIRD dev question, the gold query versus each distinct prediction of the
 10 text-to-SQL systems in SpotIt's predictions/ (SpotIt, ICLR'26). Queries are normalized
@@ -15,6 +15,9 @@ Two constraint sets, same pairs:
                            dependencies, not expressible as DDL); their number is kept in
                            'n_dependencies_dropped'. String values of 'in' lists are upper-cased
                            like the queries.
+
+Reads two repositories next to this one: ../external/spotit-verieql and ../external/spotit-plus
+(see README, "Data").
 
 Usage: python scripts/build_bird.py OUTDIR
 """

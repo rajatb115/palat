@@ -1,8 +1,8 @@
 # SPDX-License-Identifier: MIT
 """SMT encoding of constraint atoms over VeriEQL's symbolic base tables.
 
-Semantics follow Definition 1 of the rev3 note (not VeriEQL's own encoding, see
-NOTES.md, finding 2):
+Semantics follow Definition 2.1 of the paper (not VeriEQL's own encoding, see
+Section 5 there):
   * a tuple constrains nothing when it is absent (DELETED), so the encoding is
     correct for "at most N rows per relation";
   * CHECK passes on UNKNOWN; comparisons with NULL are UNKNOWN;

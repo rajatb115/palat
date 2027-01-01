@@ -1,11 +1,11 @@
 # SPDX-License-Identifier: MIT
-"""Relaxation (Eq -> Neq): Algorithm 1 of the rev3 note (MinimalRelax).
+"""Relaxation (Eq -> Neq): Algorithm 1 of the paper (MinimalRelax).
 
 Grow a maximal set S of kept constraints such that H /\\ Enc(S) stays satisfiable;
 nabla = Sigma \\ S is a minimal correction subset, i.e. a minimal relaxation at bound N
-(note, Prop. "Bounded reduction"(a)), and the last model is the witness.
+(Proposition 3.1(a)), and the last model is the witness.
 
-With ``realizable=True`` the variant of the note's Prop. on Algorithm 1, part (b), is used: uniqueness atoms are
+With ``realizable=True`` the variant for realizable relaxations is used (Section 4.1): uniqueness atoms are
 processed before inclusion atoms, and an inclusion atom is skipped (dropped without a
 solver call) when its target has a uniqueness atom in Sigma but none that has been kept.
 """

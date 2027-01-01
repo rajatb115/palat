@@ -9,7 +9,7 @@ bounded, like every other answer of the tool.
 
 ``pareto`` orders answers by (weight, strength): A is at least as weak as B when
 Sigma + B implies A; ``weakest`` breaks ties between answers of equal weight by strength. ``weaken_constants`` moves CHECK thresholds as far as sufficiency
-allows (Proposition "constant weakening" of the note: sufficiency is monotone in the
+allows (supplement, Part I, Proposition "Constant weakening": sufficiency is monotone in the
 threshold, so galloping plus binary search finds the weakest one).
 """
 from __future__ import annotations

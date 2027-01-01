@@ -1,12 +1,12 @@
 # SPDX-License-Identifier: MIT
-"""Worked examples of the rev3 note as regression tests (relaxation direction).
+"""Worked examples of the supplement (Part I) as regression tests (relaxation direction).
 
 Every witness is validated on PostgreSQL (``flipsql.validate``): it must satisfy the
 kept atoms and the two queries must return different results on it.
 
 Note on Prop. "NOT IN versus NOT EXISTS": upstream VeriEQL does not support EXISTS,
 and SpotIt's fork encodes correlated NOT EXISTS incorrectly (spurious counterexamples,
-see research log). We use the LEFT JOIN anti-join, which is equivalent to the
+defect X5). We use the LEFT JOIN anti-join, which is equivalent to the
 NOT EXISTS query under bag semantics: an R row is output once iff it has no S row
 with S.b = R.a.
 """
@@ -137,7 +137,7 @@ def test_range_insufficient_checks():
 
 # ---------------------------------------------------------------- semantics probes
 def test_check_does_not_imply_not_null():
-    """Finding F2: under SQL semantics CHECK(x > 5) admits NULL."""
+    """Under SQL semantics CHECK(x > 5) admits NULL."""
     q1, q2 = 'SELECT X FROM T WHERE X IS NULL', 'SELECT X FROM T WHERE X <> X'
     atom = chk('gt', 5)
     ch = FlipChecker(X, q1, q2, [atom], bound=BOUND)
@@ -157,7 +157,7 @@ def test_fk_does_not_imply_not_null():
 
 
 def test_at_most_n_rows_finds_empty_relation_witness():
-    """Finding F4: the only separating instances have S empty."""
+    """At most N rows, not exactly N: the only separating instances have S empty."""
     q1 = 'SELECT A FROM R WHERE A NOT IN (SELECT B FROM S)'
     q2 = 'SELECT A FROM R WHERE A NOT IN (SELECT B FROM S) AND A IS NOT NULL'
     exact = FlipChecker(NOTIN_SCHEMA, q1, q2, [], bound=BOUND, exact_size=True)

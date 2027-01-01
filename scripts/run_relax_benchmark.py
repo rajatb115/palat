@@ -43,7 +43,7 @@ def kind(atom):
 
 
 def nondeterminism(sql1, sql2):
-    """Syntactic determinism filter (Assumption 1 of the note). Returns a reason or None.
+    """Syntactic determinism filter (Assumption 1 of the paper). Returns a reason or None.
     ORDER BY ... LIMIT can still be nondeterministic with ties; that is flagged separately."""
     import re
     for q in (sql1, sql2):
@@ -59,7 +59,7 @@ def witness_check(schema, sql1, sql2, sigma, ordered, dbms):
     """check(instance, kept, where) -> validation status of a witness; stores the DBMS
     error of an inconclusive witness in where['validation_error']. A relaxation that
     makes a query invalid (MySQL 1055: ONLY_FULL_GROUP_BY needs the dropped key) is
-    reported as invalid_after_relaxation (finding F11)."""
+    reported as invalid_after_relaxation (Section 5 of the paper)."""
     from flipsql.validate import static_errors, validate
     full_ok = []
 

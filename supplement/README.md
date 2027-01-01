@@ -5,14 +5,15 @@
 * **Part I** — the formal development with full proofs of every result in the paper
   (problem definition, admissibility, realizable edits, the reduction to MUS/MCS reasoning,
   the complexity results, the worked examples, the algorithms and their correctness), and
-  the results used only in the evaluation (exact implication without inclusion atoms,
+  further results that the evaluation uses (exact implication without inclusion atoms,
   weakening keeps admissibility, soundness of the query rewrites);
 * **Part II** — implementation: architecture, witness validation, the corrections to the
   query encoding inherited from VeriEQL, the QED translation and its guards, the runner;
 * **Part III** — experimental setup: hardware, software versions, benchmarks, the settings
-  of every experiment, and the targeted re-runs after each encoding fix;
+  of every experiment, corrections and repeated runs, trusted components, limitations, the use
+  of strengthenings, and a comparison with WeTune and SeQLean;
 * **Part IV** — complete results per benchmark and constraint set (relaxation,
-  strengthening, baselines, scalability and ablations, QED, bound sensitivity, relabels,
+  strengthening, the admissibility bound, realizable flips, baselines, scalability and ablations, QED, bound sensitivity, relabels,
   cost versus strength and the repair step, candidate pools, the TPC-H pilot, the LLM
   baselines and their prompts);
 * **Part V** — the defects found in VeriEQL, a VeriEQL fork, QED and SQLSolver, each with a

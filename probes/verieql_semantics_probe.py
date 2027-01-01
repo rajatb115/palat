@@ -3,7 +3,7 @@
 
 Each probe compares `rows with NULL in the column` against an always-empty query.
 Equivalent  => the constraint forbids NULL in that column.
-SQL semantics (Definition 1 of the note): CHECK passes on UNKNOWN, FK (MATCH SIMPLE)
+SQL semantics (Definition 2.1 of the paper): CHECK passes on UNKNOWN, FK (MATCH SIMPLE)
 ignores rows with a NULL referencing value, so SQL expects NON-equivalent in every probe.
 The last probe compares R with the cross join of R and S at bound 1: the two differ exactly on databases
 with an empty S. Equivalent => the tool only considers databases in which S has a row.

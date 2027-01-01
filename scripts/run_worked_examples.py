@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Relaxation on the note's worked examples: minimal relaxations, Algorithm 1 cost,
+"""Relaxation on the worked examples of the supplement (Part I): minimal relaxations, Algorithm 1 cost,
 witness validation. Prints one row per (example, bound).
 
 Usage: python scripts/run_worked_examples.py [bound ...]   (default: 1 2 3)

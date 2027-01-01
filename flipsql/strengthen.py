@@ -1,13 +1,13 @@
 # SPDX-License-Identifier: MIT
-"""Strengthening (Neq -> Eq): Algorithms 2 (Strengthen) and 3 (EnumStrengthen) of the
-rev3 note, i.e. example-driven precondition inference with implicit hitting sets.
+"""Strengthening (Neq -> Eq): Algorithm 2 of the paper (Strengthen) and Algorithm 3 of the
+supplement (EnumStrengthen), i.e. example-driven precondition inference with implicit hitting sets.
 
 Every separating instance D must be excluded by a sufficient set; its kill set is
 K_D = {c in pool : D violates c}, computed with the Python evaluator of the atoms
 (independent of the SMT encoding). A minimum-weight hitting set of the kill sets that
 contains no blocked (inadmissible) set is the next candidate.
 
-Oracles (note, Assumption "Oracles"):
+Oracles (Section 4.2 of the paper):
   BoundedCheck   FlipChecker.separating at bound N (checkers are cached per bound)
   admissibility  FlipChecker.admissible at the separate bound M
   UnboundedProve run after the loop, on the answer at n_max (prover.py, scripts/run_prover.py),

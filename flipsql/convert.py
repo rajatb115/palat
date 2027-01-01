@@ -1,10 +1,10 @@
 # SPDX-License-Identifier: MIT
 """Convert VeriEQL benchmark constraints into flipsql atoms.
 
-VeriEQL's constraint dicts are read with SQL DDL meaning (Definition 1 of the note):
+VeriEQL's constraint dicts are read with SQL DDL meaning (Definition 2.1 of the paper):
   primary [a]        -> UQ(T, a) + NN(T, a);  primary [a, b] -> UQ(T, a, b) + NN each
   foreign [R.a, S.b] -> IND(R[a] <= S[b])   (MATCH SIMPLE; VeriEQL's own encoding is
-                         stronger, see NOTES.md finding 2)
+                         stronger, see Section 5 of the paper)
   not_null           -> NN
   gt/gte/lt/lte/eq/neq, in, between on columns of one table -> CHECK
 inc, consec, imply and cross-table comparisons have no single-table DDL counterpart and

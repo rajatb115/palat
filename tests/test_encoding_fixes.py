@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
-"""Regression tests for the corrections to VeriEQL's query encoding (finding F13) and
-MySQL-specific validation (decision D19, finding F11). Every witness must be confirmed
+"""Regression tests for the corrections to VeriEQL's query encoding and
+MySQL-specific validation. Every witness must be confirmed
 on MySQL 8.0, and pairs equivalent in SQL must be reported equivalent."""
 import os
 import sys

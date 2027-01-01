@@ -14,7 +14,7 @@ B2 greedy; relaxation - Algorithm 1, MaxSMT minimum, enumeration of all MCSs, B1
 Each (instance, method) runs in its own process with a timeout.
 
 Usage:
-  python scripts/run_e3.py OUT [--workers 12] [--timeout 300] [--families setcover,2cnf,chain]
+  python scripts/run_e3.py OUT [--workers 12] [--timeout 300] [--families setcover,2cnf,chain_relax,chain_strengthen]
       [--shard K/N] [--resume]
   python scripts/run_e3.py --summarize OUT
 """

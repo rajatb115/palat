@@ -2,12 +2,12 @@
 """Every RQ1/RQ2 number quoted in the paper, from one results directory.
 
 Usage: python scripts/paper_numbers.py RESULTS_DIR [N3_RELAX.jsonl]
-RESULTS_DIR holds {b}_relax, {b}_strengthen, {b}_e2_relax and {b}_e2_strengthen .jsonl for
-b in leetcode, bird_declared, bird_spotit (results/final: with the fresh-solver retry;
-results/reval: without it). N3_RELAX is the LeetCode N=3 relaxation file (for the N=2 vs N=3
+RESULTS_DIR holds {b}_relax, {b}_strengthen, {b}_e2_relax and {b}_e2_strengthen .jsonl
+(or .jsonl.gz) for b in leetcode, bird_declared, bird_spotit, e.g. results/. N3_RELAX is the LeetCode N=3 relaxation file (for the N=2 vs N=3
 comparison). Prints 'key = value' lines.
 """
 import collections
+import gzip
 import json
 import os
 import statistics as st
@@ -18,9 +18,16 @@ N3 = sys.argv[2] if len(sys.argv) > 2 else None
 TO = ('timeout', 'solver_timeout', 'build_timeout')
 
 
+def read(p):
+    """The records of a .jsonl file, or of its compressed version."""
+    p = p if os.path.exists(p) else p + '.gz'
+    with (gzip.open(p, 'rt') if p.endswith('.gz') else open(p)) as f:
+        return [json.loads(line) for line in f if line.strip()]
+
+
 def load(name):
     p = os.path.join(D, name)
-    return [json.loads(line) for line in open(p) if line.strip()] if os.path.exists(p) else []
+    return read(p) if os.path.exists(p) or os.path.exists(p + '.gz') else []
 
 
 def out(k, v):
@@ -172,7 +179,7 @@ def main():
         e2_str_numbers(b, load(f'{b}_e2_strengthen.jsonl'))
     if N3:
         n2 = {r['line']: r['status'] for r in load('leetcode_relax.jsonl') if r['bound'] == 2}
-        n3 = {r['line']: r['status'] for r in map(json.loads, open(N3)) if r.get('bound', 3) == 3}
+        n3 = {r['line']: r['status'] for r in read(N3) if r.get('bound', 3) == 3}
         out('leetcode.n3.eq0_at_N2_relaxed_at_N3', sum(n2.get(l) == 'eq_without_constraints' and s == 'relaxed' for l, s in n3.items()))
         eqs = [l for l, s in n2.items() if s in ('relaxed', 'eq_without_constraints')]
         out('leetcode.n3.eq_sigma_N2_neq_at_N3', f"{sum(n3.get(l) == 'neq_under_sigma' for l in eqs)} of {len(eqs)}")
