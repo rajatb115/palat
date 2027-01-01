@@ -620,6 +620,10 @@ databases without ties by hand, and SQLite confirms that the queries differ on t
 
 \noindent Full LeetCode run at $N=3$: of the 11{,}485 pairs equivalent under $\Sigma$ at $N=2$, 294 are not equivalent at $N=3$ (288 with a confirmed witness), 1{,}706 time out, and 74 pairs move from equivalent without constraints to relaxed.
 
+\paragraph{Stability of the minimal relaxations.} Of the 3{,}902 pairs relaxed at $N=2$, 2{,}988 are also relaxed at $N=3$, 764 time out there, and 150 are not equivalent under $\Sigma$ any more. For the 2{,}988 pairs, 5{,}180 of the 5{,}523 minimal relaxations at $N=2$ (93.8\%) are still minimal at $N=3$; for the other 343, a proper subset is enough with three rows. The minimum size is the same for 2{,}978 pairs (99.7\%). A relaxation found at $N=2$ breaks the equivalence at every larger bound, because its witness stays a witness. A developer can therefore rely on the statement that dropping these constraints breaks the rewrite. The statement that dropping fewer of them is safe holds only up to the bound.
+
+\paragraph{Which queries fail at $N=3$.} The 294 failures come from five problems: 259 from problem 1398, 28 from problem 1050, 4 from problem 1211, 2 from problem 1661, 1 from problem 619. The 35 failures outside the first problem all use \sql{GROUP BY} with an aggregate, 29 of them with \sql{HAVING}: a condition on a group, such as a count, can need more than two rows to differ.
+
 \section{Re-labeling (RQ4)}\label{sec:res-relabel}
 
 \paragraph{Causes at $N=2$.} 2{,}615 changed labels; validation: confirmed 2{,}540, inconclusive 75.

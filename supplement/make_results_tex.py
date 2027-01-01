@@ -300,6 +300,27 @@ w(f'\\noindent Full LeetCode run at $N=3$: of the {n(len(eq2))} pairs equivalent
   f'witness), {n(sum(n3[i]["status"] == "timeout" for i in eq2))} time out, and '
   f'{n(sum(n2[i]["status"] == "eq_without_constraints" and n3[i]["status"] == "relaxed" for i in n3))} pairs move from '
   'equivalent without constraints to relaxed.\n')
+_min = lambda r: {frozenset(m['removed']) for m in r['mcs']}  # noqa: E731
+_rel2 = [i for i in n3 if n2[i]['status'] == 'relaxed']
+_both = [i for i in _rel2 if n3[i]['status'] == 'relaxed']
+_all2 = [(i, x) for i in _both for x in _min(n2[i])]
+_gone = [(i, x) for i, x in _all2 if x not in _min(n3[i])]
+assert all(any(y < x for y in _min(n3[i])) for i, x in _gone)  # a relaxation at N=2 is one at N=3
+_same = sum(min(map(len, _min(n2[i]))) == min(map(len, _min(n3[i]))) for i in _both)
+w(f'\\paragraph{{Stability of the minimal relaxations.}} Of the {n(len(_rel2))} pairs relaxed at $N=2$, {n(len(_both))} are also relaxed at $N=3$, '
+  f'{n(sum(n3[i]["status"] == "timeout" for i in _rel2))} time out there, and {n(sum(n3[i]["status"] == "neq_under_sigma" for i in _rel2))} are not equivalent under $\\Sigma$ any more. '
+  f'For the {n(len(_both))} pairs, {n(len(_all2) - len(_gone))} of the {n(len(_all2))} minimal relaxations at $N=2$ ({100 * (len(_all2) - len(_gone)) / len(_all2):.1f}\\%) are still minimal at $N=3$; '
+  f'for the other {n(len(_gone))}, a proper subset is enough with three rows. The minimum size is the same for {n(_same)} pairs ({100 * _same / len(_both):.1f}\\%). '
+  'A relaxation found at $N=2$ breaks the equivalence at every larger bound, because its witness stays a witness. A developer can therefore rely on the statement that '
+  'dropping these constraints breaks the rewrite. The statement that dropping fewer of them is safe holds only up to the bound.\n')
+_prob = collections.Counter(n2[i]['file'].split('/')[-1].removesuffix('.csv') for i in fl)
+_rest = [i for i in fl if n2[i]['file'].split('/')[-1] != _prob.most_common(1)[0][0] + '.csv']
+_sql = lambda i: ' '.join(n2[i]['pair']).upper()  # noqa: E731
+_agg = lambda i: re.search(r'\bGROUP\s+BY\b', _sql(i)) and re.search(r'\b(COUNT|SUM|AVG|MAX|MIN)\s*\(', _sql(i))  # noqa: E731
+assert len(_prob) == 5 and all(map(_agg, _rest)), (_prob, len(_rest))
+w(f'\\paragraph{{Which queries fail at $N=3$.}} The {n(len(fl))} failures come from five problems: '
+  + ', '.join(f'{v} from problem {k}' for k, v in _prob.most_common()) + f'. The {len(_rest)} failures outside the first problem all use \\sql{{GROUP BY}} with an aggregate, '
+  f'{sum("HAVING" in _sql(i) for i in _rest)} of them with \\sql{{HAVING}}: a condition on a group, such as a count, can need more than two rows to differ.\n')
 
 # ---------------------------------------------------------------- relabels
 w('\\section{Re-labeling (RQ4)}\\label{sec:res-relabel}\n')

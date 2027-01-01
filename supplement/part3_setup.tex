@@ -305,6 +305,46 @@ smallest enumerated relaxation and would call MaxSMT only if the enumeration hit
 (never). The MaxSMT call is less predictable: in RQ2, where it runs alone, it times out on 142 LeetCode pairs.
 
 % =====================================================================
+\section{What each claim relies on}\label{sec:setup-trust}
+% =====================================================================
+
+The theorems assume an exact encoding (Assumption~\ref{asm:enc}). We do not prove this assumption: the 23 defects show that it
+did not hold for the encoding that we started from, and after the corrections our tests find no violation, which is evidence but
+not a proof. The claims that \tool{} makes about a pair depend on it to different degrees.
+
+\begin{center}\small
+\begin{tabular}{@{}p{0.27\linewidth}p{0.31\linewidth}p{0.34\linewidth}@{}}
+\toprule
+Claim & Relies on & How this is tested\\
+\midrule
+Removing $\nabla$ breaks the equivalence; each $c\in\Delta$ is needed; no subset of the pool suffices ($K_D=\emptyset$)
+ & a concrete database: the DBMS that runs both queries on it, and our Python check of the constraints; not on the encoding or Z3
+ & the DBMS enforces the constraints as well, where it can (Section~\ref{sec:impl-validate})\\
+\addlinespace
+The pair is equivalent under $\Sigma$; $\nabla$ is minimal; a \textsf{Bounded} $\Delta$ is sufficient
+ & VeriEQL's parser, the encoding of queries and constraints, and Z3's answer ``unsatisfiable'', up to the bound $N$
+ & random databases and comparison of rows (RQ5), larger bounds (RQ3)\\
+\addlinespace
+A \textsf{Confirmed} $\Delta$ is sufficient
+ & QED and our translation into its input
+ & calibration cases in every run (RQ3)\\
+\addlinespace
+$\Sigma\cup\Delta$ is result-admissible, or not
+ & the encoding and Z3, up to the bound $M$
+ & comparison of rows (RQ5), larger $M$ (Section~\ref{sec:res-admbound})\\
+\addlinespace
+No lighter answer exists in the pool
+ & the kill sets, which come from concrete databases (first row), the admissibility check (fourth row), and Z3's optimizer
+ & exhaustive search B1 (RQ2)\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\noindent The first row holds for witnesses that the DBMS confirms. RQ1 executes every witness, also those of Algorithm~2's loop;
+RQ2 and RQ8 skip the loop's witnesses. In short, that a change of the constraints \emph{has an effect} is checked without the
+encoding, whereas that a smaller change \emph{has none} is only as reliable as the encoding and holds up to the bound.
+
+% =====================================================================
 \section{Limitations}\label{sec:setup-limits}
 % =====================================================================
 
@@ -332,7 +372,10 @@ smallest enumerated relaxation and would call MaxSMT only if the enumeration hit
   columns and \sql{CHECK}s on integer columns; only the LLM pool proposes \sql{CHECK}s on other columns. Declared keys and foreign
   keys over several columns are supported. In the reference pool $P_4$, keys over two columns never give an additional or a
   smaller answer (Section~\ref{sec:res-llm-pools}).
-\item[Benchmarks.] The LeetCode pairs come from 56 problems with very different numbers of pairs. One problem contributes 259 of the
+\item[Benchmarks.] The benchmarks are not a sample of production SQL. The Calcite pairs come from tests of rewrite rules and
+  share one small schema. The LeetCode queries are short solutions of exercises. The BIRD pairs depend on the ten text-to-SQL
+  systems that produced the predictions and on SpotIt's normalization of the queries. Our percentages therefore describe these
+  benchmarks, not SQL in general. The LeetCode pairs also come from 56 problems with very different numbers of pairs. One problem contributes 259 of the
   294 answers that fail at $N=3$, and five problems contribute 53\% of the changed labels (Section~\ref{sec:res-relabel}).
 \item[Dialects.] Each benchmark is validated in one dialect. Some flips depend on it, such as those caused by MySQL's rule for
   \sql{GROUP BY}.
@@ -341,3 +384,50 @@ smallest enumerated relaxation and would call MaxSMT only if the enumeration hit
 \item[Weights.] All experiments use unit weights. The guarantees hold for all positive weights, but the statistics on the size
   of the answers do not carry over.
 \end{description}
+
+% =====================================================================
+\section{Using a strengthening in practice}\label{sec:setup-use}
+% =====================================================================
+
+A relaxation has a direct use: it says which constraint a rewrite needs. A strengthening needs more care. It says that two queries
+agree \emph{if} certain constraints hold, not that these constraints do hold or should be declared. We see two uses.
+
+\begin{description}
+\item[Finding a missing constraint.] An application relies on a property that the schema does not declare. The added constraint names
+  this property. Before declaring it, a developer should check that the current data satisfies it, which takes one query, and decide
+  whether future data should. If not, as for the guest orders in the paper's introduction, the query has to change, not the schema.
+\item[Explaining a disagreement.] For a generated query and a reference query, the kind of the added constraint says where they
+  differ: \sql{NOT NULL} points to the treatment of \sql{NULL}s, \sql{UNIQUE} to duplicates, an inclusion to dangling tuples, and a
+  \sql{CHECK} to a range of values. If even the whole pool is not sufficient, no constraint in the pool explains the difference,
+  and the queries probably ask different questions.
+\end{description}
+
+\noindent \tool{} excludes only constraints that make the comparison vacuous. It cannot tell a constraint that is merely sufficient
+from one that is true in the application. Three things help to tell them apart: \tool{} can list all minimal answers instead of
+one; the weights can express which constraints are plausible, for example with a lower weight for constraints that hold in example
+data, such as those that SpotIt+~\cite{tremante2026spotitplus} mines; and the tie-break of RQ7 avoids constraints that are stronger
+than needed. We did not measure how many of the added constraints hold in the original BIRD databases.
+
+% =====================================================================
+\section{Comparison with WeTune and SeQLean}\label{sec:setup-related}
+% =====================================================================
+
+We did not run WeTune~\cite{wang2022wetune} or SeQLean~\cite{gadgil2026seqlean} on our pairs: WeTune takes pairs of plan
+templates, and SeQLean takes hypotheses written in Lean. Instead, we compare what they can express and how they search.
+
+\begin{description}
+\item[Queries.] WeTune's verifier supports no aggregation or \sql{UNION}~\cite[Table~6]{wang2022wetune}. Of the relaxed pairs, 79\% on
+  LeetCode, 7 of 17 on Calcite, and 78\% / 74\% on BIRD (declared keys / SpotIt+) use one of them; of the strengthened pairs, 86\% on
+  LeetCode and 44\% / 43\% on BIRD do. Both BIRD examples in Table~1 of the paper are such pairs.
+\item[Constraints.] WeTune's constraints relate the symbols of a template, such as uniqueness, \sql{NOT NULL} and references. They
+  include no \sql{CHECK}, which occurs in 458 minimal relaxations on LeetCode.
+\item[Search.] SeQLean drops hypotheses one at a time. WeTune explores the different orders of dropping them, except for sets that
+  are not closed or that conflict. Our baseline B2 follows one such order. On LeetCode, it ends in an inadmissible set for 23\% of
+  the pairs with a known optimum, because a search that only tests sufficiency does not notice that a set is vacuous.
+\item[Evidence.] WeTune counts a timeout of its prover as a failed rule, so a set can contain a constraint that is not needed. In
+  \tool{}, a database shows that each constraint of an answer is needed.
+\end{description}
+
+\noindent What is established and what is new: the duality of correction sets and unsatisfiable subsets, implicit hitting sets, and
+example-driven inference are known. New are the formulation for SQL with \sql{NULL}s, bags and DDL constraints, result-admissibility
+with its own bound, realizable edits, the hardness results, and the evidence that each answer carries.
