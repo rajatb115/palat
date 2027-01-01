@@ -24,11 +24,11 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-from flipsql.aggregate_input import input_query  # noqa: E402
 
 
 def check(task):
     from flipsql import FlipChecker
+    from flipsql.aggregate_input import input_query
     from flipsql.candidates import template_pool
     from flipsql.convert import convert, restrict
     pair, rec, bound, timeout_ms = task['pair'], task['rec'], task['bound'], task['timeout_ms']
@@ -89,6 +89,7 @@ def summarize(results):
 
 def main():
     from flipsql import runner
+    from flipsql.aggregate_input import input_query
     ap = argparse.ArgumentParser()
     ap.add_argument('bench')
     ap.add_argument('strengthen')
