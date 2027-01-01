@@ -10,6 +10,7 @@ relation anywhere in a query.
 Usage: python scripts/kstar_stats.py BENCH.jsonlines STRENGTHEN.jsonl [STATUS ...]
 """
 import collections
+import gzip
 import json
 import re
 import sys
@@ -60,7 +61,8 @@ def anywhere(sql, tables):
 def main():
     bench, res, *statuses = sys.argv[1:]
     pairs = [json.loads(line) for line in open(bench)]
-    recs = [json.loads(line) for line in open(res)]
+    with (gzip.open(res, 'rt') if res.endswith('.gz') else open(res)) as f:
+        recs = [json.loads(line) for line in f]
     if statuses:
         recs = [r for r in recs if r['status'] in statuses]
     k, up = collections.Counter(), collections.Counter()

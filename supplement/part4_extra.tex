@@ -4,7 +4,7 @@
 
 Algorithm~\ref{alg:strengthen} checks result-admissibility within $M=2$. Lemma~\ref{lem:adm-small}
 bounds the admissibility witness needed by $k^\star$, the largest number of occurrences of one
-relation in one \sql{FROM} clause, for queries without inclusion atoms and with SPJ blocks. Among
+relation in one \sql{FROM} clause, if $\Sigma$ and the pool contain no inclusion atoms and the queries are unions of SPJ blocks. Among
 the strengthening pairs, $k^\star=1$ for 5{,}011 LeetCode pairs, $k^\star=2$ for 850 and
 $k^\star=3$ for one; on BIRD $k^\star>2$ for 4 of 3{,}337 (declared keys) and 4 of 3{,}245
 (SpotIt+) pairs, and for none of the pairs without an admissible answer
@@ -202,7 +202,8 @@ comparison, Algorithm~2 needs a median of 0.09\,s per LeetCode pair (Section~\re
 % =====================================================================
 
 Table~\ref{tab:e3-largest} summarizes the largest instances of
-Section~\ref{sec:res-e3}, which the paper discusses in RQ2.
+Section~\ref{sec:res-e3}. For the join chains, it shows the largest setting that both Algorithm~2 and B2 solve. With $k=5$,
+Algorithm~2 solves two of the three instances, and B1 and B2 solve none.
 
 \begin{table}[h]
 \centering\footnotesize\setlength{\tabcolsep}{3.5pt}
@@ -218,7 +219,7 @@ Set cover & Algorithm 2 & 3/3 & 35 & 0.38, opt.\\
    & B2 greedy deletion & 3/3 & 34 & 0.21, 1.33$\times$\\
 \midrule
 Join chain, strengthen & Algorithm 2 & 1/1 & 87 & 21.9, opt.\\
-$k=4$, $p=8$ (12 atoms) & \quad no bound doubling & 1/1 & 225 & 49.5, opt.\\
+$k=4$, $p=8$ (optimum 12) & \quad no bound doubling & 1/1 & 225 & 49.5, opt.\\
  & \quad no incremental solving & 0/1 & -- & --\\
  & \quad no kill sets & 0/1 & -- & --\\
  & B1 exhaustive & 0/1 & -- & --\\
@@ -236,7 +237,7 @@ $k=4$, $p=8$ (12 atoms) & \quad no bound doubling & 1/1 & 225 & 49.5, opt.\\
 \section{Constraint-dependent answers that need a key}\label{sec:res-needkey}
 % =====================================================================
 
-QED receives only \sql{NOT NULL} and \sql{CHECK} constraints (Section~\ref{sec:impl-qed}), including the
+QED receives only \sql{NOT NULL} constraints (Section~\ref{sec:impl-qed}), including the
 \sql{NOT NULL} half of a primary key. We say that a relaxed pair \emph{needs a key or a foreign key} if its queries are no longer
 equivalent at $N=2$ once all its uniqueness and inclusion atoms are dropped. This holds exactly
 when at least one minimal relaxation consists \emph{only} of such atoms, so the numbers follow from the minimal
@@ -265,7 +266,9 @@ Checked by QED (proved or not proved) & 1{,}278 & 15 & 527 & 586\\
 The seven and two proved pairs that need a key do not contradict this. Their only minimal relaxation has a nondeterministic witness: both
 queries end in \sql{ORDER BY \dots\ LIMIT 1} and join the same tables in another order, so the witness shows a tie and not a
 difference. The table explains much of the low share of proved \textsf{eq\_sigma} answers: among the pairs that do not need a
-key, QED proves 40\% on LeetCode and 93\% / 78\% on BIRD.
+key, QED proves 40\% on LeetCode and 93\% / 78\% on BIRD. \sql{CHECK} constraints do not reach the prover either. If we count them as well, 3{,}327 LeetCode, 12 Calcite and 302 / 329 BIRD
+pairs need a constraint that QED does not receive. QED checks 1{,}064, 11 and 243 / 265 of them and proves only the seven and two above,
+whereas it proves 51\% of the other LeetCode pairs and 93\% / 88\% of the other BIRD pairs.
 
 % =====================================================================
 \section{Realizable flips}\label{sec:res-realizable}
@@ -348,8 +351,8 @@ Pairs confirmed after the tie-break & 371 & 219 & 167\\
 \end{center}
 
 The tie-break confirms 14 more pairs in total. In each, the confirmed answer consists of
-$\NN$ atoms only, and Algorithm~2's answer contained a uniqueness atom, which QED does not
-receive, or a \sql{CHECK} atom, with which QED found no proof. Most equal-weight alternatives contain a
+$\NN$ atoms only, and Algorithm~2's answer contained a uniqueness or a \sql{CHECK} atom, which the prover does not
+receive. Most equal-weight alternatives contain a
 key or an inclusion atom and are skipped, so the share of confirmed answers stays low; it is
 limited by what the prover can use, not by the choice among answers. In the capped pairs the
 enumeration stopped at 20 answers that all have the minimum weight, so further equal-weight

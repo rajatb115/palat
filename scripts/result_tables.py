@@ -379,7 +379,7 @@ def update(text, marker, rows, report):
 
 
 # parts of a group's name that is split over several rows (tab:e3-largest, tab:qed)
-GROUPS = {'32 sets, 24 elements': ('Set cover',), '$k=4$, $p=8$ (12 atoms)': ('Join chain, strengthen',), '16 variables': ('2CNF deletion',),
+GROUPS = {'32 sets, 24 elements': ('Set cover',), '$k=4$, $p=8$ (optimum 12)': ('Join chain, strengthen',), '16 variables': ('2CNF deletion',),
           'BIRD,': ('BIRD, declared keys', 'BIRD, SpotIt+ constraints'), 'declared keys': ('BIRD, declared keys',),
           'SpotIt+': ('BIRD, SpotIt+ constraints',), 'constraints': ('BIRD, SpotIt+ constraints',)}
 

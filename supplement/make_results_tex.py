@@ -184,11 +184,14 @@ for k, lab in (('confirmed', 'confirmed'), ('nondeterministic', 'nondeterministi
         continue
     w(f'\\quad {lab} & ' + ' & '.join(n(loopval(SD[l], k)) for l, _ in S) + '\\\\')
 w('\\bottomrule\\end{tabular}\\end{center}\n')
+w('\\noindent Pairs that reached the time limit or stopped with a refuted witness have no record of their loop witnesses, so the last rows do not count them.\n')
 w('\\noindent Kinds of Algorithm~2\'s answers (top six per benchmark):')
 w('\\begin{itemize}\\itemsep0pt\\small')
 for l, _ in S:
     c = collections.Counter('+'.join(sorted(set(a.split('(')[0] for a in r['alg2']['add']))) for r in SD[l]
                             if r['status'] == 'strengthened')
+    if not c:  # Calcite: no pair is strengthened
+        continue
     w(f'\\item {l}: ' + ', '.join(f'{tt(k)} {n(v)}' for k, v in c.most_common(6)))
 w('\\end{itemize}')
 
@@ -374,7 +377,7 @@ w('\\noindent ``Needlessly strong\'\' means that another enumerated answer of th
 gone = {l: [r for r in load(f'{b}_e6') or [] if r.get('status') != 'ok'] for l, b in E}
 slow = {l: sum(r['status'] == 'timeout' or 'TimeoutError' in str(r.get('error')) for r in rs) for l, rs in gone.items()}
 if any(gone.values()):
-    w('\\noindent The upper part leaves out ' + ', '.join(f'{len(rs)} {l} pairs' for l, rs in gone.items() if rs)
+    w('\\noindent The upper part leaves out ' + ', '.join(f'{len(rs)} {l} pair{"s" * (len(rs) > 1)}' for l, rs in gone.items() if rs)
       + ' whose comparison reached the time limit'
       + (f' or failed ({sum(map(len, gone.values())) - sum(slow.values())})' if sum(slow.values()) < sum(map(len, gone.values())) else '') + '.\n')
 w('\\noindent Most frequent replacements by the tie-break (all benchmarks):')
@@ -408,7 +411,7 @@ for lab, b, s in [('LeetCode', 'leetcode_e4', 'leetcode_strengthen'), ('BIRD dec
       f'same minimum size with $P_1$ and $P_4$ in {pct(len(f1 & f4) - smaller - sum(1 for i in f1 & f4 if len(by[i]["P4"]["alg2"]["add"]) > len(p1[i]["alg2"]["add"])), len(f1 & f4))} '
       f'of the pairs both strengthen, $P_4$ smaller in {n(smaller)}; median pool size $P_1$ '
       f'{fmt(med([p1[i].get("n_pool") for i in lines if i in p1]))}, $P_4$ {fmt(med([by[i]["P4"].get("n_pool") for i in lines if "P4" in by[i]]))}, '
-      f'$P_2$ {fmt(med([by[i]["P2"].get("n_pool") for i in lines if "P2" in by[i]]))}; $P_2$ hit the round limit on '
+      f'$P_2$ {med([by[i]["P2"].get("n_pool") for i in lines if "P2" in by[i]]):g}; $P_2$ hit the round limit on '
       f'{n(sum(by[i].get("P2", {}).get("alg2", {}).get("status") == "limit" for i in lines))}.\n')
 
 # ---------------------------------------------------------------- TPC-H

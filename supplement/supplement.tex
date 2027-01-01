@@ -71,11 +71,12 @@ Counterfactual Reasoning about Integrity Constraints for SQL Equivalence}
 the paper. Part~I gives the complete formal development with full proofs of every
 result stated in the paper (and of the auxiliary results it relies on). Part~II
 describes the implementation, in particular the corrections to the query encoding that
-we inherit from VeriEQL. Part~III gives the experimental setup. Part~IV reports the
+we inherit from VeriEQL. Part~III gives the experimental setup, what each claim relies on, and the
+limitations. Part~IV reports the
 complete results of every experiment, per benchmark and constraint set; the raw
 summaries produced by the artifact are reproduced verbatim in Appendix~\ref{app:summaries}.
-Part~V lists the defects we found in other tools. The artifact README maps every number
-of the paper to the command and result file that produce it.
+Part~V lists the defects we found in other tools. The artifact README lists, for every experiment
+of the paper, the command and the result files.
 
 \tableofcontents
 
@@ -98,13 +99,14 @@ Proposition 3.2 & Relaxation as a fewest-violations counterexample &
   Propositions~\ref{prop:viol} and~\ref{prop:realizable-relax}\\
 Theorem 3.3 & Minimum strengthening & Theorem~\ref{thm:setcover}\\
 Theorem 3.4 & Minimum relaxation & Theorem~\ref{thm:relax-hard}, Corollary~\ref{cor:relax-approx}\\
-Theorem 3.5 & \sql{NOT NULL} constraints only & Theorem~\ref{thm:nn-hard}; scope: Remark~\ref{rem:hard-scope}\\
+Theorem 3.5 & \sql{NOT NULL} only & Theorem~\ref{thm:nn-hard}; scope: Remark~\ref{rem:hard-scope}\\
 Theorem 4.1 & Correctness of Algorithm~\ref{alg:strengthen} &
   Theorem~\ref{thm:strengthen}, Corollary~\ref{cor:exact}\\
-Section 2 & admissible minimal solutions; small and large witnesses &
-  Proposition~\ref{prop:adm}, Lemma~\ref{lem:adm-small}, Example~\ref{ex:adm-gap}\\
+Section 2.4 & minimal elements of $\Wfam$ & Proposition~\ref{prop:adm}\\
 Section 4.1 & Algorithm~\ref{alg:relax}; enumeration of minimal relaxations &
   Propositions~\ref{prop:mcs-alg} and~\ref{prop:mcs-enum}\\
+Section 4.2 & small and large admissibility witnesses &
+  Lemma~\ref{lem:adm-small}, Example~\ref{ex:adm-gap}\\
 Section 4.2 & enumeration of minimal strengthenings &
   Theorem~\ref{thm:enum}, Corollary~\ref{cor:enum-unbounded}\\
 \bottomrule

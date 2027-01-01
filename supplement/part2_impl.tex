@@ -14,14 +14,14 @@
   single-table DDL counterpart and make the pair ``unsupported constraint'';
 \item \fpath{encoding.py} and \fpath{checker.py}: our encoding of the atoms over VeriEQL's
   symbolic tables, one selector literal per atom (Section~\ref{sec:reduction}), and the
-  bounded checker that solves under assumptions, decodes models into instances and executes
-  both queries on the DBMS before reporting a witness;
+  bounded checker that solves under assumptions and decodes models into instances;
 \item \fpath{relax.py} (Algorithm~\ref{alg:relax}, MaxSMT, MCS enumeration),
   \fpath{strengthen.py} (Algorithms~\ref{alg:strengthen} and~\ref{alg:enum}, the
   counterexample-driven pool, the strength-aware repair), \fpath{strength.py}
   (implication, Pareto sets, constant weakening), \fpath{candidates.py} (pools $P_1$, $P_2$,
   $P_4$), \fpath{baselines.py} (B1, B2, B5);
-\item \fpath{validate.py}: witness validation on PostgreSQL, MySQL and SQLite;
+\item \fpath{validate.py}: witness validation on PostgreSQL, MySQL and SQLite, which the experiment
+  drivers and the strengthening loop call for every witness they use;
 \item \fpath{\_patches.py}, \fpath{rewrite.py} and \fpath{textorder.py}: corrections to VeriEQL's query encoding
   (Section~\ref{sec:impl-fixes}), the last one for the order of text constants;
 \item \fpath{prover.py}: translation to QED with the guards of Section~\ref{sec:impl-qed};
@@ -49,10 +49,13 @@ Calcite and TPC-H, MySQL~8.0.33 for LeetCode, SQLite~3.53 for BIRD), with the ac
 constraints declared as DDL where the DBMS supports them (otherwise they are checked in
 Python), and both queries are executed. Outcomes:
 \begin{description}
-\item[confirmed] the queries return different results (as bags, or as lists when both
-  have a top-level \sql{ORDER BY});
-\item[refuted] they return the same result: the witness is spurious, which indicates a
+\item[confirmed] the instance satisfies the active constraints and the outcomes of the queries differ. An outcome is the
+  result (a bag, or a list when both queries have a top-level \sql{ORDER BY}) or a runtime error, such as a
+  scalar subquery with two rows;
+\item[refuted] the outcomes are the same: the witness is spurious, which indicates a
   defect in the encoding (Section~\ref{sec:impl-fixes});
+\item[violating] the instance violates an active constraint, according to our Python check or to the DBMS (this does not
+  occur in the final results);
 \item[nondeterministic] another legal evaluation gives another outcome: a random
   tie-breaker is appended to every \sql{ORDER BY} that is followed by \sql{LIMIT} (and to a
   top-level \sql{ORDER BY} when results are compared as lists) and the query is re-run 12
@@ -64,8 +67,8 @@ Python), and both queries are executed. Outcomes:
   type errors);
 \item[invalid after relaxation] for a relaxation witness: dropping the constraint makes
   MySQL reject a query (a key no longer determines a selected column under
-  \sql{GROUP BY}); such relaxations change legality, not results, and are reported
-  separately.
+  \sql{GROUP BY}); such relaxations change legality, not results, and
+  Section~\ref{sec:res-relax} counts them in a row of their own.
 \end{description}
 MySQL databases use the collation \sql{utf8mb4\_0900\_ai\_ci} (\sql{NO PAD}, so trailing
 spaces are significant, as MySQL~8.0's default). String literals keep the spelling used in
@@ -76,8 +79,9 @@ Algorithm~\ref{alg:strengthen} or Algorithm~\ref{alg:enum} computes a kill set i
 the same way, with $\Sigma\cup\Delta$ declared (\fpath{strengthen.py}, \texttt{\_Oracles.validated}).
 A confirmed instance is used as it is. A refuted or violating one is spurious, and the pair stops
 with the status \emph{loop witness refuted}. A nondeterministic or inconclusive instance is still
-used: excluding it can only exclude more candidates, so the answer may be heavier than
-necessary but is never wrong at the bound. Such instances are counted per pair, so answers that
+used: excluding it can only exclude more candidates, so an answer that is found may be heavier than
+necessary but is not wrong at the bound. If such an instance leaves no candidate, however, the result that the pool has no (admissible)
+answer may be due to the tie or the rejected query. Such instances are counted per pair, so answers that
 rest on them can be identified (Section~\ref{sec:res-loopval}). The RQ1 strengthening runs do
 this, and RQ3 and RQ7 use their answers; the RQ2, RQ8 and LLM runs and the synthetic families
 run the loop without this check.
@@ -151,10 +155,12 @@ Section~\ref{sec:res-loopval}.
 
 For unbounded confirmation, \tool{} translates each pair and constraint set into QED's
 input (Calcite SQL). MySQL spellings such as \sql{IFNULL}, \sql{IF} and \sql{!=} are rewritten; other MySQL constructs, such as
-its permissive \sql{GROUP BY}, are rejected by QED's parser and count as parse errors. Guards: no keys are passed (a key unrelated to the queries makes QED prove a
-non-equivalent pair, defect X1; for the comparison run of RQ3 that passes them, nullable \sql{UNIQUE} constraints are still dropped, X2a);
+its permissive \sql{GROUP BY}, are rejected by QED's parser and count as parse errors. Guards: no keys are passed (QED's parser can move a key to another
+column, which makes non-equivalent pairs provable, defect X1; for the comparison run of RQ3 that passes them, nullable \sql{UNIQUE} constraints are still dropped, X2a);
 \sql{COUNT} over a possibly-\sql{NULL} expression makes the case unsupported (X2b);
-foreign keys are not supported by QED and are dropped. Dropping constraints only weakens
+foreign keys are not supported by QED and are dropped. We write \sql{CHECK} constraints into the input, but QED's parser (commit \texttt{684daf2}) fails to
+translate them and ignores them without a message: for the 3{,}565 inputs with \sql{CHECK}s that we kept, its output contains none.
+In effect, the prover therefore receives only \sql{NOT NULL} constraints. Missing constraints only weaken
 the premise, so proofs remain sound. A calibration set of known non-equivalent cases (the
 confirmed witnesses) is part of every run. QED proves none of them in this configuration, and 39 LeetCode cases when keys are passed.
 

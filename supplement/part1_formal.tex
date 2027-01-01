@@ -86,7 +86,7 @@ on $\Dial$. We fix $\Dial$ and omit the subscript.
 
 For deterministic queries Definition~\ref{def:outcomes} is the usual
 definition. \sql{LIMIT} with ties in the \sql{ORDER BY} key, or
-\sql{LIMIT} without \sql{ORDER BY}, is nondeterministic; this matters
+\sql{LIMIT} without \sql{ORDER BY}, can be nondeterministic; this matters
 in practice, since realistic benchmarks such as SQLEquiQuest use
 \sql{ORDER BY \dots\ LIMIT} in their reference queries~\cite{singh2024}.
 
@@ -197,7 +197,7 @@ are found; blocking inadmissible sets during search
 \begin{remark}[Admissibility is a heuristic]\label{rem:heuristic}
 Result-admissibility excludes flips that empty the whole result, but not
 flips that empty only the part of a query where the two queries differ.
-For \sql{SELECT a FROM R UNION ALL SELECT b FROM S WHERE b > 5} versus the
+For an integer column \sql{b} and \sql{SELECT a FROM R UNION ALL SELECT b FROM S WHERE b > 5} versus the
 same query with \sql{b > 6}, the constraint $\CHK(S,b\le 5)$ is
 result-admissible (the first branch can be non-empty), yet the weaker
 $\CHK(S,b\ne 6)$ also suffices. Only semantic minimality
@@ -612,7 +612,7 @@ relaxations. Every satisfiable answer yields a witness database.
 \paragraph{Realizable edits.}
 Realizability (Definition~\ref{def:realizable}) adds hard clauses over
 the selector literals: $s_\iota\to\bigvee_u s_u$ for each inclusion atom
-$\iota$, where $u$ ranges over the uniqueness atoms on its target (when
+$\iota$ that is not exempt (Remark~\ref{rem:unkeyed}), where $u$ ranges over the uniqueness atoms on its target (when
 strengthening, the clause is omitted if $\Sigma$ contains such an atom,
 since atoms of $\Sigma$ are hard). Partial MaxSMT solvers and MUS/MCS
 enumerators accept such clauses as hard constraints. Under them, minimal
@@ -939,7 +939,7 @@ satisfiable inputs are recognized by a 2-SAT test and solved exactly.
 In Theorem~\ref{thm:relax-hard} the queries follow a fixed pattern and the constraints carry the
 instance. The next result is the opposite case: with the simplest constraints, the queries carry it.
 
-\begin{theorem}[\sql{NOT NULL} constraints only]\label{thm:nn-hard}
+\begin{theorem}[\sql{NOT NULL} only]\label{thm:nn-hard}
 Minimum strengthening and minimum relaxation are NP-hard even when $\Sch$ has a single relation, $Q_1$ and
 $Q_2$ are deterministic, error-free single-table selections, $\Sigma\cup\Cpool$ consists of \sql{NOT NULL}
 constraints, and $Q_1\equiv_\Gamma Q_2$ can be decided in polynomial time for every
@@ -1063,8 +1063,8 @@ inclusion dependencies, where the chase need not terminate.
 % =====================================================================
 
 All instances used below were executed in SQLite. Each example is also a
-regression test of the artifact (\texttt{tests/test\_worked\_examples.py}),
-which checks it with \tool{} and validates every witness on a DBMS.
+regression test of the artifact (\texttt{tests/test\_worked\_examples.py} and
+\texttt{tests/test\_strengthen.py}), which checks it with \tool{}; the witnesses of the relaxations are validated on a DBMS.
 
 \begin{proposition}[\sql{NOT IN} versus \sql{NOT EXISTS}]\label{prop:notin}
 Consider
@@ -1366,9 +1366,9 @@ sets~\cite{moreno2013}. Its oracles are specified as follows.
 \begin{assumption}[Oracles]\label{asm:oracles}
 (i) $\textsc{BoundedCheck}(Q_1,Q_2,\Gamma,N)$ returns \textsf{Eq} if
 $Q_1\equiv^N_\Gamma Q_2$, and otherwise returns \textsf{Neq} together with
-a separating instance $D\in\Inst_N(\Sch,\Gamma)$. Under
-Assumption~\ref{asm:enc}, validating each model on the target DBMS
-guarantees this.
+a separating instance $D\in\Inst_N(\Sch,\Gamma)$.
+Assumption~\ref{asm:enc} guarantees this. Validating each model on the target DBMS
+checks the instances that are returned, but not the answer \textsf{Eq}.
 (ii) Result-admissibility within $M$ is decided exactly. This is a
 satisfiability check at bound $M$ that does not involve $\Diff$; by
 Example~\ref{ex:global} it must consider $\Sigma\cup\Delta$ as a whole.
@@ -1663,9 +1663,10 @@ values agree on $X$) hold for the other atoms.
 Cost and semantic strength can conflict (Example~\ref{ex:objective}). A
 lexicographic order that minimizes cost first would discard the weakest
 answer of that example, and semantic strength alone is only a partial
-order. We therefore minimize $w$ in the search and report, among the
+order. We therefore minimize $w$ in the search. RQ7 also computes, among the
 minimal answers enumerated by Algorithm~\ref{alg:enum}, those that are
-Pareto-optimal for the pair $(w,\preceq)$. Deciding $\preceq$ is an
+Pareto-optimal for the pair $(w,\preceq)$, and the repair step returns an answer of
+minimum weight that no other such answer is strictly weaker than. Deciding $\preceq$ is an
 implication problem, which is undecidable for FDs and INDs
 together~\cite{chandra1985,mitchell1983}. The evaluation therefore decides,
 with the SMT solver and modulo $\Sigma$, whether one answer implies the other on
@@ -1835,7 +1836,7 @@ confirmed answer should be reported;
 Theorem~\ref{thm:strengthen}(b).
 Case (i) needs no new search: \textsc{UnboundedProve} is run on the
 enumerated answers of weight $w^\star$. An answer $Y$ that contains an atom
-withheld from the prover (keys and inclusion atoms for QED,
+withheld from the prover (in our runs, keys and inclusion atoms,
 Section~\ref{sec:impl-qed}) can be skipped. Since the prover is sound, a proof without that atom would
 make a proper subset $Y'\subsetneq Y$ sufficient (withholding atoms only
 weakens the premise). $\Sigma\cup Y'$ is

@@ -32,8 +32,9 @@ vLLM, model & 0.25.1; Qwen3.5-35B-A3B, snapshot \texttt{59d61f3c}, bf16, one GPU
 \begin{center}\small
 \texttt{fb5ee38c91cf28ba327b491131c0a24dc48e925d}
 \end{center}
-of the artifact repository, \url{https://github.com/rajatb115/palat} (28 December 2026). Later commits change only
-the folder \fpath{supplement/}, i.e., this document. Table~\ref{tab:dates} lists when the results were produced; the final set of result
+of the artifact repository, \url{https://github.com/rajatb115/palat} (28 December 2026). Later commits change no result file. They
+change this document, several scripts (without effect on the results), and the treatment of declared foreign keys without a key in
+\fpath{flipsql/relax.py} (Remark~\ref{rem:unkeyed}), which only the realizable variant uses. Table~\ref{tab:dates} lists when the results were produced; the final set of result
 files was put together on 28 December 2026.
 
 \begin{table}[h]
@@ -158,7 +159,7 @@ Strengthening (RQ1) & pairs not equivalent under $\Sigma$ at $N=2$; template poo
 Baselines (RQ2, E2) & the same pairs and pools; each method in its own process with fresh
   solvers built before its clock starts, 300\,s per method; B1 tests subsets in order of size
   (strengthening: after checking that the whole pool suffices, with pruning of supersets of
-  inadmissible sets); B2 deletes greedily from $\Sigma\cup\Cpool$; B5 adds the whole pool;
+  inadmissible sets); B2 starts from $\Sigma\cup\Cpool$ and deletes candidates greedily; B5 adds the whole pool;
   fresh-solver fallback; no DBMS check inside Algorithm~\ref{alg:strengthen}'s loop.\\
 Scalability, ablations (RQ2, E3) & synthetic families: set cover ($m\in\{4,8,16,24\}$
   elements, $n\in\{4,8,16,24,32\}$ sets, density 0.3, 3 seeds, distinct sets), Min 2CNF
@@ -256,9 +257,10 @@ on some databases. For the first three problems, PostgreSQL and SQLite return th
 \item Problem 585 (lines 2726 and 2796) uses \sql{(LAT,LON) NOT IN} with a subquery that returns the repeated
   pairs. If two rows have the values $(0,3)$ and one row has $(0,1)$, the last row qualifies, since $(0,1)$ is not repeated.
   MySQL drops it. This needs three rows, so the test with two rows per table does not show it.
-\item Ten pairs of problem 1264 use \sql{USER\_ID IN} with a subquery over a \sql{CASE} expression. On some databases, MySQL
+\item About ten pairs of problem 1264 use \sql{USER\_ID IN} with a subquery over a \sql{CASE} expression. On a few random databases, MySQL
   returns rows for which no friend exists, and it may return another result when the same query is
-  repeated in a new session. On PostgreSQL and SQLite, the two queries of all ten pairs agree on all 5{,}421 databases.
+  repeated in a new session. Which pairs are affected depends on the random databases. On PostgreSQL and SQLite, the two queries of
+  each of these pairs agree on every database we tried.
 \end{itemize}
 Since the DBMS decides whether a witness is confirmed, we also executed the 5{,}862 LeetCode
 witnesses of non-equivalence at $N=2$ on PostgreSQL and SQLite. MySQL
@@ -275,10 +277,10 @@ depends on an error of MySQL. For the changed labels of RQ4 at $N=2$, a second D
 
 \paragraph{Why.} Each method keeps one incremental Z3 solver per bound and asks queries with
 selector assumptions. A few queries stall on this solver although a
-fresh solver with the same assertions answers them at once: on LeetCode pair 20630, the
-query $\{\UQ,\NN\}$ is unsatisfiable in 0.24\,s on a fresh solver and ran for more than 30\,s
+fresh solver with the same assertions answers them at once. With an earlier version of the encoding, for example, the
+query $\{\UQ,\NN\}$ of LeetCode pair 20630 was unsatisfiable in 0.24\,s on a fresh solver and ran for more than 30\,s
 on Algorithm~\ref{alg:relax}'s solver after its earlier queries. The stalls
-are deterministic for a given pair and method, and soundness is unaffected (an unknown result
+are deterministic for a given pair, method and version, and soundness is unaffected (an unknown result
 raises a timeout and is never read as unsatisfiable), but they cause timeouts on pairs that
 the other methods solve in under 2\,s.
 
@@ -341,8 +343,8 @@ No lighter answer exists in the pool
 \end{center}
 
 \noindent The first row holds for witnesses that the DBMS confirms. RQ1 executes every witness, also those of Algorithm~2's loop;
-RQ2 and RQ8 skip the loop's witnesses. In short, that a change of the constraints \emph{has an effect} is checked without the
-encoding, whereas that a smaller change \emph{has none} is only as reliable as the encoding and holds up to the bound.
+RQ2 and RQ8 skip the loop's witnesses. In short, that two queries \emph{differ} under some constraints is checked without the
+encoding, whereas that they \emph{agree} is only as reliable as the encoding and holds up to the bound, unless QED proves it.
 
 % =====================================================================
 \section{Limitations}\label{sec:setup-limits}
@@ -358,7 +360,7 @@ encoding, whereas that a smaller change \emph{has none} is only as reliable as t
   larger databases: on LeetCode, 2.6\% of these answers fail with three rows, and 14.9\% of the pairs time out there. With four
   rows, 8\% (Calcite) to 30\% (LeetCode) of the rechecked answers time out (Section~\ref{sec:res-guarantees}). That a
   relaxation breaks an equivalence does not depend on a bound, because its witness is a concrete database.
-\item[Unbounded proofs.] QED receives no keys and no foreign keys (Section~\ref{sec:impl-qed}). On LeetCode, most answers
+\item[Unbounded proofs.] QED receives no keys and no foreign keys, and its parser ignores \sql{CHECK}s (Section~\ref{sec:impl-qed}). On LeetCode, most answers
   that depend on constraints therefore stay \textsf{Bounded}: QED proves 8.6\% of the relaxed and 23.3\% of the strengthened
   pairs that it can check.
 \item[Rejected queries.] The relaxed pairs include pairs for which MySQL rejects a query once a constraint is dropped, so

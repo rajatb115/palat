@@ -11,14 +11,14 @@ two places where its semantics differ from SQL, so the translation is guarded:
   * COUNT(e) counts rows whether or not e is NULL (COUNT(j) and COUNT(*) are "proved"
     equal). A pair is unsupported when it counts an expression that may be NULL.
 
-  * With a key declared on one table, QED proved a pair that differs on another table
-    (probes/qed_key_bug.sql: duplicates vs DISTINCT under IN/IN/NOT IN filters; found
+  * QED's parser can assign a key to another column (qed-solver/parser issue 39), so QED proved
+    non-equivalent pairs (probes/qed_key_bug.sql: duplicates vs DISTINCT under IN/IN/NOT IN filters; found
     by the calibration run). Keys are therefore not passed at all unless keys=True.
 
 Dropping constraints is sound for confirmation: equivalence under fewer constraints implies
 equivalence under more. QED does not support foreign keys (IND atoms are dropped) or
-UNIQUE NULLS NOT DISTINCT (dropped). CHECK is passed through; QED lets UNKNOWN pass, as
-SQL does (checked by probes). Calibration: run_prover.py also feeds QED every pair our
+UNIQUE NULLS NOT DISTINCT (dropped). CHECK is written into the input, but QED's parser (684daf2)
+fails to translate it and ignores it silently ("guaranteed" stays empty). Calibration: run_prover.py also feeds QED every pair our
 checker separates with a DBMS-confirmed witness; QED must prove none of them.
 """
 from __future__ import annotations

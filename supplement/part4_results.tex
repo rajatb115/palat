@@ -106,9 +106,10 @@ inadmissible sets blocked (total) & 79 & 7{,}636 & 24{,}687 & 15{,}840\\
 \quad inconclusive (a query fails on the DBMS) & 0 & 1{,}289 & 0 & 0\\
 \bottomrule\end{tabular}\end{center}
 
+\noindent Pairs that reached the time limit or stopped with a refuted witness have no record of their loop witnesses, so the last rows do not count them.
+
 \noindent Kinds of Algorithm~2's answers (top six per benchmark):
 \begin{itemize}\itemsep0pt\small
-\item Calcite: 
 \item LeetCode: \texttt{NN} 3{,}365, \texttt{IND+NN} 178, \texttt{UQ=} 150, \texttt{NN+UQ=} 86, \texttt{CHK} 76, \texttt{NN+UQ} 63
 \item BIRD decl.: \texttt{UQ=} 495, \texttt{UQ} 287, \texttt{CHK} 253, \texttt{NN} 199, \texttt{NN+UQ=} 130, \texttt{UQ+UQ=} 107
 \item BIRD SpotIt+: \texttt{UQ} 476, \texttt{UQ=} 430, \texttt{CHK} 243, \texttt{UQ+UQ=} 126, \texttt{NN} 85, \texttt{NN+UQ} 67
@@ -662,7 +663,7 @@ repair: several min.-weight answers & -- & 21.0\% & 78.3\% & 91.3\%\\
 
 \noindent ``Needlessly strong'' means that another enumerated answer of the same weight is strictly weaker. For 22 LeetCode, 38 BIRD decl., 20 BIRD SpotIt+ pairs, Algorithm~2's answer is not among the enumerated ones; they do not count as needlessly strong.
 
-\noindent The upper part leaves out 1 LeetCode pairs, 1 BIRD decl. pairs, 7 BIRD SpotIt+ pairs whose comparison reached the time limit.
+\noindent The upper part leaves out 1 LeetCode pair, 1 BIRD decl. pair, 7 BIRD SpotIt+ pairs whose comparison reached the time limit.
 
 \noindent Most frequent replacements by the tie-break (all benchmarks):
 \begin{itemize}\itemsep0pt\scriptsize
@@ -681,7 +682,7 @@ $P_2$ starts empty; each separating instance proposes the atoms it violates: $\N
 
 \paragraph{LeetCode} (595 sampled pairs): strengthened with $P_1$ 431, $P_4$ 462, $P_2$ 342; $P_4$ only 55, $P_1$ only 24; $P_2$ beyond $P_1$ 16; same minimum size with $P_1$ and $P_4$ in 99.5\% of the pairs both strengthen, $P_4$ smaller in 2; median pool size $P_1$ 11, $P_4$ 65, $P_2$ 68; $P_2$ hit the round limit on 183.
 
-\paragraph{BIRD decl.} (579 sampled pairs): strengthened with $P_1$ 310, $P_4$ 329, $P_2$ 236; $P_4$ only 34, $P_1$ only 15; $P_2$ beyond $P_1$ 10; same minimum size with $P_1$ and $P_4$ in 94.2\% of the pairs both strengthen, $P_4$ smaller in 17; median pool size $P_1$ 16, $P_4$ 45, $P_2$ 76.50; $P_2$ hit the round limit on 192.
+\paragraph{BIRD decl.} (579 sampled pairs): strengthened with $P_1$ 310, $P_4$ 329, $P_2$ 236; $P_4$ only 34, $P_1$ only 15; $P_2$ beyond $P_1$ 10; same minimum size with $P_1$ and $P_4$ in 94.2\% of the pairs both strengthen, $P_4$ smaller in 17; median pool size $P_1$ 16, $P_4$ 45, $P_2$ 76.5; $P_2$ hit the round limit on 192.
 
 \section{TPC-H pilot (RQ6)}\label{sec:res-tpch}
 
