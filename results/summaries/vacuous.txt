@@ -40,3 +40,15 @@
   another listed answer is not vacuous: 32, of the same size: 0
   every listed answer is vacuous: 1, of these with a complete list: 1; undecided: 0
   strengthened without these 1 pairs: 68.9%
+# bird_declared, strengthening with the stricter test
+  pairs of two aggregates without GROUP BY: 866, {'no_admissible_answer': 95, 'strengthened': 463, 'pool_insufficient': 237, 'timeout': 70, 'witness_refuted': 1}
+  of the 232 pairs with a vacuous answer: {'no_admissible_answer': 88, 'strengthened': 138, 'timeout': 6}
+  strengthened, all non-equivalent pairs: 1723 of 3337 (51.6%)
+# bird_spotit, strengthening with the stricter test
+  pairs of two aggregates without GROUP BY: 831, {'no_admissible_answer': 104, 'strengthened': 416, 'pool_insufficient': 234, 'timeout': 77}
+  of the 219 pairs with a vacuous answer: {'strengthened': 123, 'no_admissible_answer': 92, 'timeout': 4}
+  strengthened, all non-equivalent pairs: 1611 of 3245 (49.6%)
+# leetcode, strengthening with the stricter test
+  pairs of two aggregates without GROUP BY: 547, {'strengthened': 501, 'pool_insufficient': 42, 'no_admissible_answer': 1, 'timeout': 3}
+  of the 33 pairs with a vacuous answer: {'strengthened': 32, 'no_admissible_answer': 1}
+  strengthened, all non-equivalent pairs: 4039 of 5862 (68.9%)

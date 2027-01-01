@@ -378,7 +378,8 @@ encoding. A claim that they \emph{agree} is only as reliable as the encoding, an
   keys over several columns are supported. In the reference pool $P_4$, keys over two columns never give an additional or a
   smaller answer (Section~\ref{sec:res-llm-pools}).
 \item[Vacuous answers.] Result-admissibility does not exclude constraints that let no row reach an aggregate without \sql{GROUP BY}. This
-  concerns 12.8\% of the strengthened BIRD pairs and 0.8\% of the strengthened LeetCode pairs (Section~\ref{sec:res-vacuous}).
+  concerns 12.8\% of the strengthened BIRD pairs and 0.8\% of the strengthened LeetCode pairs. A rerun of RQ1's strengthening with a stricter
+  test avoids them (Section~\ref{sec:res-vacuous}).
 \item[Benchmarks.] The benchmarks are not a sample of production SQL. The Calcite pairs come from tests of rewrite rules and
   share one small schema. The LeetCode queries are short solutions of exercises. The BIRD pairs depend on the ten text-to-SQL
   systems that produced the predictions and on SpotIt's normalization of the queries. Our percentages therefore describe these

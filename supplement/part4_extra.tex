@@ -85,10 +85,35 @@ force the column to be \sql{NULL} in every row. Algorithm~\ref{alg:strengthen}'s
 keys and one with SpotIt+'s constraints. The 22 BIRD pairs are also in the table above. For 6 of the 8 LeetCode pairs, another
 listed answer of the same size does not have this problem.
 
-These answers satisfy Definition~\ref{def:adm}, so the theorems and the guarantees of the algorithms are not affected. RQ2, RQ7 and RQ8 use the same definition
-for all methods, so their answers can have the same problem; we did not count them there. A stricter definition would also require that a row reaches
-such an aggregate. This condition is downward-closed as well, so Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} would work with it
-unchanged. We have not repeated the experiments with it.
+\paragraph{Rerun with a stricter test.} The vacuous answers satisfy Definition~\ref{def:adm}, so the theorems and the guarantees of the
+algorithms are not affected. A stricter test excludes them: if both queries are aggregates without \sql{GROUP BY}, it also requires that a
+row reaches at least one of the two. This condition is downward-closed as well, so Algorithms~\ref{alg:strengthen} and~\ref{alg:enum} work
+with it unchanged. We repeated RQ1's strengthening with this test (\sql{FLIP\_STRICT\_ADM=1}) for all non-equivalent pairs of two such aggregates.
+
+\begin{center}\footnotesize\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+ & LeetCode & BIRD, declared & BIRD, SpotIt+\\
+\midrule
+Non-equivalent pairs of two aggregates without \sql{GROUP BY} & 547 & 866 & 831\\
+\quad strengthened with Definition~\ref{def:adm} & 504 & 559 & 514\\
+\quad strengthened with the stricter test & 501 & 463 & 416\\
+\midrule
+Pairs whose answer was vacuous & 33 & 232 & 219\\
+\quad now strengthened with another answer & 32 & 138 & 123\\
+\quad\quad of the same size & 0 & 71 & 69\\
+\quad now no admissible answer in the pool & 1 & 88 & 92\\
+\quad now timeout & 0 & 6 & 4\\
+\midrule
+Strengthened with the stricter test, share of all non-equivalent pairs & 68.9\% & 51.6\% & 49.6\%\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+None of the new answers is vacuous, and random databases refute none of those that changed. If a pair already had an answer that was not
+vacuous, the minimum size stays the same, except for 9 pairs that now time out. Three BIRD pairs that timed out before now
+have an answer. The tables of this supplement and of the paper use Definition~\ref{def:adm}. RQ2, RQ7 and RQ8 apply it to all methods,
+so some of their answers are vacuous as well; we report the stricter test only for RQ1.
 
 % =====================================================================
 \section{LLM baselines and candidate pools}\label{sec:res-llm-pools}

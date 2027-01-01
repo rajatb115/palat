@@ -7,6 +7,9 @@ strengthened pair in which both queries are such aggregates, this script replace
 at most BOUND rows per table satisfies Sigma and the answer and lets a row reach one of the two aggregates. If not,
 the answer is vacuous. In this case, the other answers listed for the pair are tested as well.
 
+The summary also covers the rerun of strengthening with a stricter test (results/checks/strict_*). It contains the non-equivalent
+pairs whose two queries are such aggregates; FLIP_STRICT_ADM=1 switches the test on in scripts/run_strengthen_benchmark.py.
+
 Usage: python scripts/vacuous_check.py BENCH.jsonlines STRENGTHEN.jsonl OUT.jsonl [--bound 2]
        python scripts/vacuous_check.py --summarize [RESULTS_DIR]
 """
@@ -21,59 +24,7 @@ import sys
 import time
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
-AGGREGATE = re.compile(r'\b(COUNT|SUM|AVG|MIN|MAX|TOTAL|GROUP_CONCAT)\s*\(', re.I)
-KEYWORD = re.compile(r'(GROUP\s+BY|ORDER\s+BY|HAVING|LIMIT|UNION|INTERSECT|EXCEPT|SELECT|FROM)\b', re.I)
-
-
-def keywords(sql):
-    """(keyword, start, end) for the keywords outside parentheses, strings and quoted names."""
-    found, depth, i = [], 0, 0
-    while i < len(sql):
-        ch = sql[i]
-        if ch in '\'"`':
-            j = sql.find(ch, i + 1)
-            i = len(sql) if j < 0 else j + 1
-        elif ch.isalpha() or ch == '_':
-            m = KEYWORD.match(sql, i)
-            if m and depth == 0:
-                found.append((' '.join(m.group(1).upper().split()), i, m.end()))
-            i = re.compile(r'\w+').match(sql, i).end() if not (m and depth == 0) else m.end()
-        else:
-            depth += (ch == '(') - (ch == ')')
-            i += 1
-    return found
-
-
-def without_subqueries(text):
-    while True:
-        m = re.search(r'\(\s*SELECT\b', text, re.I)
-        if not m:
-            return text
-        depth, j = 0, m.start()
-        while j < len(text):
-            depth += (text[j] == '(') - (text[j] == ')')
-            j += 1
-            if depth == 0:
-                break
-        text = text[:m.start()] + ' 0 ' + text[j:]
-
-
-def input_query(sql):
-    """The rows that the aggregate of ``sql`` reads, as a query; None if sql is no aggregate without GROUP BY."""
-    sql = sql.strip().rstrip(';')
-    found = keywords(sql)
-    names = [k for k, _, _ in found]
-    if names.count('SELECT') != 1 or {'GROUP BY', 'HAVING', 'UNION', 'INTERSECT', 'EXCEPT'} & set(names):
-        return None
-    select = found[names.index('SELECT')]
-    froms = [k for k in found if k[0] == 'FROM' and k[1] > select[1]]
-    if not froms:
-        return None
-    columns = without_subqueries(sql[select[2]:froms[0][1]])
-    if re.search(r'\bOVER\s*\(', columns, re.I) or not AGGREGATE.search(columns):
-        return None
-    end = min([k[1] for k in found if k[0] in ('ORDER BY', 'LIMIT') and k[1] > froms[0][1]] or [len(sql)])
-    return sql[:select[2]] + ' 1 AS C ' + sql[froms[0][1]:end]
+from flipsql.aggregate_input import input_query  # noqa: E402
 
 
 def check(task):
@@ -123,6 +74,17 @@ def summarize(results):
         print(f'  every listed answer is vacuous: {len(none)}, of these with a complete list: {sum(r["stop"] == "complete" for r in none)}; '
               f'undecided: {len(vacuous) - len(useful) - len(none)}')
         print(f'  strengthened without these {len(none)} pairs: {100 * (strong - len(none)) / len(every):.1f}%')
+    for path in sorted(glob.glob(os.path.join(results, 'checks', 'strict_*.jsonl.gz'))):
+        bench = re.fullmatch(r'strict_(.*)\.jsonl\.gz', os.path.basename(path)).group(1)
+        old = {r['line']: r for r in read(os.path.join(results, f'{bench}_strengthen.jsonl.gz'))}
+        new = {r['line']: r for r in read(path)}
+        was = {r['line'] for r in read(os.path.join(results, 'checks', f'vacuous_{bench}_M2.jsonl.gz')) if r['vacuous']}
+        merged = [new.get(i, r) for i, r in old.items()]
+        strong = sum(r['status'] == 'strengthened' for r in merged)
+        print(f'# {bench}, strengthening with the stricter test')
+        print(f'  pairs of two aggregates without GROUP BY: {len(new)}, {dict(collections.Counter(r["status"] for r in new.values()))}')
+        print(f'  of the {len(was)} pairs with a vacuous answer: {dict(collections.Counter(new[i]["status"] for i in was))}')
+        print(f'  strengthened, all non-equivalent pairs: {strong} of {len(merged)} ({100 * strong / len(merged):.1f}%)')
 
 
 def main():

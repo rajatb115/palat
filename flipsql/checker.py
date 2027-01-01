@@ -71,6 +71,11 @@ class Solver(z3.Solver):
         del self.given[self.levels.pop():]
 
 
+# 1: for two aggregates without GROUP BY, result-admissibility asks for a row that reaches one of them (supplement, Part IV,
+# "Vacuous answers for aggregates"); 0: Definition 2.3 as it is
+STRICT_ADMISSIBILITY = os.environ.get('FLIP_STRICT_ADM', '0') != '0'
+
+
 class UnsupportedPair(Exception):
     """VeriEQL cannot encode the pair (parser or feature not supported)."""
 
@@ -120,6 +125,7 @@ class FlipChecker:
         the target DBMS: queries that mean something else there are rejected (integer division,
         the order of NULL). Without it, MySQL's meaning is assumed.
         """
+        self._options = dict(dialect=dialect, exact_size=exact_size, timeout_ms=timeout_ms, fresh_retry_ms=fresh_retry_ms, fresh_cap_ms=fresh_cap_ms)
         t0 = time.time()
         self.schema = {t.upper(): {c.upper(): ty for c, ty in cols.items()} for t, cols in schema.items()}
         self.sql = (sql1, sql2)
@@ -409,6 +415,21 @@ class FlipChecker:
         non-empty result. Returns a witness instance or None."""
         from ._verieql import And as _And, Or as _Or
         from .convert import referenced_tables
+        if result and STRICT_ADMISSIBILITY:
+            # both queries are aggregates without GROUP BY: their results are never empty, so ask for a row that reaches one of them
+            from .aggregate_input import input_query
+            if not hasattr(self, '_input_checker'):
+                inputs = [input_query(q) for q in self.sql]
+                self._input_checker = None if None in inputs else FlipChecker(
+                    self.schema, *inputs, self.atoms, bound=self.bound, **self._options)
+            if self._input_checker is not None:
+                names = sorted(tables if tables is not None else referenced_tables(self.schema, *self.sql))
+                calls, t0 = self._input_checker.stats.calls, time.time()
+                try:
+                    return self._input_checker.admissible(active, True, names)
+                finally:
+                    self.stats.calls += self._input_checker.stats.calls - calls
+                    self.stats.solve_time += time.time() - t0
         if not hasattr(self, '_adm_solver'):
             s = Solver(ctx=Z3_CONTEXT)
             if self.timeout_ms:
